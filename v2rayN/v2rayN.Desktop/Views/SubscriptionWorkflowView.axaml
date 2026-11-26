@@ -41,7 +41,7 @@
             </StackPanel>
             <StackPanel Spacing="12">
                 <TextBlock
-                    FontSize="18"
+                    FontSize="{DynamicResource SemiFontSizeHeader5}"
                     FontWeight="Bold"
                     Text="{x:Static resx:ResUI.LvSubscriptionWorkflow}" />
                 <Border
