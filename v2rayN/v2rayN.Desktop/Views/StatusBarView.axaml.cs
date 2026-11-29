@@ -1,17 +1,12 @@
-using DialogHostAvalonia;
 using v2rayN.Desktop.Common;
 
 namespace v2rayN.Desktop.Views;
 
 public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
 {
-    private static Config _config;
-
     public StatusBarView()
     {
         InitializeComponent();
-
-        _config = ConfigTextHandler.Config;
 
         txtRunningServerDisplay.Tapped += TxtRunningServerDisplay_Tapped;
         txtRunningInfoDisplay.Tapped += TxtRunningServerDisplay_Tapped;
@@ -36,18 +31,6 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
                 await AvaUtils.SetClipboardData(this, strData);
                 interaction.SetOutput(RxVoid.Default);
             }).DisposeWith(disposables);
-
-            ViewModel.PasswordInputInteraction.RegisterHandler(async interaction =>
-            {
-                var result = await PasswordInputAsync();
-                interaction.SetOutput(result);
-            }).DisposeWith(disposables);
-
-            ViewModel.DispatcherRefreshIconInteraction.RegisterHandler(interaction =>
-            {
-                Dispatcher.UIThread.Post(RefreshIcon, DispatcherPriority.Default);
-                interaction.SetOutput(RxVoid.Default);
-            }).DisposeWith(disposables);
         });
 
         //spEnableTun.IsVisible = (Utils.IsWindows() || AppHandler.Instance.IsAdministrator);
@@ -56,36 +39,6 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
         {
             cmbSystemProxy.Items.RemoveAt(cmbSystemProxy.Items.Count - 1);
         }
-
-        // Because this view has not yet been initialized when DispatcherRefreshIconInteraction is first called.
-        RefreshIcon();
-    }
-
-    private void RefreshIcon()
-    {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            desktop.MainWindow.Icon = AvaUtils.GetAppIcon(_config.SystemProxyItem.SysProxyType);
-            var iconslist = TrayIcon.GetIcons(Application.Current);
-            iconslist[0].Icon = desktop.MainWindow.Icon;
-            TrayIcon.SetIcons(Application.Current, iconslist);
-        }
-    }
-
-    private async Task<string?> PasswordInputAsync()
-    {
-        var dialog = new SudoPasswordInputView();
-        var obj = await DialogHost.Show(dialog);
-
-        var password = obj?.ToString();
-        if (password.IsNullOrEmpty())
-        {
-            togEnableTun.IsChecked = false;
-            return password;
-        }
-
-        AppManager.Instance.LinuxSudoPwd = password;
-        return password;
     }
 
     private void TxtRunningServerDisplay_Tapped(object? sender, Avalonia.Input.TappedEventArgs e)

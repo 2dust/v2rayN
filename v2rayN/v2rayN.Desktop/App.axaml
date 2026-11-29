@@ -64,6 +64,11 @@
                             IsChecked="{Binding BlSystemProxyPac}"
                             IsVisible="{Binding BlSystemProxyPacVisible}"
                             ToggleType="Radio" />
+                        <NativeMenuItem
+                            Command="{Binding ToggleTunCmd}"
+                            Header="{x:Static resx:ResUI.TbEnableTunAs}"
+                            IsChecked="{Binding EnableTun, Mode=OneWay}"
+                            ToggleType="CheckBox" />
                         <NativeMenuItemSeparator />
                         <NativeMenuItem Click="MenuAddServerViaClipboardClick" Header="{x:Static resx:ResUI.menuAddServerViaClipboard}" />
                         <NativeMenuItem Command="{Binding SubUpdateCmd}" Header="{x:Static resx:ResUI.menuSubUpdate}" />

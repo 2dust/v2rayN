@@ -1,9 +1,10 @@
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Windows.Media.Imaging;
 
 namespace v2rayN.Manager;
 
-public sealed class WindowsManager
+public sealed partial class WindowsManager
 {
     private static readonly Lazy<WindowsManager> instance = new(() => new());
     public static WindowsManager Instance => instance.Value;
@@ -13,35 +14,53 @@ public sealed class WindowsManager
     {
         try
         {
-            var index = (int)config.SystemProxyItem.SysProxyType;
-
-            //Load from routing setting
-            var createdIcon = await GetNotifyIcon4Routing(config);
-            if (createdIcon != null)
+            var icon = await GetNotifyIcon4Routing(config) ?? LoadNotifyIcon(config.SystemProxyItem.SysProxyType);
+            if (!config.TunModeItem.EnableTun)
             {
-                return createdIcon;
+                return icon;
             }
 
-            //Load from local file
-            var fileName = Utils.GetPath($"NotifyIcon{index + 1}.ico");
-            if (File.Exists(fileName))
+            using (icon)
+            using (var bitmap = icon.ToBitmap())
             {
-                return new Icon(fileName);
+                using (var graphics = Graphics.FromImage(bitmap))
+                {
+                    graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    var diameter = Math.Min(bitmap.Width, bitmap.Height) * 0.38f;
+                    var top = bitmap.Height - diameter;
+                    var border = diameter * 0.15f;
+                    using var outline = new SolidBrush(Color.FromArgb(53, 36, 7));
+                    using var fill = new SolidBrush(Color.FromArgb(255, 176, 46));
+                    graphics.FillEllipse(outline, 0, top, diameter, diameter);
+                    graphics.FillEllipse(fill, border, top + border, diameter - border * 2, diameter - border * 2);
+                }
+                return CreateNotifyIcon(bitmap);
             }
-            return index switch
-            {
-                0 => Properties.Resources.NotifyIcon1,
-                1 => Properties.Resources.NotifyIcon2,
-                2 => Properties.Resources.NotifyIcon3,
-                3 => Properties.Resources.NotifyIcon4,
-                _ => Properties.Resources.NotifyIcon1, // default
-            };
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
-            return Properties.Resources.NotifyIcon1;
+            return (Icon)Properties.Resources.NotifyIcon1.Clone();
         }
+    }
+
+    private static Icon LoadNotifyIcon(ESysProxyType sysProxyType)
+    {
+        var index = (int)sysProxyType + 1;
+        var fileName = Utils.GetPath($"NotifyIcon{index}.ico");
+        if (File.Exists(fileName))
+        {
+            return new Icon(fileName);
+        }
+
+        var icon = index switch
+        {
+            2 => Properties.Resources.NotifyIcon2,
+            3 => Properties.Resources.NotifyIcon3,
+            4 => Properties.Resources.NotifyIcon4,
+            _ => Properties.Resources.NotifyIcon1,
+        };
+        return (Icon)icon.Clone();
     }
 
     public System.Windows.Media.ImageSource GetAppIcon(Config config)
@@ -70,22 +89,16 @@ public sealed class WindowsManager
             var width = 128;
             var height = 128;
 
-            Bitmap bitmap = new(width, height);
-            var graphics = Graphics.FromImage(bitmap);
-            SolidBrush drawBrush = new(color);
-
-            graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            //graphics.FillRectangle(drawBrush, new Rectangle(0, 0, width, height));
-            graphics.DrawImage(new Bitmap(item.CustomIcon), 0, 0, width, height);
-            graphics.FillEllipse(drawBrush, width / 2, width / 2, width / 2, width / 2);
-
-            var createdIcon = Icon.FromHandle(bitmap.GetHicon());
-
-            drawBrush.Dispose();
-            graphics.Dispose();
-            bitmap.Dispose();
-
-            return createdIcon;
+            using var bitmap = new Bitmap(width, height);
+            using var customIcon = new Bitmap(item.CustomIcon);
+            using (var graphics = Graphics.FromImage(bitmap))
+            {
+                using var drawBrush = new SolidBrush(color);
+                graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                graphics.DrawImage(customIcon, 0, 0, width, height);
+                graphics.FillEllipse(drawBrush, width / 2, width / 2, width / 2, width / 2);
+            }
+            return CreateNotifyIcon(bitmap);
         }
         catch (Exception ex)
         {
@@ -93,6 +106,24 @@ public sealed class WindowsManager
             return null;
         }
     }
+
+    private static Icon CreateNotifyIcon(Bitmap bitmap)
+    {
+        var handle = bitmap.GetHicon();
+        try
+        {
+            using var icon = Icon.FromHandle(handle);
+            return (Icon)icon.Clone();
+        }
+        finally
+        {
+            DestroyIcon(handle);
+        }
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool DestroyIcon(IntPtr handle);
 
     public void RegisterGlobalHotkey(Config config, Action<EGlobalHotkey> handler, Action<bool, string>? update)
     {

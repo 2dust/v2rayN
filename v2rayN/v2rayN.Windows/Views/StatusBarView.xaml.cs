@@ -28,6 +28,8 @@ public partial class StatusBarView
             this.BindCommand(ViewModel, vm => vm.SystemProxyPacCmd, v => v.menuSystemProxyPac).DisposeWith(disposables);
 
             //tray menu
+            this.OneWayBind(ViewModel, vm => vm.EnableTun, v => v.menuEnableTunCheck.Visibility, conversionHint: BooleanToVisibilityHints.UseHidden, converter: new BooleanToVisibilityTypeConverter()).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.ToggleTunCmd, v => v.menuEnableTun).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.AddServerViaClipboardCmd, v => v.menuAddServerViaClipboard2).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.AddServerViaScanCmd, v => v.menuAddServerViaScan2).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.SubUpdateCmd, v => v.menuSubUpdate2).DisposeWith(disposables);
@@ -58,9 +60,9 @@ public partial class StatusBarView
                 interaction.SetOutput(RxVoid.Default);
             }).DisposeWith(disposables);
 
-            ViewModel.DispatcherRefreshIconInteraction.RegisterHandler(interaction =>
+            ViewModel.DispatcherRefreshIconInteraction.RegisterHandler(async interaction =>
             {
-                Application.Current?.Dispatcher.Invoke(async () => await RefreshIcon(), DispatcherPriority.Normal);
+                await Application.Current.Dispatcher.InvokeAsync(RefreshIcon, DispatcherPriority.Normal).Task.Unwrap();
                 interaction.SetOutput(RxVoid.Default);
             }).DisposeWith(disposables);
         });
