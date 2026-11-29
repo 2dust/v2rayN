@@ -17,8 +17,8 @@ OUTPUT_DIR="${HOME}/debbuild"
 NUGET_CACHE_DIR=""
 DOTNET_NUPKG_BASE="${DOTNET_NUPKG_BASE:-https://github.com/autorepobot/dotnet-nupkg-prebuild/releases/download}"
 SKIASHARP_BASE="${SKIASHARP_BASE:-https://github.com/autorepobot/SkiaSharp-ppc64le/releases/download}"
-SkiaSharp_VERSION="${SkiaSharp_VERSION:-4.157.0}"
-HarfBuzzSharp_VERSION="${HarfBuzzSharp_VERSION:-14.4.0.200}"
+SkiaSharp_VERSION="${SkiaSharp_VERSION:-4.158.0}"
+HarfBuzzSharp_VERSION="${HarfBuzzSharp_VERSION:-15.0.0}"
 
 DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-10.0.115}"
 
@@ -832,7 +832,7 @@ package_binary() {
 
   prepare_deb_target_arch "$short"
 
-  extra_depends="libc6 (>= 2.39), fontconfig (>= 2.15.0), desktop-file-utils (>= 0.26), xdg-utils (>= 1.1.3), coreutils (>= 9.4), bash (>= 5.2.21), libfreetype6 (>= 2.13)"
+  extra_depends="libc6 (>= 2.38), fontconfig (>= 2.15.0), desktop-file-utils (>= 0.26), xdg-utils (>= 1.1.3), coreutils (>= 9.4), bash (>= 5.2.21), libfreetype6 (>= 2.13)"
   # .NET runtime dependencies not covered by ELF dependency scanning.
   extra_depends+=", ca-certificates, libgssapi-krb5-2, libicu78 | libicu76 | libicu74 | libicu72, libssl3t64 | libssl3, tzdata"
   # Avalonia loads X11 dynamically; libsm6 also depends on libice6.
