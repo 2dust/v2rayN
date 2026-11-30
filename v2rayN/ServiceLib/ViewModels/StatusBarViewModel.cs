@@ -32,7 +32,6 @@ public partial class StatusBarViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> NotifyLeftClickCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> ShowWindowCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> HideWindowCmd { get; }
-    public ReactiveCommand<RxVoid, RxVoid> ToggleTunCmd { get; }
 
     #region System Proxy
 
@@ -122,11 +121,6 @@ public partial class StatusBarViewModel : MyReactiveObject
 
         this.WhenAnyValue(x => x.EnableTun)
             .SubscribeAsync(async _ => await DoEnableTun());
-
-        ToggleTunCmd = ReactiveCommand.Create(() =>
-        {
-            EnableTun = !EnableTun;
-        });
 
         CopyProxyCmdToClipboardCmd = ReactiveCommand.CreateFromTask(async () =>
         {
@@ -383,36 +377,30 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     private async Task DoEnableTun()
     {
-        var enableTun = EnableTun;
-        if (_config.TunModeItem.EnableTun == enableTun)
+        if (_config.TunModeItem.EnableTun == EnableTun)
         {
             return;
         }
 
-        if (enableTun && !AllowEnableTun())
+        if (EnableTun && AllowEnableTun() == false)
         {
+            // When running as a non-administrator, reboot to administrator mode
             if (Utils.IsWindows())
             {
-                EnableTun = false;
                 await AppManager.Instance.RebootAsAdmin();
                 return;
             }
-
-            var password = await PasswordInputInteraction.HandleSafe(RxVoid.Default);
-            if (password.IsNullOrEmpty())
+            else
             {
-                EnableTun = false;
-                return;
-            }
-            AppManager.Instance.LinuxSudoPwd = password;
-
-            if (!EnableTun)
-            {
-                return;
+                var password = await PasswordInputInteraction.HandleSafe(RxVoid.Default);
+                if (password.IsNullOrEmpty() || !EnableTun)
+                {
+                    return;
+                }
             }
         }
 
-        _config.TunModeItem.EnableTun = enableTun;
+        _config.TunModeItem.EnableTun = EnableTun;
         await ConfigTextHandler.SaveConfig();
         ReloadRequested.Publish();
         await DispatcherRefreshIconInteraction.HandleSafe(RxVoid.Default);

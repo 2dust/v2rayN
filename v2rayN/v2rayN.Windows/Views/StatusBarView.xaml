@@ -170,21 +170,6 @@
                             </StackPanel>
                         </MenuItem.Header>
                     </MenuItem>
-                    <MenuItem
-                        x:Name="menuEnableTun"
-                        Height="{StaticResource MenuItemHeight}"
-                        AutomationProperties.Name="{x:Static resx:ResUI.TbEnableTunAs}">
-                        <MenuItem.Header>
-                            <StackPanel Orientation="Horizontal">
-                                <materialDesign:PackIcon
-                                    x:Name="menuEnableTunCheck"
-                                    Margin="{StaticResource MarginRight8}"
-                                    VerticalAlignment="Center"
-                                    Kind="Check" />
-                                <TextBlock Text="{x:Static resx:ResUI.TbEnableTunAs}" />
-                            </StackPanel>
-                        </MenuItem.Header>
-                    </MenuItem>
                     <Separator />
                     <MenuItem
                         x:Name="menuAddServerViaClipboard2"

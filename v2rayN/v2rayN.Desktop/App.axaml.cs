@@ -1,4 +1,3 @@
-using DialogHostAvalonia;
 using v2rayN.Desktop.Common;
 using v2rayN.Desktop.Views;
 
@@ -32,31 +31,6 @@ public partial class App : Application
             mainWindow.ViewModel = mainWindowViewModel;
             desktop.MainWindow = mainWindow;
 
-            if (!Design.IsDesignMode)
-            {
-                var statusBar = mainWindowViewModel.StatusBarViewModel;
-                var passwordHandler = statusBar.PasswordInputInteraction.RegisterHandler(async interaction =>
-                {
-                    if (!mainWindow.IsVisible || mainWindow.WindowState == WindowState.Minimized)
-                    {
-                        mainWindow.ShowHideWindow(true);
-                    }
-                    var result = await DialogHost.Show(new SudoPasswordInputView());
-                    interaction.SetOutput(result?.ToString());
-                });
-                var iconHandler = statusBar.DispatcherRefreshIconInteraction.RegisterHandler(async interaction =>
-                {
-                    await Dispatcher.UIThread.InvokeAsync(() => RefreshIcons(mainWindow));
-                    interaction.SetOutput(RxVoid.Default);
-                });
-                desktop.Exit += (_, _) =>
-                {
-                    passwordHandler.Dispose();
-                    iconHandler.Dispose();
-                };
-                RefreshIcons(mainWindow);
-            }
-
             if (OperatingSystem.IsMacOS())
             {
                 Current?.TryGetFeature<IActivatableLifetime>()?.Activated += OnMacOSActivated;
@@ -64,17 +38,6 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
-    }
-
-    private void RefreshIcons(MainWindow mainWindow)
-    {
-        var config = ConfigTextHandler.Config;
-        var appIcon = AvaUtils.GetAppIcon(config.SystemProxyItem.SysProxyType);
-        mainWindow.Icon = appIcon;
-        if (TrayIcon.GetIcons(this)?.FirstOrDefault() is { } trayIcon)
-        {
-            trayIcon.Icon = config.TunModeItem.EnableTun ? AvaUtils.GetTunTrayIcon(appIcon) : appIcon;
-        }
     }
 
     #region MacOS Activation
