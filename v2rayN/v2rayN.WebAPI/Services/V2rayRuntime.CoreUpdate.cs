@@ -1331,7 +1331,7 @@ public sealed partial class V2rayRuntime
             Path.Combine(binDirectory, "geosite.dat"),
             Path.Combine(binDirectory, "geoip.dat"),
         };
-        if (string.IsNullOrEmpty(Config.ConstItem.GeoSourceUrl))
+        if (string.IsNullOrEmpty(Config.RoutingBasicItem.GeoSourceUrl))
         {
             required.AddRange(Global.OtherGeoUrls.Select(url => Path.Combine(binDirectory, Path.GetFileName(url))));
         }

@@ -102,9 +102,9 @@ public partial class CoreConfigSingboxService
                 {
                     containRemoteRuleset = true;
 
-                    var srsUrl = string.IsNullOrEmpty(_config.ConstItem.SrsSourceUrl)
+                    var srsUrl = string.IsNullOrEmpty(_config.RoutingBasicItem.SrsSourceUrl)
                         ? Global.SingboxRulesetUrl
-                        : _config.ConstItem.SrsSourceUrl;
+                        : _config.RoutingBasicItem.SrsSourceUrl;
 
                     customRuleset = new()
                     {

@@ -189,7 +189,7 @@ public class SubscriptionParityTests
     //         {
     //             ConstItem = new ServiceLib.Models.Configs.ConstItem(),
     //         };
-    //         config.ConstItem.SubConvertUrl = $"{address.TrimEnd('/')}/convert?url={{0}}";
+    //         config.GuiItem.SubConvertUrl = $"{address.TrimEnd('/')}/convert?url={{0}}";
     //         var download = typeof(SubscriptionHandler).GetMethod("DownloadAllSubscriptions", BindingFlags.NonPublic | BindingFlags.Static)
     //             ?? throw new MissingMethodException(typeof(SubscriptionHandler).FullName, "DownloadAllSubscriptions");
     //         var task = (Task<string>?)download.Invoke(null, [config, subscription, false, new DownloadService()])

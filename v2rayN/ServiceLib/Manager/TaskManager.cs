@@ -118,7 +118,7 @@ public class TaskManager
 
     private async Task UpdateTaskRunGeo(int hours)
     {
-        if (_config.GuiItem.AutoUpdateInterval > 0 && hours > 0 && hours % _config.GuiItem.AutoUpdateInterval == 0)
+        if (_config.RoutingBasicItem.AutoUpdateInterval > 0 && hours > 0 && hours % _config.RoutingBasicItem.AutoUpdateInterval == 0)
         {
             Logging.SaveLog("Execute update geo files");
 

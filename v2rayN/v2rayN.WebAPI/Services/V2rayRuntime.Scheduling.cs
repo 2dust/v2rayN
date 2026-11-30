@@ -78,7 +78,7 @@ public sealed partial class V2rayRuntime
                 }, cancellationToken);
 
                 var elapsedHours = elapsedMinutes / 60;
-                if (Config.GuiItem.AutoUpdateInterval > 0 && elapsedHours % Config.GuiItem.AutoUpdateInterval == 0)
+                if (Config.RoutingBasicItem.AutoUpdateInterval > 0 && elapsedHours % Config.RoutingBasicItem.AutoUpdateInterval == 0)
                 {
                     await RunScheduledStepAsync("geo-update", RunScheduledGeoUpdateAsync, cancellationToken);
                 }
