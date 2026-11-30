@@ -49,10 +49,7 @@ public class FmtHandlerTests
 
         var resolved = await ExportThenImport(source);
 
-        await resolved.ConfigType.Should().BeEqualTo(EConfigType.VMess);
-        await resolved.Remarks.Should().BeEqualTo(source.Remarks);
-        await resolved.Address.Should().BeEqualTo(source.Address);
-        await resolved.Port.Should().BeEqualTo(source.Port);
+        await AssertCommonShareFields(source, resolved);
         await resolved.Password.Should().BeEqualTo(source.Password);
         await resolved.GetProtocolExtra().AlterId.Should().BeEqualTo(source.GetProtocolExtra().AlterId);
     }
@@ -64,10 +61,7 @@ public class FmtHandlerTests
 
         var resolved = await ExportThenImport(source);
 
-        await resolved.ConfigType.Should().BeEqualTo(EConfigType.VLESS);
-        await resolved.Remarks.Should().BeEqualTo(source.Remarks);
-        await resolved.Address.Should().BeEqualTo(source.Address);
-        await resolved.Port.Should().BeEqualTo(source.Port);
+        await AssertCommonShareFields(source, resolved);
         await resolved.Password.Should().BeEqualTo(source.Password);
         await resolved.GetProtocolExtra().VlessEncryption.Should().BeEqualTo(Global.None);
     }
@@ -79,10 +73,7 @@ public class FmtHandlerTests
 
         var resolved = await ExportThenImport(source);
 
-        await resolved.ConfigType.Should().BeEqualTo(EConfigType.Shadowsocks);
-        await resolved.Remarks.Should().BeEqualTo(source.Remarks);
-        await resolved.Address.Should().BeEqualTo(source.Address);
-        await resolved.Port.Should().BeEqualTo(source.Port);
+        await AssertCommonShareFields(source, resolved);
         await resolved.Password.Should().BeEqualTo(source.Password);
         await resolved.GetProtocolExtra().SsMethod.Should().BeEqualTo(source.GetProtocolExtra().SsMethod);
     }
@@ -94,10 +85,7 @@ public class FmtHandlerTests
 
         var resolved = await ExportThenImport(source);
 
-        await resolved.ConfigType.Should().BeEqualTo(EConfigType.SOCKS);
-        await resolved.Remarks.Should().BeEqualTo(source.Remarks);
-        await resolved.Address.Should().BeEqualTo(source.Address);
-        await resolved.Port.Should().BeEqualTo(source.Port);
+        await AssertCommonShareFields(source, resolved);
         await resolved.Username.Should().BeEqualTo(source.Username);
         await resolved.Password.Should().BeEqualTo(source.Password);
     }

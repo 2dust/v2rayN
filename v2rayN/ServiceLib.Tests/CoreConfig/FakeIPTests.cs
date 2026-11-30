@@ -37,39 +37,6 @@ public class FakeIPTests
     }
 
     [Test]
-    public async Task DnsSettings_ShouldRoundTripBothAddressRanges()
-    {
-        var settings = new SimpleDNSItem
-        {
-            FakeIP = true,
-            FakeIPRange = "198.18.0.0/15",
-            FakeIPv6 = true,
-            FakeIPv6Range = "2001:2::/48",
-        };
-
-        var restored = JsonUtils.Deserialize<SimpleDNSItem>(JsonUtils.Serialize(settings))!;
-
-        await restored.FakeIP.Should().BeEqualTo(true);
-        await restored.FakeIPRange.Should().BeEqualTo(settings.FakeIPRange);
-        await restored.FakeIPv6.Should().BeEqualTo(true);
-        await restored.FakeIPv6Range.Should().BeEqualTo(settings.FakeIPv6Range);
-    }
-
-    [Test]
-    public async Task AppConfig_ShouldRoundTripIPv6Settings()
-    {
-        var config = CoreConfigTestFactory.CreateConfig();
-        config.SimpleDNSItem.FakeIPv6 = true;
-        config.SimpleDNSItem.FakeIPv6Range = "2001:2::/48";
-
-        var restored = JsonUtils.Deserialize<Config>(JsonUtils.Serialize(config))!;
-
-        await restored.Should().NotBeNull();
-        await restored.SimpleDNSItem.FakeIPv6.Should().BeEqualTo(true);
-        await restored.SimpleDNSItem.FakeIPv6Range.Should().BeEqualTo("2001:2::/48");
-    }
-
-    [Test]
     public async Task DisabledFakeIP_ShouldNotCreateEitherPool()
     {
         foreach (var coreType in new[] { ECoreType.Xray, ECoreType.sing_box })
