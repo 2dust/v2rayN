@@ -62,12 +62,12 @@ public sealed partial class V2rayRuntime
                 Config.GuiItem.EnableStatistics,
                 Config.GuiItem.DisplayRealTimeSpeed,
                 Config.GuiItem.KeepOlderDedupl,
-                Config.GuiItem.AutoUpdateInterval,
+                Config.RoutingBasicItem.AutoUpdateInterval,
                 Config.GuiItem.RootCertProvider,
-                Config.ConstItem.GeoSourceUrl,
-                Config.ConstItem.SrsSourceUrl,
-                Config.ConstItem.RouteRulesTemplateSourceUrl,
-                Config.ConstItem.SubConvertUrl),
+                Config.RoutingBasicItem.GeoSourceUrl,
+                Config.RoutingBasicItem.SrsSourceUrl,
+                Config.RoutingBasicItem.RouteRulesTemplateSourceUrl,
+                Config.GuiItem.SubConvertUrl),
             new SpeedTestSettingsView(
                 Config.SpeedTestItem.SpeedTestTimeout,
                 Config.SpeedTestItem.SpeedTestUrl,
@@ -231,12 +231,12 @@ public sealed partial class V2rayRuntime
                 Config.GuiItem.EnableStatistics = application.EnableStatistics;
                 Config.GuiItem.DisplayRealTimeSpeed = application.DisplayRealTimeSpeed;
                 Config.GuiItem.KeepOlderDedupl = application.KeepOlderDedupl;
-                Config.GuiItem.AutoUpdateInterval = Math.Max(0, application.GeoAutoUpdateInterval);
+                Config.RoutingBasicItem.AutoUpdateInterval = Math.Max(0, application.GeoAutoUpdateInterval);
                 Config.GuiItem.RootCertProvider = application.RootCertProvider;
-                Config.ConstItem.GeoSourceUrl = application.GeoSourceUrl;
-                Config.ConstItem.SrsSourceUrl = application.SrsSourceUrl;
-                Config.ConstItem.RouteRulesTemplateSourceUrl = application.RouteRulesTemplateSourceUrl;
-                Config.ConstItem.SubConvertUrl = application.SubConvertUrl;
+                Config.RoutingBasicItem.GeoSourceUrl = application.GeoSourceUrl;
+                Config.RoutingBasicItem.SrsSourceUrl = application.SrsSourceUrl;
+                Config.RoutingBasicItem.RouteRulesTemplateSourceUrl = application.RouteRulesTemplateSourceUrl;
+                Config.GuiItem.SubConvertUrl = application.SubConvertUrl;
 
                 Config.SpeedTestItem.SpeedTestTimeout = speed.SpeedTestTimeout;
                 Config.SpeedTestItem.SpeedTestUrl = speed.SpeedTestUrl;
@@ -400,12 +400,12 @@ public sealed partial class V2rayRuntime
             Config.GuiItem.EnableStatistics = input.EnableStatistics;
             Config.GuiItem.DisplayRealTimeSpeed = input.DisplayRealTimeSpeed;
             Config.GuiItem.KeepOlderDedupl = input.KeepOlderDedupl;
-            Config.GuiItem.AutoUpdateInterval = Math.Max(0, input.GeoAutoUpdateInterval);
+            Config.RoutingBasicItem.AutoUpdateInterval = Math.Max(0, input.GeoAutoUpdateInterval);
             Config.GuiItem.RootCertProvider = input.RootCertProvider;
-            Config.ConstItem.GeoSourceUrl = input.GeoSourceUrl;
-            Config.ConstItem.SrsSourceUrl = input.SrsSourceUrl;
-            Config.ConstItem.RouteRulesTemplateSourceUrl = input.RouteRulesTemplateSourceUrl;
-            Config.ConstItem.SubConvertUrl = input.SubConvertUrl;
+            Config.RoutingBasicItem.GeoSourceUrl = input.GeoSourceUrl;
+            Config.RoutingBasicItem.SrsSourceUrl = input.SrsSourceUrl;
+            Config.RoutingBasicItem.RouteRulesTemplateSourceUrl = input.RouteRulesTemplateSourceUrl;
+            Config.GuiItem.SubConvertUrl = input.SubConvertUrl;
             await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
         });
 
@@ -1154,9 +1154,9 @@ public sealed partial class V2rayRuntime
                         () => _mutations.RunAsync(async () =>
                         {
                             token.ThrowIfCancellationRequested();
-                            Config.ConstItem.GeoSourceUrl = stage.GeoSourceUrl;
-                            Config.ConstItem.SrsSourceUrl = stage.SrsSourceUrl;
-                            Config.ConstItem.RouteRulesTemplateSourceUrl = stage.RouteRulesTemplateSourceUrl;
+                            Config.RoutingBasicItem.GeoSourceUrl = stage.GeoSourceUrl;
+                            Config.RoutingBasicItem.SrsSourceUrl = stage.SrsSourceUrl;
+                            Config.RoutingBasicItem.RouteRulesTemplateSourceUrl = stage.RouteRulesTemplateSourceUrl;
                             Config.SimpleDNSItem = stage.SimpleDnsItem;
 
                             if (stage.Preset == EPresetType.Default)

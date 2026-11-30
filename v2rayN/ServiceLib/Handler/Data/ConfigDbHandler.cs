@@ -2335,7 +2335,7 @@ public static class ConfigDbHandler
     /// <returns>0 if successful</returns>
     public static async Task<int> InitRouting(bool blImportAdvancedRules = false)
     {
-        if (CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl.IsNullOrEmpty())
+        if (CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl.IsNullOrEmpty())
         {
             await InitBuiltinRouting(blImportAdvancedRules);
         }
@@ -2357,7 +2357,7 @@ public static class ConfigDbHandler
     public static async Task<int> InitExternalRouting(bool blImportAdvancedRules = false)
     {
         using var downloadHandle = await DownloadService.CreateDownloadServiceWithCheck();
-        var templateContent = await downloadHandle.TryDownloadString(CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl);
+        var templateContent = await downloadHandle.TryDownloadString(CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl);
         if (templateContent.IsNullOrEmpty())
         {
             return await InitBuiltinRouting(blImportAdvancedRules); // fallback
@@ -2713,9 +2713,9 @@ public static class ConfigDbHandler
         switch (type)
         {
             case EPresetType.Default:
-                CurrentConfig.ConstItem.GeoSourceUrl = "";
-                CurrentConfig.ConstItem.SrsSourceUrl = "";
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = "";
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = "";
 
                 await SQLiteHelper.Instance.DeleteAllAsync<DNSItem>();
                 await InitBuiltinDNS();
@@ -2724,9 +2724,9 @@ public static class ConfigDbHandler
                 break;
 
             case EPresetType.Russia:
-                CurrentConfig.ConstItem.GeoSourceUrl = Global.GeoFilesSources[1];
-                CurrentConfig.ConstItem.SrsSourceUrl = Global.SingboxRulesetSources[1];
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[1];
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = Global.GeoFilesSources[1];
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = Global.SingboxRulesetSources[1];
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[1];
 
                 var xrayDnsRussia = await GetExternalDNSItem(ECoreType.Xray, Global.DNSTemplateSources[1] + "v2ray.json");
                 var singboxDnsRussia = await GetExternalDNSItem(ECoreType.sing_box, Global.DNSTemplateSources[1] + "sing_box.json");
@@ -2747,9 +2747,9 @@ public static class ConfigDbHandler
                 break;
 
             case EPresetType.Iran:
-                CurrentConfig.ConstItem.GeoSourceUrl = Global.GeoFilesSources[2];
-                CurrentConfig.ConstItem.SrsSourceUrl = Global.SingboxRulesetSources[2];
-                CurrentConfig.ConstItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[2];
+                CurrentConfig.RoutingBasicItem.GeoSourceUrl = Global.GeoFilesSources[2];
+                CurrentConfig.RoutingBasicItem.SrsSourceUrl = Global.SingboxRulesetSources[2];
+                CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl = Global.RoutingRulesSources[2];
 
                 var xrayDnsIran = await GetExternalDNSItem(ECoreType.Xray, Global.DNSTemplateSources[2] + "v2ray.json");
                 var singboxDnsIran = await GetExternalDNSItem(ECoreType.sing_box, Global.DNSTemplateSources[2] + "sing_box.json");

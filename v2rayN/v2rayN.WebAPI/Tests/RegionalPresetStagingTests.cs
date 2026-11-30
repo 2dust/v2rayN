@@ -68,7 +68,7 @@ public class RegionalPresetStagingTests
         var coreGate = new SemaphoreSlim(1, 1);
         var mutationGate = new SemaphoreSlim(1, 1);
         var config = SniffingSettingsIntegrationTests.CreateConfig();
-        config.ConstItem.GeoSourceUrl = "original-geo-source";
+        config.RoutingBasicItem.GeoSourceUrl = "original-geo-source";
         SniffingSettingsIntegrationTests.BindAppManagerConfig(config);
         var runtime = new V2rayRuntime(null!, null!, null!, null!, null!);
         var dnsRows = new List<string> { "original dns" };
@@ -107,7 +107,7 @@ public class RegionalPresetStagingTests
         await capturedStage.SimpleDnsItem.RemoteDNS.Should().BeEqualTo(ConfigDbHandler.InitBuiltinSimpleDNS().RemoteDNS);
         await capturedStage.Routing.IsBuiltinFallback.Should().BeTrue();
         await capturedStage.Routing.Items.Count.Should().BeEqualTo(3);
-        await config.ConstItem.GeoSourceUrl.Should().BeEqualTo("original-geo-source");
+        await config.RoutingBasicItem.GeoSourceUrl.Should().BeEqualTo("original-geo-source");
         await dnsRows.SequenceEqual(new[] { "original dns" }).Should().BeTrue();
         await routingRows.SequenceEqual(new[] { "original routing" }).Should().BeTrue();
     }

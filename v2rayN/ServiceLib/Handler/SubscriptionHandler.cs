@@ -217,9 +217,9 @@ public class SubscriptionHandler(
             // If conversion is needed
             if (_item.ConvertTarget.IsNotEmpty())
             {
-                var subConvertUrl = _handler._config.ConstItem.SubConvertUrl.IsNullOrEmpty()
+                var subConvertUrl = _handler._config.GuiItem.SubConvertUrl.IsNullOrEmpty()
                     ? Global.SubConvertUrls.FirstOrDefault()
-                    : _handler._config.ConstItem.SubConvertUrl;
+                    : _handler._config.GuiItem.SubConvertUrl;
 
                 url = string.Format(subConvertUrl!, Utils.UrlEncode(url));
 
