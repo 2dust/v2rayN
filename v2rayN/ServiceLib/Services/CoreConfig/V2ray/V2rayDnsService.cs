@@ -315,7 +315,7 @@ public partial class CoreConfigV2rayService
             if (fakeIPMatchDomain.Count > 0)
             {
                 GenFakeDns();
-                AddDnsServers(["fakedns"], fakeIPMatchDomain);
+                AddDnsServers(["fakedns"], fakeIPMatchDomain, false, false);
             }
         }
 
@@ -323,7 +323,7 @@ public partial class CoreConfigV2rayService
         AddDnsServers(directDNSAddress, directDomainList, true);
         AddDnsServers(remoteDNSAddress, proxyGeositeList);
         AddDnsServers(directDNSAddress, directGeositeList, true);
-        AddDnsServers(directDNSAddress, expectedDomainList, true, expectedIPs, false);
+        AddDnsServers(directDNSAddress, expectedDomainList, true, false, expectedIPs);
         AddDnsServers(remoteDNSAddress, expectedDomainList);
 
         if (!useDirectDns)
@@ -379,7 +379,8 @@ public partial class CoreConfigV2rayService
             return dnsServer;
         }
 
-        void AddDnsServers(List<string> dnsAddresses, HashSet<string> domains, bool isDirectDns = false, HashSet<string>? expectedIPs = null, bool finalQuery = true)
+        void AddDnsServers(List<string> dnsAddresses, HashSet<string> domains, bool isDirectDns = false,
+            bool finalQuery = true, HashSet<string>? expectedIPs = null)
         {
             if (domains.Count <= 0)
             {
