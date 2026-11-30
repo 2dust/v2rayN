@@ -51,4 +51,51 @@ public class Hysteria2FmtTests
         await resolved!.Port.Should().BeEqualTo(0);
         await resolved.IsValid().Should().BeFalse();
     }
+
+    // "The port part supports the 'multi-port' format mentioned in Port Hopping."
+    // -- https://v2.hysteria.network/docs/developers/URI-Scheme/
+    [Test]
+    [Arguments("hysteria2://password@hy2.example:1234,5000-6000/?sni=real.example", "1234,5000-6000", 1234)]
+    [Arguments("hysteria2://password@hy2.example:5000-6000?sni=real.example", "5000-6000", 5000)]
+    [Arguments("hy2://user:password@hy2.example:443,8443/", "443,8443", 443)]
+    [Arguments("hysteria2://password@[2001:db8::1]:20000-30000/", "20000-30000", 20000)]
+    public async Task ResolveConfig_WithMultiPortAuthority_ShouldKeepThePortList(string shareUri, string ports, int firstPort)
+    {
+        var resolved = FmtHandler.ResolveConfig(shareUri, out var msg);
+
+        await resolved.Should().NotBeNull().Because($"uri: {shareUri}, msg: {msg}");
+        await resolved!.Port.Should().BeEqualTo(firstPort);
+        await resolved.GetProtocolExtra().Ports.Should().BeEqualTo(ports);
+        await resolved.IsValid().Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ResolveConfig_WithMultiPortAuthority_ShouldKeepHostAndPassword()
+    {
+        var resolved = FmtHandler.ResolveConfig("hysteria2://user:p%40ss@hy2.example:1234,5000-6000/#node", out _);
+
+        await resolved.Should().NotBeNull();
+        await resolved!.Address.Should().BeEqualTo("hy2.example");
+        await resolved.Password.Should().BeEqualTo("user:p@ss");
+        await resolved.Remarks.Should().BeEqualTo("node");
+    }
+
+    [Test]
+    public async Task ResolveConfig_WithMultiPortAuthorityAndMportQuery_ShouldPreferTheQuery()
+    {
+        var resolved = FmtHandler.ResolveConfig("hysteria2://password@hy2.example:5000-6000/?mport=7000-8000", out _);
+
+        await resolved.Should().NotBeNull();
+        await resolved!.GetProtocolExtra().Ports.Should().BeEqualTo("7000-8000");
+    }
+
+    [Test]
+    public async Task ResolveConfig_WithMultiPortAuthority_ShouldExportThePortsAsMport()
+    {
+        var resolved = FmtHandler.ResolveConfig("hysteria2://password@hy2.example:5000-6000/", out _);
+
+        await resolved.Should().NotBeNull();
+        var uri = FmtHandler.GetShareUri(resolved!);
+        await uri.Should().Contain("mport=5000-6000");
+    }
 }

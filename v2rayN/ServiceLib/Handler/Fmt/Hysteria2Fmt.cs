@@ -10,6 +10,9 @@ public class Hysteria2Fmt : BaseFmt
             ConfigType = EConfigType.Hysteria2
         };
 
+        // The port part may be a port hopping list such as "443,5000-6000", which System.Uri rejects.
+        str = ExtractHoppingPorts(str, out var hoppingPorts);
+
         var url = Utils.TryUri(str);
         if (url == null)
         {
@@ -28,8 +31,40 @@ public class Hysteria2Fmt : BaseFmt
         var query = Utils.ParseQueryString(url.Query);
         ResolveUriQuery(query, ref item);
         ResolveHy2UriQuery(query, ref item);
+        if (hoppingPorts.IsNotEmpty() && item.GetProtocolExtra().Ports.IsNullOrEmpty())
+        {
+            item.SetProtocolExtra(item.GetProtocolExtra() with { Ports = hoppingPorts });
+        }
 
         return item;
+    }
+
+    // "The port part supports the multi-port format mentioned in Port Hopping."
+    // -- https://v2.hysteria.network/docs/developers/URI-Scheme/
+    private static readonly Regex HoppingAuthority = new(
+        @"^(?<head>[^:/?#]+://[^/?#]*:)(?<ports>\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)(?<tail>[/?#].*)?$",
+        RegexOptions.Singleline | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Replaces a multi-port authority ("host:443,5000-6000") with its first port so the link can be
+    /// parsed as a URI, and returns the original list.
+    /// </summary>
+    private static string ExtractHoppingPorts(string str, out string ports)
+    {
+        ports = string.Empty;
+        var match = HoppingAuthority.Match(str);
+        if (!match.Success)
+        {
+            return str;
+        }
+        var list = match.Groups["ports"].Value;
+        if (!list.Contains(',') && !list.Contains('-'))
+        {
+            return str;
+        }
+        ports = list;
+        var first = list.Split(',')[0].Split('-')[0];
+        return match.Groups["head"].Value + first + match.Groups["tail"].Value;
     }
 
     public static string? ToUri(ProfileItem? item)
