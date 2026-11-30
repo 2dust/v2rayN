@@ -1213,4 +1213,150 @@ public class CoreConfigV2rayServiceTests
         await outbounds[proxyIndex + 1]!["protocol"]!.GetValue<string>().Should().BeEqualTo("freedom");
         await outbounds[proxyIndex + 1]!["tag"]!.GetValue<string>().Should().BeEqualTo("custom-direct-hop");
     }
+
+    [Test]
+    public async Task GenerateClientConfigContent_BareIpv6DnsAddress_ShouldKeepAddressWithoutPort()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        config.SimpleDNSItem.DirectDNS = "2001:4860:4860::8888";
+        config.SimpleDNSItem.RemoteDNS = "9.9.9.9";
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var context = CreateContextWithDnsRules(config, new RulesItem
+        {
+            Enabled = true,
+            RuleType = ERuleType.DNS,
+            OutboundTag = Global.DirectTag,
+            Domain = ["full:ipv6.example"],
+        });
+
+        var dnsServers = GenerateDnsServers(context);
+
+        var directServer = dnsServers.FirstOrDefault(s => s.domains?.Contains("full:ipv6.example") == true);
+        await directServer.Should().NotBeNull();
+        await directServer!.address.Should().BeEqualTo("2001:4860:4860::8888");
+        await directServer.port.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_DomainInDirectAndProxyRules_ShouldKeepFirstRuleClassification()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        config.SimpleDNSItem.DirectDNS = "1.1.1.1";
+        config.SimpleDNSItem.RemoteDNS = "9.9.9.9";
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var context = CreateContextWithDnsRules(config,
+            new RulesItem
+            {
+                Enabled = true,
+                RuleType = ERuleType.DNS,
+                OutboundTag = Global.DirectTag,
+                Domain = ["full:dup.example"],
+            },
+            new RulesItem
+            {
+                Enabled = true,
+                RuleType = ERuleType.DNS,
+                OutboundTag = Global.ProxyTag,
+                Domain = ["full:dup.example"],
+            });
+
+        var dnsServers = GenerateDnsServers(context);
+
+        await dnsServers.Any(s => s.address == "1.1.1.1" && s.domains?.Contains("full:dup.example") == true)
+            .Should().BeTrue();
+        await dnsServers.Any(s => s.address == "9.9.9.9" && s.domains?.Contains("full:dup.example") == true)
+            .Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_FirstCatchAllRuleProxy_ShouldUseRemoteDnsAsDefault()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        config.SimpleDNSItem.DirectDNS = "1.1.1.1";
+        config.SimpleDNSItem.RemoteDNS = "9.9.9.9";
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        RulesItem CatchAll(string outboundTag) => new()
+        {
+            Enabled = true,
+            RuleType = ERuleType.Routing,
+            OutboundTag = outboundTag,
+            Ip = ["0.0.0.0/0"],
+            Port = "0-65535",
+            Network = "tcp,udp",
+        };
+
+        var context = CreateContextWithDnsRules(config, CatchAll(Global.ProxyTag), CatchAll(Global.DirectTag));
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var serverNodes = cfg.dns!["servers"]!.AsArray();
+
+        await serverNodes.Any(n => n is JsonValue v && v.TryGetValue<string>(out var address) && address == "9.9.9.9")
+            .Should().BeTrue();
+        await serverNodes.Any(n =>
+                n is JsonObject o
+                && o["tag"]?.GetValue<string>() == Global.DirectDnsTag
+                && o["address"]?.GetValue<string>() == "1.1.1.1")
+            .Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_MultipleExpectedRegions_ShouldApplyExpectedIPsToAllRegions()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithDirectExpectedIPs(ECoreType.Xray, "192.168.0.0/16,geoip:cn,geoip:us");
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var context = CreateContextWithDnsRules(config, new RulesItem
+        {
+            Enabled = true,
+            RuleType = ERuleType.DNS,
+            OutboundTag = Global.DirectTag,
+            Domain = ["geosite:cn", "geosite:us"],
+        });
+
+        var dnsServers = GenerateDnsServers(context);
+
+        var expectedServer = dnsServers.FirstOrDefault(s => s.expectedIPs?.Contains("192.168.0.0/16") == true);
+        await expectedServer.Should().NotBeNull();
+        await (expectedServer!.domains?.Contains("geosite:cn") == true).Should().BeTrue();
+        await (expectedServer.domains?.Contains("geosite:us") == true).Should().BeTrue();
+    }
+
+    private static CoreConfigContext CreateContextWithDnsRules(Config config, params RulesItem[] rules)
+    {
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        return CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-dns-rules",
+                Remarks = "dns-rules",
+                RuleSet = JsonUtils.Serialize(rules.ToList()),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+    }
+
+    private static List<DnsServer4Ray> GenerateDnsServers(CoreConfigContext context)
+    {
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+        if (result.Success != true)
+        {
+            throw new InvalidOperationException(result.Msg);
+        }
+
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var dns = JsonUtils.Deserialize<Dns4Ray>(JsonUtils.Serialize(cfg.dns))!;
+        return dns.servers
+            .Select(s => JsonUtils.Deserialize<DnsServer4Ray>(JsonUtils.Serialize(s)))
+            .Where(s => s is not null)
+            .Cast<DnsServer4Ray>()
+            .ToList();
+    }
 }
