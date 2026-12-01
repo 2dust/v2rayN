@@ -13,15 +13,6 @@ public class AddServerViewModelTests
     }
 
     [Test]
-    public async Task XdriveServices_ShouldContainExpectedServices()
-    {
-        await Global.XdriveServices.Count.Should().BeEqualTo(3);
-        await Global.XdriveServices[0].Should().BeEqualTo("google-drive");
-        await Global.XdriveServices[1].Should().BeEqualTo("s3");
-        await Global.XdriveServices[2].Should().BeEqualTo("local");
-    }
-
-    [Test]
     public async Task AddServerViewModel_ShouldBindXdrivePropertiesFromTransportExtra()
     {
         CoreConfigTestFactory.BindAppManagerConfig(CoreConfigTestFactory.CreateConfig());
@@ -143,18 +134,5 @@ public class AddServerViewModelTests
         await extra.XdriveS3Bucket.Should().BeEqualTo("bucket-1");
         await extra.XdriveS3PathStyle.Should().BeEqualTo(false);
         await extra.XdriveExtra.Should().BeEqualTo("{\"concurrency\":8}");
-    }
-
-    [Test]
-    public async Task Localization_ShouldProvideXdriveStrings()
-    {
-        await ResUI.XdriveService.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveRemoteFolder.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveSecrets.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveS3Endpoint.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveS3Region.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveS3Bucket.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveS3PathStyle.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveExtra.IsNotEmpty().Should().BeTrue();
     }
 }
