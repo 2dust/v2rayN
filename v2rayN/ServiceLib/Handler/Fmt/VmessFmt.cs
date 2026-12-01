@@ -167,12 +167,14 @@ public class VmessFmt : BaseFmt
         item.Remarks = url.GetComponents(UriComponents.Fragment, UriFormat.Unescaped);
         item.Password = Utils.UrlDecode(url.UserInfo);
 
+        var query = Utils.ParseQueryString(url.Query);
+        // "encryption" holds the VMess security here, "security" being the TLS type already
+        // (https://github.com/XTLS/Xray-core/discussions/716, 4.2.2).
+        var vmessSecurity = GetQueryValue(query, "encryption");
         item.SetProtocolExtra(new ProtocolExtraItem
         {
-            VmessSecurity = Global.DefaultSecurity,
+            VmessSecurity = Global.VmessSecurities.Contains(vmessSecurity) ? vmessSecurity : Global.DefaultSecurity,
         });
-
-        var query = Utils.ParseQueryString(url.Query);
         ResolveUriQuery(query, ref item);
 
         return item;
