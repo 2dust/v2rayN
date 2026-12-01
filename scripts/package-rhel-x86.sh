@@ -174,7 +174,8 @@ prepare_cross_rpm_tools() {
 
 prepare_workspace() {
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-  cd "$SCRIPT_DIR"
+  REPO_ROOT="$(dirname -- "$SCRIPT_DIR")"
+  cd "$REPO_ROOT"
 
   if [[ -f .gitmodules ]]; then
     git submodule sync --recursive || true

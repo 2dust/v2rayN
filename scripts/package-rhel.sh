@@ -12,7 +12,7 @@ SING_VER="${SING_VER:-}"
 MIN_KERNEL="6.12"
 PKGROOT="v2rayN-publish"
 PROJECT_HINT="v2rayN.Desktop/v2rayN.Desktop.csproj"
-OUTPUT_DIR="${HOME}/debbuild"
+RPM_TOPDIR="${HOME}/rpmbuild"
 
 NUGET_CACHE_DIR=""
 DOTNET_NUPKG_BASE="${DOTNET_NUPKG_BASE:-https://github.com/autorepobot/dotnet-nupkg-prebuild/releases/download}"
@@ -47,7 +47,10 @@ PROJECT=""
 VERSION=""
 BUILT_ALL=0
 
-declare -a BUILT_DEBS=()
+RPM_STRIP=""
+RPM_OBJDUMP=""
+
+declare -a BUILT_RPMS=()
 
 die() {
   echo "$*" >&2
@@ -102,12 +105,12 @@ detect_environment() {
   HOST_ARCH="$(uname -m)"
 
   case "$OS_ID" in
-    debian)
+    rhel|rocky|almalinux|fedora|centos)
       echo "Detected supported system: ${OS_NAME:-$OS_ID} ${OS_VERSION_ID:-}"
       ;;
     *)
       die "Unsupported system: ${OS_NAME:-unknown} (${OS_ID:-unknown}).
-This script only supports: Debian."
+This script only supports: RHEL / Rocky / AlmaLinux / Fedora / CentOS."
       ;;
   esac
 
@@ -125,41 +128,20 @@ This script only supports: Debian."
 
 install_dependencies() {
   local install_ok=0
-  local foreign_arch=""
 
-  mkdir -p "$OUTPUT_DIR"
-
-  if command -v apt-get >/dev/null 2>&1; then
-    sudo apt-get update
-    sudo apt-get -y install \
-      curl unzip tar jq rsync ca-certificates git dpkg-dev fakeroot file \
-      desktop-file-utils xdg-utils wget
-
-    case "$HOST_ARCH" in
-      aarch64) foreign_arch="amd64" ;;
-      x86_64)  foreign_arch="arm64" ;;
-      riscv64|ppc64le|loongarch64)
-        foreign_arch=""
-        ;;
-      *)       die "Only supports x86_64 / aarch64 / riscv64 / ppc64le / loongarch64" ;;
-    esac
-
-    if [[ -n "$foreign_arch" ]]; then
-      sudo dpkg --add-architecture "$foreign_arch" || true
-      sudo apt-get update
-      sudo apt-get -y install \
-        "libc6:${foreign_arch}" \
-        "libgcc-s1:${foreign_arch}" \
-        "libstdc++6:${foreign_arch}" \
-        "zlib1g:${foreign_arch}" \
-        "libfontconfig1:${foreign_arch}"
-    fi
+  if command -v dnf >/dev/null 2>&1; then
+    sudo dnf -y install \
+      rpm-build rpmdevtools curl unzip tar jq rsync ca-certificates git \
+      desktop-file-utils wget libicu \
+      && install_ok=1
 
     case "$HOST_ARCH" in
       x86_64|aarch64)
         wget -q https://dot.net/v1/dotnet-install.sh
         chmod +x dotnet-install.sh
-        ./dotnet-install.sh --version "$DOTNET_SDK_VERSION" --install-dir "$HOME/.dotnet"
+        ./dotnet-install.sh \
+          --version "$DOTNET_SDK_VERSION" \
+          --install-dir "$HOME/.dotnet"
 
         export PATH="$HOME/.dotnet:$PATH"
         export DOTNET_ROOT="$HOME/.dotnet"
@@ -169,74 +151,65 @@ install_dependencies() {
       riscv64|ppc64le|loongarch64)
         install_ok=1
         ;;
+      *)
+        die "Only supports x86_64 / aarch64 / riscv64 / ppc64le / loongarch64"
+        ;;
     esac
   fi
 
   if [[ "$install_ok" -ne 1 ]]; then
     echo "Could not auto-install dependencies for '$OS_ID'. Make sure these are available:"
-    echo "dotnet-sdk 10.x, curl, unzip, tar, rsync, git, dpkg-deb, desktop-file-utils, xdg-utils"
+    echo "dotnet-sdk 10.x, curl, unzip, tar, rsync, rpm, rpmdevtools, rpm-build (on Red Hat branch)"
     exit 1
   fi
 }
 
-prepare_deb_target_arch() {
-  local short="$1"
-  local target_arch=""
+prepare_cross_rpm_tools() {
+  local target="$1"
+  local package=""
+  local strip_tool=""
+  local objdump_tool=""
 
-  case "$HOST_ARCH:$short" in
+  case "$HOST_ARCH:$target" in
     x86_64:ppc64le|aarch64:ppc64le)
-      target_arch="ppc64el"
+      package="gcc-powerpc64le-linux-gnu"
+      strip_tool="powerpc64le-linux-gnu-strip"
+      objdump_tool="powerpc64le-linux-gnu-objdump"
       ;;
     x86_64:riscv64|aarch64:riscv64)
-      target_arch="riscv64"
+      package="gcc-riscv64-linux-gnu"
+      strip_tool="riscv64-linux-gnu-strip"
+      objdump_tool="riscv64-linux-gnu-objdump"
       ;;
     x86_64:loong64|aarch64:loong64)
-      target_arch="loong64"
+      package="gcc-loongarch64-linux-gnu"
+      strip_tool="loongarch64-linux-gnu-strip"
+      objdump_tool="loongarch64-linux-gnu-objdump"
       ;;
     *)
+      RPM_STRIP=""
+      RPM_OBJDUMP=""
       return 0
       ;;
   esac
 
-  echo "[+] Prepare Debian multiarch environment for $short: $target_arch"
+  echo "[+] Install cross RPM tools for $target: $package"
+  sudo dnf -y install "$package"
 
-  sudo dpkg --add-architecture "$target_arch" || true
+  command -v "$strip_tool" >/dev/null 2>&1 || die "Cross strip tool not found: $strip_tool"
+  command -v "$objdump_tool" >/dev/null 2>&1 || die "Cross objdump tool not found: $objdump_tool"
 
-  if [[ "$target_arch" == "loong64" ]]; then
-    echo "[+] Add Loong13 Debian Trixie source for loong64"
+  RPM_STRIP="$(command -v "$strip_tool")"
+  RPM_OBJDUMP="$(command -v "$objdump_tool")"
 
-    cat <<'EOF' | sudo tee /etc/apt/sources.list.d/loong64-loong13.list >/dev/null
-deb [arch=loong64] http://loong13.debian.net/debian-loong64/ trixie main contrib non-free non-free-firmware
-deb [arch=loong64] http://loong13.debian.net/debian-loong64-security/ trixie-security main contrib non-free non-free-firmware
-EOF
-
-    echo "[+] Install Loong13 archive keyring"
-
-    tmp_keyring="$(mktemp -d)"
-    curl -fL \
-      "http://loong13.debian.net/debian-loong64/pool/main/d/debian-loong64-non-official-archive-keyring/debian-loong64-non-official-archive-keyring_2025.12.22_all.deb" \
-      -o "$tmp_keyring/loong13-keyring.deb"
-
-    sudo dpkg -i "$tmp_keyring/loong13-keyring.deb"
-    rm -rf "$tmp_keyring"
-  fi
-
-  sudo apt-get update
-
-  sudo apt-get -y install \
-    "libc6:${target_arch}" \
-    "libgcc-s1:${target_arch}" \
-    "libstdc++6:${target_arch}" \
-    "zlib1g:${target_arch}" \
-    "libfontconfig1:${target_arch}" \
-    "libfreetype6:${target_arch}"
-
-  echo "[OK] Debian target libraries prepared for $target_arch"
+  echo "[OK] RPM strip:   $RPM_STRIP"
+  echo "[OK] RPM objdump: $RPM_OBJDUMP"
 }
 
 prepare_workspace() {
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-  cd "$SCRIPT_DIR"
+  REPO_ROOT="$(dirname -- "$SCRIPT_DIR")"
+  cd "$REPO_ROOT"
 
   if [[ -f .gitmodules ]]; then
     git submodule sync --recursive || true
@@ -697,11 +670,11 @@ describe_target() {
   local short="$1"
 
   case "$short" in
-    x64)     printf '%s\n%s\n' "linux-x64" "amd64" ;;
-    arm64)   printf '%s\n%s\n' "linux-arm64" "arm64" ;;
-    riscv64) printf '%s\n%s\n' "linux-riscv64" "riscv64" ;;
-    ppc64le) printf '%s\n%s\n' "linux-ppc64le" "ppc64el" ;;
-    loong64) printf '%s\n%s\n' "linux-loongarch64" "loong64" ;;
+    x64)     printf '%s\n%s\n%s\n' "linux-x64" "x86_64" "x86_64" ;;
+    arm64)   printf '%s\n%s\n%s\n' "linux-arm64" "aarch64" "aarch64" ;;
+    riscv64) printf '%s\n%s\n%s\n' "linux-riscv64" "riscv64" "riscv64" ;;
+    ppc64le) printf '%s\n%s\n%s\n' "linux-ppc64le" "ppc64le" "ppc64le" ;;
+    loong64) printf '%s\n%s\n%s\n' "linux-loongarch64" "loongarch64" "loongarch64" ;;
     *)       echo "Unknown arch '$short' (use x64|arm64|riscv64|ppc64le|loong64)" >&2; return 1 ;;
   esac
 }
@@ -735,87 +708,122 @@ publish_binary() {
     --no-restore
 }
 
-write_launcher_file() {
-  local stage="$1"
+write_spec_file() {
+  local specfile="$1"
 
-  install -m 755 /dev/stdin "$stage/usr/bin/v2rayn" <<'EOF'
-#!/usr/bin/env bash
+  cat > "$specfile" <<'SPEC'
+%global debug_package %{nil}
+%undefine _debuginfo_subpackages
+%undefine _debugsource_packages
+%global __requires_exclude ^liblttng-ust\.so\..*$
+
+Name:           v2rayN
+Version:        __VERSION__
+Release:        1%{?dist}
+Summary:        v2rayN (Avalonia) GUI client for Linux
+License:        GPL-3.0-only
+URL:            https://github.com/2dust/v2rayN
+BugURL:         https://github.com/2dust/v2rayN/issues
+ExclusiveArch:  aarch64 x86_64 riscv64 ppc64le loongarch64
+Source0:        __PKGROOT__.tar.gz
+
+Requires:       cairo, pango, openssl, mesa-libEGL, mesa-libGL
+%ifarch x86_64 aarch64
+Requires:       glibc >= 2.28
+%else
+Requires:       glibc >= 2.39
+%endif
+Requires:       fontconfig >= 2.15.0
+Requires:       desktop-file-utils >= 0.26
+Requires:       xdg-utils >= 1.1.3
+Requires:       coreutils >= 9.4
+Requires:       bash >= 5.2.21
+Requires:       freetype >= 2.13
+
+%description
+v2rayN Linux for Red Hat Enterprise Linux
+Support vless / vmess / Trojan / http / socks / Anytls / Hysteria2 / Shadowsocks / tuic / WireGuard
+Support Red Hat Enterprise Linux / Fedora Linux / Rocky Linux / AlmaLinux / CentOS
+For more information, Please visit our website
+https://github.com/2dust/v2rayN
+
+%prep
+%setup -q -n __PKGROOT__
+
+%build
+
+%install
+install -dm0755 %{buildroot}/opt/v2rayN
+cp -a * %{buildroot}/opt/v2rayN/
+
+find %{buildroot}/opt/v2rayN -type d -exec chmod 0755 {} +
+find %{buildroot}/opt/v2rayN -type f -exec chmod 0644 {} +
+[ -f %{buildroot}/opt/v2rayN/v2rayN ] && chmod 0755 %{buildroot}/opt/v2rayN/v2rayN || :
+
+install -dm0755 %{buildroot}%{_bindir}
+install -m0755 /dev/stdin %{buildroot}%{_bindir}/v2rayn << 'EOF'
+#!/usr/bin/bash
 set -euo pipefail
 DIR="/opt/v2rayN"
-cd "$DIR"
 
-if [[ -x "$DIR/v2rayN" ]]; then
-  exec "$DIR/v2rayN" "$@"
-fi
+if [[ -x "$DIR/v2rayN" ]]; then exec "$DIR/v2rayN" "$@"; fi
 
 for dll in v2rayN.Desktop.dll v2rayN.dll; do
-  if [[ -f "$DIR/$dll" ]]; then
-    exec /usr/bin/dotnet "$DIR/$dll" "$@"
-  fi
+  if [[ -f "$DIR/$dll" ]]; then exec /usr/bin/dotnet "$DIR/$dll" "$@"; fi
 done
 
 echo "v2rayN launcher: no executable found in $DIR" >&2
 ls -l "$DIR" >&2 || true
 exit 1
 EOF
-}
 
-write_desktop_file() {
-  local stage="$1"
-
-  install -m 644 /dev/stdin "$stage/usr/share/applications/v2rayn.desktop" <<'EOF'
+install -dm0755 %{buildroot}%{_datadir}/applications
+install -m0644 /dev/stdin %{buildroot}%{_datadir}/applications/v2rayn.desktop << 'EOF'
 [Desktop Entry]
 Type=Application
 Name=v2rayN
-Comment=v2rayN for Debian GNU Linux
+Comment=v2rayN for Red Hat Enterprise Linux
 Exec=v2rayn
 Icon=v2rayn
 Terminal=false
 Categories=Network;
 EOF
-}
 
-write_maintainer_scripts() {
-  local debian_dir="$1"
+install -dm0755 %{buildroot}%{_datadir}/icons/hicolor/256x256/apps
+install -m0644 %{_builddir}/__PKGROOT__/v2rayn.png %{buildroot}%{_datadir}/icons/hicolor/256x256/apps/v2rayn.png
 
-  install -m 755 /dev/stdin "$debian_dir/postinst" <<'EOF'
-#!/bin/sh
-set -e
-update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
-if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
-fi
-exit 0
-EOF
+%post
+/usr/bin/update-desktop-database %{_datadir}/applications >/dev/null 2>&1 || true
+/usr/bin/gtk-update-icon-cache -f %{_datadir}/icons/hicolor >/dev/null 2>&1 || true
 
-  install -m 755 /dev/stdin "$debian_dir/postrm" <<'EOF'
-#!/bin/sh
-set -e
-update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
-if command -v gtk-update-icon-cache >/dev/null 2>&1; then
-  gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
-fi
-exit 0
-EOF
+%postun
+/usr/bin/update-desktop-database %{_datadir}/applications >/dev/null 2>&1 || true
+/usr/bin/gtk-update-icon-cache -f %{_datadir}/icons/hicolor >/dev/null 2>&1 || true
+
+%files
+%{_bindir}/v2rayn
+/opt/v2rayN
+%{_datadir}/applications/v2rayn.desktop
+%{_datadir}/icons/hicolor/256x256/apps/v2rayn.png
+SPEC
+
+  sed -i "s/__VERSION__/${VERSION}/g" "$specfile"
+  sed -i "s/__PKGROOT__/${PKGROOT}/g" "$specfile"
 }
 
 package_binary() {
   local short="$1"
   local rid="$2"
-  local deb_arch="$3"
+  local rpm_target="$3"
+  local archdir="$4"
   local pubdir=""
   local workdir=""
-  local stage=""
-  local debian_dir=""
+  local specfile=""
+  local sourcedir=""
+  local specdir=""
   local project_dir=""
   local icon_candidate=""
-  local shlibs_depends=""
-  local extra_depends=""
-  local final_depends=""
-  local multiarch=""
-  local sys_libdir=""
-  local sys_usrlibdir=""
-  local deb_out=""
+  local f=""
 
   pubdir="$(dirname "$PROJECT")/bin/Release/net10.0/${rid}/publish"
   [[ -d "$pubdir" ]] || { echo "Publish directory not found: $pubdir"; return 1; }
@@ -825,105 +833,41 @@ package_binary() {
   workdir="$(mktemp -d)"
   trap '[[ -n "${workdir:-}" ]] && rm -rf "$workdir"' RETURN
 
-  stage="$workdir/${PKGROOT}_${VERSION}_${deb_arch}"
-  debian_dir="$stage/DEBIAN"
-
-  mkdir -p "$stage/opt/v2rayN" "$stage/usr/bin" "$stage/usr/share/applications" "$stage/usr/share/icons/hicolor/256x256/apps" "$debian_dir"
-  cp -a "$pubdir/." "$stage/opt/v2rayN/"
+  mkdir -p "$workdir/$PKGROOT"
+  cp -a "$pubdir/." "$workdir/$PKGROOT/"
 
   project_dir="$(cd "$(dirname "$PROJECT")" && pwd)"
   icon_candidate="$project_dir/v2rayN.png"
-  [[ -f "$icon_candidate" ]] && cp "$icon_candidate" "$stage/usr/share/icons/hicolor/256x256/apps/v2rayn.png" || true
+  [[ -f "$icon_candidate" ]] || { echo "Required icon not found: $icon_candidate"; return 1; }
+  cp "$icon_candidate" "$workdir/$PKGROOT/v2rayn.png"
 
-  stage_runtime_assets "$stage/opt/v2rayN" "$rid"
-  write_launcher_file "$stage"
-  write_desktop_file "$stage"
-  write_maintainer_scripts "$debian_dir"
+  stage_runtime_assets "$workdir/$PKGROOT" "$rid"
 
-  prepare_deb_target_arch "$short"
+  rpmdev-setuptree
+  sourcedir="${RPM_TOPDIR}/SOURCES"
+  specdir="${RPM_TOPDIR}/SPECS"
+  specfile="${specdir}/v2rayN.spec"
 
-  local libc6_minimum="2.28"
-  # x64 and arm64 were verified end to end: every shipped native in the publish output tops out
-  # at glibc 2.28 (the SQLite library). The other targets are limited by their own prebuilt
-  # natives rather than by SQLite: the community riscv64/loongarch64 .NET runtimes and the
-  # ppc64le SkiaSharp build all reference GLIBC_2.38, so they are declared at 2.39.
-  case "$rid" in
-    linux-riscv64|linux-ppc64le|linux-loongarch64) libc6_minimum="2.39" ;;
-  esac
+  mkdir -p "$sourcedir" "$specdir"
+  tar -C "$workdir" -czf "$sourcedir/$PKGROOT.tar.gz" "$PKGROOT"
 
-  extra_depends="libc6 (>= ${libc6_minimum}), fontconfig (>= 2.15.0), desktop-file-utils (>= 0.26), xdg-utils (>= 1.1.3), coreutils (>= 9.4), bash (>= 5.2.21), libfreetype6 (>= 2.13)"
+  write_spec_file "$specfile"
 
-  mkdir -p "$workdir/debian"
-  cat > "$workdir/debian/control" <<EOF
-Source: v2rayn
-Section: net
-Priority: optional
-Maintainer: 2dust <noreply@github.com>
-Standards-Version: 4.7.0
-
-Package: v2rayn
-Architecture: ${deb_arch}
-Description: v2rayN
-EOF
-
-  multiarch="$(dpkg-architecture -a"$deb_arch" -qDEB_HOST_MULTIARCH)"
-  sys_libdir="/lib/$multiarch"
-  sys_usrlibdir="/usr/lib/$multiarch"
-
-  : > "$debian_dir/substvars"
-
-  mapfile -t ELF_FILES < <(
-    find "$stage/opt/v2rayN" -type f \( -name "*.so*" -o -perm -111 \) ! -name 'libcoreclrtraceptprovider.so'
-  )
-
-  if [[ "${#ELF_FILES[@]}" -gt 0 ]]; then
-    (
-      cd "$workdir"
-      dpkg-shlibdeps \
-        -l"$stage/opt/v2rayN" \
-        -l"$sys_libdir" \
-        -l"$sys_usrlibdir" \
-        -T"$debian_dir/substvars" \
-        "${ELF_FILES[@]}"
-    ) || true
-  fi
-
-  shlibs_depends="$(sed -n 's/^shlibs:Depends=//p' "$debian_dir/substvars" | head -n1 || true)"
-
-  if [[ -n "$shlibs_depends" ]]; then
-    shlibs_depends="$(echo "$shlibs_depends" \
-      | sed -E 's/ *\([^)]*\)//g' \
-      | sed -E 's/ *, */, /g' \
-      | sed -E 's/^, *//; s/, *$//')"
-    final_depends="${shlibs_depends}, ${extra_depends}"
+  if [[ -n "${RPM_STRIP:-}" ]]; then
+    rpmbuild -ba "$specfile" \
+      --target "$rpm_target" \
+      --define "__strip ${RPM_STRIP}" \
+      --define "__objdump ${RPM_OBJDUMP}"
   else
-    final_depends="${extra_depends}"
+    rpmbuild -ba "$specfile" --target "$rpm_target"
   fi
 
-  cat > "$debian_dir/control" <<EOF
-Package: v2rayn
-Version: ${VERSION}
-Architecture: ${deb_arch}
-Maintainer: 2dust <noreply@github.com>
-Homepage: https://github.com/2dust/v2rayN
-Section: net
-Priority: optional
-Depends: ${final_depends}
-Description: v2rayN (Avalonia) GUI client for Linux
- Support vless / vmess / Trojan / http / socks / Anytls / Hysteria2 /
- Shadowsocks / tuic / WireGuard.
-EOF
-
-  find "$stage/opt/v2rayN" -type d -exec chmod 0755 {} +
-  find "$stage/opt/v2rayN" -type f -exec chmod 0644 {} +
-  [[ -f "$stage/opt/v2rayN/v2rayN" ]] && chmod 0755 "$stage/opt/v2rayN/v2rayN" || true
-
-  deb_out="$OUTPUT_DIR/v2rayn_${VERSION}_${deb_arch}.deb"
-  dpkg-deb --root-owner-group --build "$stage" "$deb_out"
-
-  echo "Build done for $short. DEB at:"
-  echo "  $deb_out"
-  BUILT_DEBS+=("$deb_out")
+  echo "Build done for $short. RPM at:"
+  for f in "${RPM_TOPDIR}/RPMS/${archdir}/v2rayN-${VERSION}-1"*.rpm; do
+    [[ -e "$f" ]] || continue
+    echo "  $f"
+    BUILT_RPMS+=("$f")
+  done
 }
 
 select_targets() {
@@ -952,32 +896,35 @@ build_one_target() {
   local short="$1"
   local meta=()
   local rid=""
-  local deb_arch=""
+  local rpm_target=""
+  local archdir=""
 
   mapfile -t meta < <(describe_target "$short") || return 1
   rid="${meta[0]}"
-  deb_arch="${meta[1]}"
+  rpm_target="${meta[1]}"
+  archdir="${meta[2]}"
 
-  echo "[*] Building for target: $short  (RID=$rid, DEB arch=$deb_arch)"
+  echo "[*] Building for target: $short  (RID=$rid, RPM --target $rpm_target)"
+  prepare_cross_rpm_tools "$short"
   prepare_dotnet_sdk "$short" || die "Failed to prepare .NET SDK for $short."
   publish_binary "$rid"
-  package_binary "$short" "$rid" "$deb_arch"
+  package_binary "$short" "$rid" "$rpm_target" "$archdir"
 }
 
 print_summary() {
-  local pkg=""
-
-  echo ""
-  echo "================ Build Summary ================="
-  if [[ "${#BUILT_DEBS[@]}" -gt 0 ]]; then
-    echo "Output directory: $OUTPUT_DIR"
-    for pkg in "${BUILT_DEBS[@]}"; do
-      echo "$pkg"
-    done
-  else
-    echo "No DEBs detected in summary (check build logs above)."
+  if [[ "$BUILT_ALL" -eq 1 ]]; then
+    local rp=""
+    echo ""
+    echo "================ Build Summary (all architectures) ================"
+    if [[ "${#BUILT_RPMS[@]}" -gt 0 ]]; then
+      for rp in "${BUILT_RPMS[@]}"; do
+        echo "$rp"
+      done
+    else
+      echo "No RPMs detected in summary (check build logs above)."
+    fi
+    echo "===================================================================="
   fi
-  echo "==============================================="
 }
 
 main() {

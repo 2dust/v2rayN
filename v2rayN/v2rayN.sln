@@ -25,8 +25,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "GitHub Action", "GitHub Act
 		..\.github\workflows\build-osx.yml = ..\.github\workflows\build-osx.yml
 		..\.github\workflows\build-windows-desktop.yml = ..\.github\workflows\build-windows-desktop.yml
 		..\.github\workflows\build-windows.yml = ..\.github\workflows\build-windows.yml
-		..\package-debian.sh = ..\package-debian.sh
-		..\package-osx.sh = ..\package-osx.sh
+		..\scripts\package-debian.sh = ..\scripts\package-debian.sh
+		..\scripts\package-osx.sh = ..\scripts\package-osx.sh
 		..\package-release-zip.sh = ..\package-release-zip.sh
 		..\.github\workflows\winget-publish.yml = ..\.github\workflows\winget-publish.yml
 	EndProjectSection

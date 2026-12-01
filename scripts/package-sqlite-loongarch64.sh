@@ -6,7 +6,7 @@
 # upstream amalgamation with the same feature set as the shipped binaries.
 #
 # Usage:
-#   ./package-sqlite-loongarch64.sh <destination-directory>
+#   ./scripts/package-sqlite-loongarch64.sh <destination-directory>
 #
 # The library is written to <destination-directory>/libe_sqlite3.so, which is where the app
 # (and a self-contained publish) looks for it.
