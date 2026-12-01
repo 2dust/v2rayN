@@ -678,6 +678,16 @@ describe_target() {
   esac
 }
 
+stage_sqlite_loongarch64() {
+  local rid="$1"
+  local dest="$2"
+
+  [[ "$rid" == "linux-loongarch64" ]] || return 0
+
+  echo "[+] Staging the self-built e_sqlite3 for $rid"
+  bash "$SCRIPT_DIR/package-sqlite-loongarch64.sh" "$dest"
+}
+
 publish_binary() {
   local rid="$1"
 
@@ -717,7 +727,11 @@ ExclusiveArch:  aarch64 x86_64 riscv64 ppc64le loongarch64
 Source0:        __PKGROOT__.tar.gz
 
 Requires:       cairo, pango, openssl, mesa-libEGL, mesa-libGL
+%ifarch x86_64 aarch64
+Requires:       glibc >= 2.28
+%else
 Requires:       glibc >= 2.39
+%endif
 Requires:       fontconfig >= 2.15.0
 Requires:       desktop-file-utils >= 0.26
 Requires:       xdg-utils >= 1.1.3
@@ -812,6 +826,8 @@ package_binary() {
 
   pubdir="$(dirname "$PROJECT")/bin/Release/net10.0/${rid}/publish"
   [[ -d "$pubdir" ]] || { echo "Publish directory not found: $pubdir"; return 1; }
+
+  stage_sqlite_loongarch64 "$rid" "$pubdir"
 
   workdir="$(mktemp -d)"
   trap '[[ -n "${workdir:-}" ]] && rm -rf "$workdir"' RETURN
