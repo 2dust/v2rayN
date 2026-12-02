@@ -12,7 +12,7 @@
     <PackageVersion Include="IPNetwork2" Version="5.0.1" />
     <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
     <PackageVersion Include="ReactiveUI.Binding.Avalonia" Version="12.2.0" />
-    <PackageVersion Include="ProDataGrid" Version="12.2.0" />
+    <PackageVersion Include="ProDataGrid" Version="12.2.0.1" />
     <PackageVersion Include="CliWrap" Version="3.10.5" />
     <PackageVersion Include="Downloader" Version="7.1.0" />
     <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
