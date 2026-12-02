@@ -43,10 +43,10 @@ jobs:
           echo "After:"
           dotnet --list-sdks 2>$null; $LASTEXITCODE=0
 
-      - name: Setup .NET 10.0.1xx
+      - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.0.1xx
+          dotnet-version: 10.0.x
 
       - name: Build and package all Windows installers
         shell: pwsh
@@ -68,7 +68,7 @@ jobs:
             }
             $options.Version = $version
           }
-          $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'package-windows.ps1'
+          $scriptPath = Join-Path $env:GITHUB_WORKSPACE 'scripts/package-windows.ps1'
           if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
             throw "Packaging script not found: $scriptPath"
           }
