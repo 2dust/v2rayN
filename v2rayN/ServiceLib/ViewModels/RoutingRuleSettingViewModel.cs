@@ -222,7 +222,7 @@ public partial class RoutingRuleSettingViewModel : MyReactiveObject, ICloseable
     {
         var ordered = RulesItems
             .Select(m => _rules.FirstOrDefault(r => r.Id == m.Id))
-            .OfType<RulesItem>()
+            .Where(r => r != null)
             .ToList();
         if (ordered.Count == _rules.Count)
         {

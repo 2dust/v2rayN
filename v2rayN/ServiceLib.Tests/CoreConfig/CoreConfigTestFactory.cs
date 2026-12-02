@@ -33,7 +33,7 @@ internal static class CoreConfigTestFactory
                     MainColumnItem = [],
                     WindowSizeItem = []
                 },
-            ConstItem = new ConstItem(),
+            ConstItem = new(),
             SpeedTestItem = new SpeedTestItem
             {
                 SpeedPingTestUrl = Global.SpeedPingTestUrls.First(),
