@@ -45,12 +45,40 @@ jobs:
       isAot: true
     secrets: inherit
 
-  deb:
-    name: build and release deb x64 & arm64 & riscv64 & ppc64le & loong64
+  sqlite-loong64:
+    name: build e_sqlite3 for linux-loongarch64
     if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
     runs-on: ubuntu-26.04
     container: debian:13
-    env: { RELEASE_TAG: "${{ case(inputs.release_tag != '', inputs.release_tag, github.ref_name) }}" }
+    steps:
+    - name: Prepare cross toolchain (Debian)
+      shell: bash
+      run: |
+        set -euo pipefail
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get install -y --no-install-recommends ca-certificates curl unzip \
+          gcc-14-loongarch64-linux-gnu binutils-loongarch64-linux-gnu libc6-dev-loong64-cross
+    - name: Checkout repo (for scripts)
+      uses: actions/checkout@v7
+      with: { fetch-depth: '0' }
+    - name: Build libe_sqlite3.so
+      shell: bash
+      run: |
+        set -euo pipefail
+        chmod 755 scripts/package-sqlite-loongarch64.sh
+        ./scripts/package-sqlite-loongarch64.sh sqlite-linux-loongarch64
+    - name: Upload library
+      uses: actions/upload-artifact@v7
+      with: { name: sqlite-linux-loongarch64, path: "sqlite-linux-loongarch64/libe_sqlite3.so", if-no-files-found: error }
+
+  deb:
+    name: build and release deb x64 & arm64 & riscv64 & ppc64le & loong64
+    needs: sqlite-loong64
+    if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
+    runs-on: ubuntu-26.04
+    container: debian:13
+    env: { RELEASE_TAG: "${{ case(inputs.release_tag != '', inputs.release_tag, github.ref_name) }}", SQLITE_LOONGARCH64_SO: "${{ github.workspace }}/sqlite-linux-loongarch64/libe_sqlite3.so" }
     steps:
     - name: Prepare tools (Debian)
       shell: bash
@@ -62,10 +90,13 @@ jobs:
     - name: Checkout repo (for scripts)
       uses: actions/checkout@v7
       with: { submodules: 'recursive', fetch-depth: '0' }
+    - name: Fetch self-built e_sqlite3 (linux-loongarch64)
+      uses: actions/download-artifact@v7
+      with: { name: sqlite-linux-loongarch64, path: sqlite-linux-loongarch64 }
     - name: Ensure script permissions
-      run: chmod 755 package-debian.sh
+      run: chmod 755 scripts/package-debian.sh
     - name: Package DEB (Debian-family)
-      run: ./package-debian.sh "${RELEASE_TAG}" --arch all
+      run: ./scripts/package-debian.sh "${RELEASE_TAG}" --arch all
     - name: Collect DEBs into workspace
       run: |
         mkdir -p "$GITHUB_WORKSPACE/dist/deb"
@@ -85,10 +116,11 @@ jobs:
 
   rpm:
     name: build and release rpm x64 & arm64 & riscv64 & ppc64le & loong64
+    needs: sqlite-loong64
     if: (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/'))
     runs-on: ubuntu-26.04
     container: registry.access.redhat.com/ubi10/ubi
-    env: { RELEASE_TAG: "${{ case(inputs.release_tag != '', inputs.release_tag, github.ref_name) }}" }
+    env: { RELEASE_TAG: "${{ case(inputs.release_tag != '', inputs.release_tag, github.ref_name) }}", SQLITE_LOONGARCH64_SO: "${{ github.workspace }}/sqlite-linux-loongarch64/libe_sqlite3.so" }
     steps:
     - name: Prepare tools (Red Hat)
       shell: bash
@@ -126,10 +158,13 @@ jobs:
     - name: Checkout repo (for scripts)
       uses: actions/checkout@v7
       with: { submodules: 'recursive', fetch-depth: '0' }
+    - name: Fetch self-built e_sqlite3 (linux-loongarch64)
+      uses: actions/download-artifact@v7
+      with: { name: sqlite-linux-loongarch64, path: sqlite-linux-loongarch64 }
     - name: Ensure script permissions
-      run: chmod 755 package-rhel.sh
+      run: chmod 755 scripts/package-rhel.sh
     - name: Package RPM (RHEL-family)
-      run: ./package-rhel.sh "${RELEASE_TAG}" --arch all
+      run: ./scripts/package-rhel.sh "${RELEASE_TAG}" --arch all
     - name: Collect RPMs into workspace
       run: |
         mkdir -p "$GITHUB_WORKSPACE/dist/rpm"
@@ -165,9 +200,9 @@ jobs:
       uses: actions/checkout@v7
       with: { submodules: 'recursive', fetch-depth: '0' }
     - name: Ensure script permissions
-      run: chmod 755 package-debian-x86.sh
+      run: chmod 755 scripts/package-debian-x86.sh
     - name: Package DEB x86 (Debian-family)
-      run: ./package-debian-x86.sh "${RELEASE_TAG}"
+      run: ./scripts/package-debian-x86.sh "${RELEASE_TAG}"
     - name: Collect x86 DEB into workspace
       run: |
         mkdir -p "$GITHUB_WORKSPACE/dist/deb-x86"
@@ -228,10 +263,10 @@ jobs:
       with: { submodules: 'recursive', fetch-depth: '0' }
 
     - name: Ensure script permissions
-      run: chmod 755 package-rhel-x86.sh
+      run: chmod 755 scripts/package-rhel-x86.sh
 
     - name: Package RPM x86 (RHEL-family)
-      run: ./package-rhel-x86.sh "${RELEASE_TAG}"
+      run: ./scripts/package-rhel-x86.sh "${RELEASE_TAG}"
 
     - name: Collect x86 RPM into workspace
       run: |

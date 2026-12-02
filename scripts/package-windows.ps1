@@ -223,10 +223,10 @@ function Build-MsiFileGraph([string]$SourceRoot) {
     return @{ Directories = ($dirRefs -join "`n"); Components = ($components -join "`n"); Count = $components.Count }
 }
 
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $projectRoot = Join-Path $root 'v2rayN'
 $propsFile = Join-Path $projectRoot 'Directory.Build.props'
-if (-not (Test-Path $propsFile)) { throw "Cannot find $propsFile. Put this script at the v2rayN repository root." }
+if (-not (Test-Path $propsFile)) { throw "Cannot find $propsFile. Put this script in the repository's scripts directory." }
 if (-not (Test-Path (Join-Path $root 'LICENSE'))) { throw 'Missing GPL-3.0 LICENSE at the repository root.' }
 if (-not $Version) {
     $props = Get-Content -LiteralPath $propsFile -Raw

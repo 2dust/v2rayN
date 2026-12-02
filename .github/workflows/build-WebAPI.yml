@@ -688,6 +688,11 @@ jobs:
           tar -C /root/.dotnet -xzf /tmp/$SDK || exit 9
           dotnet --info >/dev/null 2>&1 || exit 9
           cd /root/v2rayN-src || exit 9
+          # The "SQLite" NuGet package has no linux-loongarch64 native, so it is compiled here.
+          if ! command -v gcc >/dev/null 2>&1; then
+            apt-get update -qq || exit 9
+            DEBIAN_FRONTEND=noninteractive apt-get install -y -qq gcc libc6-dev >/dev/null || exit 9
+          fi
           mkdir -p /workspace/publish/linux-loongarch64
           V2RAYN_WEB_VERSION="$WEB_VERSION" V2RAYN_WEB_REPOSITORY="$WEB_REPOSITORY" V2RAYN_WEB_COMMIT="$WEB_COMMIT" V2RAYN_WEB_BUILD_DATE="$WEB_BUILD_DATE" \
             bash v2rayN/v2rayN.WebAPI/Scripts/publish-native.sh linux-loongarch64 /workspace/publish/linux-loongarch64 2>&1 | tee /tmp/publish.log

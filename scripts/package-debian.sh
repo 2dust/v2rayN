@@ -236,7 +236,8 @@ EOF
 
 prepare_workspace() {
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-  cd "$SCRIPT_DIR"
+  REPO_ROOT="$(dirname -- "$SCRIPT_DIR")"
+  cd "$REPO_ROOT"
 
   if [[ -f .gitmodules ]]; then
     git submodule sync --recursive || true
@@ -706,6 +707,16 @@ describe_target() {
   esac
 }
 
+stage_sqlite_loongarch64() {
+  local rid="$1"
+  local dest="$2"
+
+  [[ "$rid" == "linux-loongarch64" ]] || return 0
+
+  echo "[+] Staging the self-built e_sqlite3 for $rid"
+  bash "$SCRIPT_DIR/package-sqlite-loongarch64.sh" "$dest"
+}
+
 publish_binary() {
   local rid="$1"
 
@@ -810,6 +821,8 @@ package_binary() {
   pubdir="$(dirname "$PROJECT")/bin/Release/net10.0/${rid}/publish"
   [[ -d "$pubdir" ]] || { echo "Publish directory not found: $pubdir"; return 1; }
 
+  stage_sqlite_loongarch64 "$rid" "$pubdir"
+
   workdir="$(mktemp -d)"
   trap '[[ -n "${workdir:-}" ]] && rm -rf "$workdir"' RETURN
 
@@ -830,10 +843,13 @@ package_binary() {
 
   prepare_deb_target_arch "$short"
 
-  local libc6_minimum="2.38"
-  # The bundled SQLite library imports GLIBC_2.39 on these targets.
+  local libc6_minimum="2.28"
+  # x64 and arm64 were verified end to end: every shipped native in the publish output tops out
+  # at glibc 2.28 (the SQLite library). The other targets are limited by their own prebuilt
+  # natives rather than by SQLite: the community riscv64/loongarch64 .NET runtimes and the
+  # ppc64le SkiaSharp build all reference GLIBC_2.38, so they are declared at 2.39.
   case "$rid" in
-    linux-x64|linux-arm64|linux-ppc64le) libc6_minimum="2.39" ;;
+    linux-riscv64|linux-ppc64le|linux-loongarch64) libc6_minimum="2.39" ;;
   esac
 
   extra_depends="libc6 (>= ${libc6_minimum}), fontconfig (>= 2.15.0), desktop-file-utils (>= 0.26), xdg-utils (>= 1.1.3), coreutils (>= 9.4), bash (>= 5.2.21), libfreetype6 (>= 2.13)"

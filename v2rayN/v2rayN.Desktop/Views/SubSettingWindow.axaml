@@ -33,10 +33,13 @@
                 x:Name="lstSubscription"
                 AutoGenerateColumns="False"
                 BorderThickness="1"
+                CanUserAddRows="False"
+                CanUserDeleteRows="False"
                 CanUserResizeColumns="True"
+                CanUserSortColumns="False"
                 GridLinesVisibility="All"
                 HeadersVisibility="Column"
-                IsReadOnly="True"
+                IsReadOnly="False"
                 ItemsSource="{Binding SubItems}">
                 <DataGrid.KeyBindings>
                     <KeyBinding Command="{Binding SubDeleteCmd}" Gesture="Delete" />
@@ -47,33 +50,47 @@
                         <MenuItem x:Name="menuSubDelete2" Header="{x:Static resx:ResUI.menuSubDelete}" />
                         <MenuItem x:Name="menuSubEdit2" Header="{x:Static resx:ResUI.menuSubEdit}" />
                         <MenuItem x:Name="menuSubShare2" Header="{x:Static resx:ResUI.menuSubShare}" />
+                        <Separator />
+                        <MenuItem Header="{x:Static resx:ResUI.menuMoveTo}">
+                            <MenuItem x:Name="menuMoveTop" Header="{x:Static resx:ResUI.menuMoveTop}" />
+                            <MenuItem x:Name="menuMoveUp" Header="{x:Static resx:ResUI.menuMoveUp}" />
+                            <MenuItem x:Name="menuMoveDown" Header="{x:Static resx:ResUI.menuMoveDown}" />
+                            <MenuItem x:Name="menuMoveBottom" Header="{x:Static resx:ResUI.menuMoveBottom}" />
+                        </MenuItem>
                     </ContextMenu>
                 </DataGrid.ContextMenu>
                 <DataGrid.Columns>
                     <DataGridTextColumn
                         Width="*"
                         Binding="{Binding Remarks}"
-                        Header="{x:Static resx:ResUI.LvRemarks}" />
+                        Header="{x:Static resx:ResUI.LvRemarks}"
+                        IsReadOnly="True" />
                     <DataGridTextColumn
                         Width="*"
                         Binding="{Binding Url}"
-                        Header="{x:Static resx:ResUI.LvUrl}" />
+                        Header="{x:Static resx:ResUI.LvUrl}"
+                        IsReadOnly="True" />
                     <DataGridCheckBoxColumn
                         Width="100"
                         Binding="{Binding Enabled}"
-                        Header="{x:Static resx:ResUI.LvEnabled}" />
+                        Header="{x:Static resx:ResUI.LvEnabled}"
+                        IsReadOnly="True" />
                     <DataGridTextColumn
                         Width="150"
                         Binding="{Binding AutoUpdateInterval}"
-                        Header="{x:Static resx:ResUI.LvAutoUpdateInterval}" />
+                        Header="{x:Static resx:ResUI.LvAutoUpdateInterval}"
+                        IsReadOnly="True" />
                     <DataGridTextColumn
                         Width="150"
                         Binding="{Binding UserAgent}"
-                        Header="{x:Static resx:ResUI.LvUserAgent}" />
+                        Header="{x:Static resx:ResUI.LvUserAgent}"
+                        IsReadOnly="True" />
                     <DataGridTextColumn
                         Width="80"
                         Binding="{Binding Sort}"
-                        Header="{x:Static resx:ResUI.LvSort}" />
+                        Header="{x:Static resx:ResUI.LvSort}"
+                        IsReadOnly="True"
+                        IsVisible="False" />
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>
