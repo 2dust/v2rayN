@@ -66,16 +66,6 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
                     TextWrapping="Wrap" />
-
-                <TextBlock
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvSort}" />
-                <TextBox
-                    x:Name="txtSort"
-                    Width="100"
-                    Margin="{StaticResource Margin4}"
-                    HorizontalAlignment="Left" />
             </StackPanel>
 
             <TextBlock
@@ -175,10 +165,13 @@
                     AutoGenerateColumns="False"
                     Background="Transparent"
                     BorderThickness="1"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
                     CanUserResizeColumns="True"
+                    CanUserSortColumns="False"
                     GridLinesVisibility="All"
                     HeadersVisibility="Column"
-                    IsReadOnly="True"
+                    IsReadOnly="False"
                     ItemsSource="{Binding RulesItems}">
                     <DataGrid.KeyBindings>
                         <KeyBinding Command="{Binding RuleExportSelectedCmd}" Gesture="Ctrl+C" />
@@ -218,39 +211,48 @@
                         <DataGridCheckBoxColumn
                             Width="60"
                             Binding="{Binding Enabled}"
-                            Header="" />
+                            Header=""
+                            IsReadOnly="True" />
                         <DataGridTextColumn
                             Width="150"
                             Binding="{Binding Remarks}"
-                            Header="{x:Static resx:ResUI.LvRemarks}" />
+                            Header="{x:Static resx:ResUI.LvRemarks}"
+                            IsReadOnly="True" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding RuleTypeName}"
-                            Header="{x:Static resx:ResUI.TbRuleType}" />
+                            Header="{x:Static resx:ResUI.TbRuleType}"
+                            IsReadOnly="True" />
                         <DataGridTextColumn
                             Width="130"
                             Binding="{Binding OutboundTag}"
-                            Header="outboundTag" />
+                            Header="outboundTag"
+                            IsReadOnly="True" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding Port}"
-                            Header="port" />
+                            Header="port"
+                            IsReadOnly="True" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding Protocols}"
-                            Header="protocol" />
+                            Header="protocol"
+                            IsReadOnly="True" />
                         <DataGridTextColumn
                             Width="120"
                             Binding="{Binding InboundTags}"
-                            Header="inboundTag" />
+                            Header="inboundTag"
+                            IsReadOnly="True" />
                         <DataGridTextColumn
                             Width="100"
                             Binding="{Binding Network}"
-                            Header="network" />
+                            Header="network"
+                            IsReadOnly="True" />
                         <DataGridTextColumn
                             Width="*"
                             Binding="{Binding Domains}"
-                            Header="domain / ip / process" />
+                            Header="domain / ip / process"
+                            IsReadOnly="True" />
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>

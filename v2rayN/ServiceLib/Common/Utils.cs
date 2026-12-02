@@ -384,7 +384,7 @@ public class Utils
     /// </summary>
     /// <param name="url">Input URL or string</param>
     /// <returns>(domain, scheme, port, path)</returns>
-    public static (string domain, string scheme, int port, string path) ParseUrl(string url)
+    public static (string domain, string scheme, int port, string path) ParseUrl(string? url)
     {
         if (string.IsNullOrWhiteSpace(url))
         {

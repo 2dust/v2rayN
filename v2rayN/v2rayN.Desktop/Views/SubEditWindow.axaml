@@ -221,20 +221,6 @@
                 </StackPanel>
 
                 <TextBlock
-                    Grid.Row="10"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvSort}" />
-                <TextBox
-                    x:Name="txtSort"
-                    Grid.Row="10"
-                    Grid.Column="1"
-                    Width="100"
-                    Margin="{StaticResource Margin4}"
-                    HorizontalAlignment="Left" />
-
-                <TextBlock
                     Grid.Row="11"
                     Grid.Column="0"
                     Margin="{StaticResource Margin4}"

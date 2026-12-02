@@ -256,4 +256,36 @@ internal static class CoreConfigTestFactory
         config.TunModeItem.EnableIPv6Address = enableIPv6Address;
         return config;
     }
+
+    public static CoreConfigContext CreateFakeIpContext(ECoreType coreType, bool enableIPv6, bool blockAAAA)
+    {
+        var config = CreateConfig(coreType);
+        config.SimpleDNSItem.FakeIP = true;
+        config.SimpleDNSItem.FakeIPRange = "198.18.0.0/15";
+        config.SimpleDNSItem.FakeIPv6 = enableIPv6;
+        config.SimpleDNSItem.FakeIPv6Range = "2001:2::/48";
+        config.SimpleDNSItem.BlockAAAAQuery = blockAAAA;
+        BindAppManagerConfig(config);
+        var node = CreateVmessNode(coreType);
+        return CreateContext(config, node, coreType) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "fakeip-test",
+                Remarks = "FakeIP test",
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.DNS,
+                        OutboundTag = Global.ProxyTag,
+                        Domain = ["full:example.com"],
+                    },
+                }),
+            },
+        };
+    }
 }
