@@ -121,10 +121,10 @@
     <value>تم تصدير رابط المشاركة إلى الحافظة بنجاح</value>
   </data>
   <data name="CheckServerSettings" xml:space="preserve">
-    <value>الإعدادات غير صالحة، يرجى التحقق أو إعادة الاختيار</value>
+    <value>ملف الإعداد غير صالح، يرجى التحقق أو إعادة الاختيار</value>
   </data>
   <data name="ConfigurationFormatIncorrect" xml:space="preserve">
-    <value>تنسيق الإعدادات غير صحيح.</value>
+    <value>تنسيق ملف الإعداد غير صحيح.</value>
   </data>
   <data name="CustomServerTips" xml:space="preserve">
     <value>لاحظ أن الإعدادات المخصصة تعتمد كليًا على إعداداتك الخاصة، ولا تعمل مع جميع الإعدادات. إذا أردت استخدام وكيل النظام، فيرجى تعديل منفذ الاستماع يدويًا.</value>
@@ -142,7 +142,7 @@
     <value>فشل الحصول على الإعدادات الافتراضية</value>
   </data>
   <data name="FailedImportedCustomServer" xml:space="preserve">
-    <value>فشل استيراد الإعدادات</value>
+    <value>فشل استيراد ملف الإعداد</value>
   </data>
   <data name="FailedReadConfiguration" xml:space="preserve">
     <value>فشلت قراءة ملف الإعدادات</value>
@@ -163,7 +163,7 @@
     <value>يرجى إدخال معرّف المستخدم.</value>
   </data>
   <data name="Incorrectconfiguration" xml:space="preserve">
-    <value>هذه ليست الإعدادات الصحيحة، يرجى التحقق</value>
+    <value>هذا ليس ملف الإعداد الصحيح، يرجى التحقق</value>
   </data>
   <data name="InitialConfiguration" xml:space="preserve">
     <value>الإعدادات الأولية</value>
@@ -265,10 +265,10 @@
     <value>يرجى اختيار بروتوكول</value>
   </data>
   <data name="PleaseSelectServer" xml:space="preserve">
-    <value>يرجى اختيار الإعدادات أولًا</value>
+    <value>يرجى اختيار ملف الإعداد أولًا</value>
   </data>
   <data name="RemoveDuplicateServerResult" xml:space="preserve">
-    <value>اكتملت إزالة الإعدادات المكررة. القديم: {0}، الجديد: {1}.</value>
+    <value>اكتملت إزالة ملفات الإعداد المكررة. القديم: {0}، الجديد: {1}.</value>
   </data>
   <data name="RemoveServer" xml:space="preserve">
     <value>هل أنت متأكد من الإزالة؟</value>
@@ -283,10 +283,10 @@
     <value>تم الإعداد بنجاح. {0}</value>
   </data>
   <data name="SuccessfullyImportedCustomServer" xml:space="preserve">
-    <value>تم استيراد الإعدادات المخصصة بنجاح</value>
+    <value>تم استيراد ملف الإعداد المخصص بنجاح</value>
   </data>
   <data name="SuccessfullyImportedServerViaClipboard" xml:space="preserve">
-    <value>تم استيراد {0} إعدادًا من الحافظة</value>
+    <value>تم استيراد ملفات الإعداد من الحافظة. العدد: {0}</value>
   </data>
   <data name="SuccessfullyImportedServerViaScan" xml:space="preserve">
     <value>تم مسح رابط المشاركة واستيراده بنجاح</value>
@@ -385,7 +385,7 @@
     <value>الكل</value>
   </data>
   <data name="FillServerAddressCustom" xml:space="preserve">
-    <value>يرجى التصفح لاستيراد الإعدادات</value>
+    <value>يرجى التصفح لاستيراد ملف الإعداد</value>
   </data>
   <data name="Speedtesting" xml:space="preserve">
     <value>جارٍ الاختبار...</value>
@@ -430,7 +430,7 @@
     <value>إعداد التوجيه</value>
   </data>
   <data name="menuServers" xml:space="preserve">
-    <value>الإعدادات</value>
+    <value>ملفات الإعداد</value>
   </data>
   <data name="menuSetting" xml:space="preserve">
     <value>الإعدادات</value>
@@ -514,7 +514,7 @@
     <value>تصدير رابط المشاركة إلى الحافظة</value>
   </data>
   <data name="menuAddCustomServer" xml:space="preserve">
-    <value>إضافة إعدادات مخصصة</value>
+    <value>إضافة ملف إعداد مخصص</value>
   </data>
   <data name="menuAddShadowsocksServer" xml:space="preserve">
     <value>إضافة [Shadowsocks]</value>
@@ -910,7 +910,7 @@
     <value>نقل إلى المجموعة</value>
   </data>
   <data name="TbSettingsEnableDragDropSort" xml:space="preserve">
-    <value>تفعيل ترتيب الملفات بالسحب والإفلات (يتطلب إعادة التشغيل)</value>
+    <value>تفعيل ترتيب ملفات الإعداد بالسحب والإفلات (يتطلب إعادة التشغيل)</value>
   </data>
   <data name="TbAutoRefresh" xml:space="preserve">
     <value>التحديث التلقائي</value>
@@ -922,7 +922,7 @@
     <value>تعديل </value>
   </data>
   <data name="TbSettingsDoubleClick2Activate" xml:space="preserve">
-    <value>النقر المزدوج على الملف يفعّله</value>
+    <value>النقر المزدوج على ملف الإعداد يفعّله</value>
   </data>
   <data name="SpeedtestingCompleted" xml:space="preserve">
     <value>اكتمل الاختبار</value>
@@ -1069,7 +1069,7 @@
     <value>ملاحظات الوكيل التالي</value>
   </data>
   <data name="LvPrevProfileTip" xml:space="preserve">
-    <value>يرجى التأكد من وجود ملاحظات الإعداد وأنها فريدة</value>
+    <value>يرجى التأكد من وجود ملاحظات ملف الإعداد وأنها فريدة</value>
   </data>
   <data name="TbSettingsTunAutoRoute" xml:space="preserve">
     <value>التوجيه التلقائي</value>
@@ -1264,13 +1264,13 @@
     <value>تصدير روابط المشاركة بترميز Base64 إلى الحافظة</value>
   </data>
   <data name="menuExport2ClientConfigClipboard" xml:space="preserve">
-    <value>تصدير الخوادم المحددة بالإعداد الكامل إلى الحافظة</value>
+    <value>تصدير ملفات الإعداد المحددة كإعداد كامل إلى الحافظة</value>
   </data>
   <data name="menuShowOrHideMainWindow" xml:space="preserve">
     <value>إظهار النافذة الرئيسية أو إخفاؤها</value>
   </data>
   <data name="TbPreSocksPort4Sub" xml:space="preserve">
-    <value>منفذ SOCKS للإعداد المخصص</value>
+    <value>منفذ SOCKS لملف الإعداد المخصص</value>
   </data>
   <data name="menuBackupAndRestore" xml:space="preserve">
     <value>النسخ الاحتياطي والاستعادة</value>
@@ -1423,7 +1423,7 @@
     <value>رابط اختبار معلومات الاتصال الحالي</value>
   </data>
   <data name="TbRuleOutboundTagTip" xml:space="preserve">
-    <value>يمكن إدخال ملاحظات الإعداد، يرجى التأكد من وجودها وتفردها</value>
+    <value>يمكن إدخال ملاحظات ملف الإعداد، يرجى التأكد من وجودها وتفردها</value>
   </data>
   <data name="SudoIncorrectPasswordTip" xml:space="preserve">
     <value>كلمة المرور غير صحيحة، يرجى المحاولة مرة أخرى.</value>
@@ -1441,10 +1441,10 @@
     <value>DNS المحلي</value>
   </data>
   <data name="TbDirectResolveStrategy" xml:space="preserve">
-    <value>استراتيجية حل الهدف المباشر</value>
+    <value>استراتيجية تحليل الهدف المباشر</value>
   </data>
   <data name="TbRemoteResolveStrategy" xml:space="preserve">
-    <value>استراتيجية حل الهدف عبر الوكيل</value>
+    <value>استراتيجية تحليل الهدف عبر الوكيل</value>
   </data>
   <data name="TbAddCommonDNSHosts" xml:space="preserve">
     <value>إضافة مضيفات DNS شائعة</value>
@@ -1513,7 +1513,7 @@
     <value>بدء تحليل محتوى الاشتراك ومعالجته</value>
   </data>
   <data name="TbSelectProfile" xml:space="preserve">
-    <value>تحديد ملف التعريف</value>
+    <value>تحديد ملف الإعداد</value>
   </data>
   <data name="TbFakeIPTips" xml:space="preserve">
     <value>يُطبَّق على المستوى العام افتراضياً، وتصفية FakeIP المدمجة متوفرة في sing-box فقط.</value>
@@ -1555,7 +1555,7 @@
     <value>إزالة العنصر الفرعي</value>
   </data>
   <data name="menuServerList" xml:space="preserve">
-    <value>عنصر الإعداد 1، إضافة تلقائية من مجموعة الاشتراك</value>
+    <value>عنصر ملف الإعداد 1، إضافة تلقائية من مجموعة الاشتراك</value>
   </data>
   <data name="TbFallback" xml:space="preserve">
     <value>الاحتياطي</value>
@@ -1588,13 +1588,13 @@
     <value>DNS التمهيدي</value>
   </data>
   <data name="TbBootstrapDNSTips" xml:space="preserve">
-    <value>تحليل نطاقات خوادم DNS، ويتطلب عنوان IP</value>
+    <value>تحليل أسماء نطاقات خوادم DNS، ويتطلب عنوان IP</value>
   </data>
   <data name="menuFastRealPing" xml:space="preserve">
     <value>اختبار زمن الاستجابة الفعلي</value>
   </data>
   <data name="TbPolicyGroupSubChildTip" xml:space="preserve">
-    <value>إضافة تلقائية للإعدادات المصفّاة من مجموعات الاشتراك</value>
+    <value>إضافة تلقائية لملفات الإعداد المصفّاة من مجموعات الاشتراك</value>
   </data>
   <data name="TbCertPinning" xml:space="preserve">
     <value>تثبيت الشهادة</value>
@@ -1630,7 +1630,7 @@
     <value>يعرض macOS هذا في Dock (يتطلب إعادة التشغيل)</value>
   </data>
   <data name="menuServerList2" xml:space="preserve">
-    <value>عنصر الإعداد 2، تحديد وإضافة من الإعدادات الخاصة</value>
+    <value>عنصر ملف الإعداد 2، تحديد وإضافة من ملفات الإعداد الخاصة</value>
   </data>
   <data name="TbEchConfigList" xml:space="preserve">
     <value>EchConfigList</value>
@@ -1666,7 +1666,7 @@
     <value>فاصل القفز بين المنافذ</value>
   </data>
   <data name="menuServerListPreview" xml:space="preserve">
-    <value>معاينة عنصر الإعداد</value>
+    <value>معاينة عنصر ملف الإعداد</value>
   </data>
   <data name="TbFinalmask" xml:space="preserve">
     <value>Finalmask</value>
@@ -1711,7 +1711,7 @@
     <value>إنشاء مجموعة سياسات</value>
   </data>
   <data name="menuAllServers" xml:space="preserve">
-    <value>جميع الإعدادات</value>
+    <value>جميع ملفات الإعداد</value>
   </data>
   <data name="menuGenRegionGroup" xml:space="preserve">
     <value>تجميع حسب المنطقة</value>
@@ -1756,7 +1756,7 @@
     <value>إضافات XHTTP</value>
   </data>
   <data name="menuUdpTestServer" xml:space="preserve">
-    <value>اختبار زمن استجابة UDP للإعدادات</value>
+    <value>اختبار زمن استجابة UDP لملفات الإعداد</value>
   </data>
   <data name="TbSettingsUdpTestUrl" xml:space="preserve">
     <value>رابط اختبار UDP</value>
@@ -1819,7 +1819,7 @@
     <value>DNS عبر الجسر</value>
   </data>
   <data name="MsgInsecureConfiguration" xml:space="preserve">
-    <value>تم اكتشاف إعداد غير آمن: تم تفعيل AllowInsecure دون توفير شهادة. قد يؤدي ذلك إلى هجمات الوسيط (MITM).</value>
+    <value>تم اكتشاف ملف إعداد غير آمن: تم تفعيل AllowInsecure دون توفير شهادة. قد يؤدي ذلك إلى هجمات الوسيط (MITM).</value>
   </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
     <value>رابط Realm</value>
@@ -1846,7 +1846,7 @@
     <value>ينطبق فقط على عمليات التنزيل وطلبات الشبكة لواجهة v2rayN الرسومية. لا يؤثر على التحقق من شهادات النواة.</value>
   </data>
   <data name="TbProxyDialResolveStrategy" xml:space="preserve">
-    <value>استراتيجية تحديد عنوان IP للوكيل عند الاتصال به</value>
+    <value>استراتيجية تحليل عنوان IP للوكيل عند الاتصال به</value>
   </data>
   <data name="TbProxyDialResolveStrategyTip" xml:space="preserve">
     <value>غير مُوصى به؛ قد يتسبب في حلقات توجيه.</value>
@@ -1873,7 +1873,7 @@
     <value>يُدعم صادر أو نقطة طرفية واحدة فقط لـ xray/sing-box</value>
   </data>
   <data name="LvCustomCoreType" xml:space="preserve">
-    <value>نواة الإعدادات المخصصة</value>
+    <value>نواة ملف الإعداد المخصص</value>
   </data>
   <data name="TbXrayOnly" xml:space="preserve">
     <value>Xray فقط</value>
@@ -1921,7 +1921,7 @@
     <value>Warp</value>
   </data>
   <data name="LvPreResolve" xml:space="preserve">
-    <value>التحليل المسبق لنطاقات الخوادم</value>
+    <value>التحليل المسبق لأسماء نطاقات الخوادم</value>
   </data>
   <data name="menuFreezeToThisColumn" xml:space="preserve">
     <value>تثبيت الأعمدة حتى هذا العمود</value>
