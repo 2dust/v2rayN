@@ -399,6 +399,9 @@
   <data name="MsgServerTitle" xml:space="preserve">
     <value>فیلتر سرورها</value>
   </data>
+  <data name="menuCheckAndUpdate" xml:space="preserve">
+    <value>بررسی و بروزرسانی</value>
+  </data>
   <data name="menuCheckUpdate" xml:space="preserve">
     <value>بررسی بروزرسانی</value>
   </data>
@@ -1020,6 +1023,15 @@
   <data name="TbSettingsMux4SboxProtocol" xml:space="preserve">
     <value>پروتکل sing-box Mux</value>
   </data>
+  <data name="TbSettingsMux4RayConcurrency" xml:space="preserve">
+    <value>همزمانی Mux در Xray</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpConcurrency" xml:space="preserve">
+    <value>همزمانی XUDP در Mux برای Xray</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
+    <value>پروکسی UDP443 در XUDP برای Mux در Xray</value>
+  </data>
   <data name="TbRoutingRuleProcess" xml:space="preserve">
     <value>Process (Linux/Windows)</value>
   </data>
@@ -1043,6 +1055,12 @@
   </data>
   <data name="TbHeaderType8" xml:space="preserve">
     <value>کنترل تراکم</value>
+  </data>
+  <data name="TbHttpOutboundHeaders" xml:space="preserve">
+    <value>هدرهای HTTP</value>
+  </data>
+  <data name="TipHttpOutboundHeaders" xml:space="preserve">
+    <value>هدرهای سفارشی درخواست HTTP خروجی، به صورت یک شیء JSON با مقادیر رشته‌ای یا آرایه‌ای از رشته‌ها.</value>
   </data>
   <data name="LvPrevProfile" xml:space="preserve">
     <value>نام مستعار پروکسی قبلی</value>
@@ -1617,6 +1635,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbEchConfigList" xml:space="preserve">
     <value>EchConfigList</value>
   </data>
+  <data name="TbVerifyPeerCertByName" xml:space="preserve">
+    <value>تأیید گواهی طرف مقابل بر اساس نام</value>
+  </data>
   <data name="TbFullCertTips" xml:space="preserve">
     <value>Full certificate (chain), PEM format</value>
   </data>
@@ -1773,6 +1794,147 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="menuNewUpdate" xml:space="preserve">
     <value>New Update</value>
   </data>
+  <data name="MsgAllowInsecureDeprecated" xml:space="preserve">
+    <value>نود فعلی از اتصال رمزنگاری‌نشده استفاده می‌کند؛ یعنی ارتباطات شما ممکن است مستقیماً توسط واسطه‌های شبکه‌ای که در کنترل دولت‌های اقتدارگرا هستند شنود شود. به دلایل امنیتی، نودهای این نوع نمی‌توانند با Xray-core نسخه 26.2.6 یا بالاتر متصل شوند. اگر این نود را خودتان راه‌اندازی کرده‌اید، لطفاً TLS یا رمزنگاری امن دیگری را فعال کنید، یا گواهی را با pinSHA256 پین کنید. اگر نود متعلق به یک ارائه‌دهنده (airport) است، لطفاً برای ارتقای فنی با ارائه‌دهنده‌ی سرویس تماس بگیرید. اگر ارائه‌دهنده همکاری نکرد، توصیه می‌شود به ارائه‌دهنده‌ای که امنیت کاربران را در اولویت قرار می‌دهد مهاجرت کنید. برای اطلاعات بیشتر به https://github.com/2dust/v2rayN/discussions/9460 مراجعه کنید.</value>
+  </data>
+  <data name="TbRouteExcludeAddress" xml:space="preserve">
+    <value>آدرس‌های مستثنا از مسیریابی</value>
+  </data>
+  <data name="TbRouteExcludeAddressTip" xml:space="preserve">
+    <value>با کاما (,) جدا کنید.</value>
+  </data>
+  <data name="MsgTunRouteExcludeInvalidAddress" xml:space="preserve">
+    <value>آدرس نامعتبر در فهرست مستثناهای مسیریابی TUN: {0}</value>
+  </data>
+  <data name="MsgOptionsConflict" xml:space="preserve">
+    <value>تداخل بین {0} و {1}</value>
+  </data>
+  <data name="TbEnableFinalFragment" xml:space="preserve">
+    <value>فعال کردن فرگمنت نهایی</value>
+  </data>
+  <data name="TbEnableFinalFragmentTip" xml:space="preserve">
+    <value>انتهای پکت‌ها را به فرگمنت‌های کوچک‌تر تقسیم می‌کند. ممکن است بر توان عملیاتی و تأخیر اثر بگذارد.</value>
+  </data>
+  <data name="TbEnabletDnsViaProxy" xml:space="preserve">
+    <value>DNS از طریق Bridge</value>
+  </data>
+  <data name="MsgInsecureConfiguration" xml:space="preserve">
+    <value>پیکربندی ناامن شناسایی شد: AllowInsecure فعال است اما هیچ گواهی‌ای ارائه نشده است. این ممکن است منجر به حمله‌ی MITM شود.</value>
+  </data>
+  <data name="TbHy2RealmUrl" xml:space="preserve">
+    <value>آدرس Realm</value>
+  </data>
+  <data name="InvalidHy2RealmUrl" xml:space="preserve">
+    <value>آدرس Realm نامعتبر است.</value>
+  </data>
+  <data name="InvalidHttpOutboundHeaders" xml:space="preserve">
+    <value>لطفاً هدرهای درخواست HTTP را به صورت JSON معتبر وارد کنید.</value>
+  </data>
+  <data name="TbHy2RealmUrlTip" xml:space="preserve">
+    <value>قالب: realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
+  </data>
+  <data name="TbGeckoPacketSize" xml:space="preserve">
+    <value>اندازه‌ی پکت Gecko (حداقل/حداکثر)</value>
+  </data>
+  <data name="TbLegacyProtectTip" xml:space="preserve">
+    <value>اگر فعال باشد از TUN در sing-box و در غیر این صورت از TUN در xray استفاده می‌شود.</value>
+  </data>
+  <data name="TbRootCertificateProvider" xml:space="preserve">
+    <value>ارائه‌دهنده‌ی گواهی ریشه</value>
+  </data>
+  <data name="TbRootCertificateProviderTip" xml:space="preserve">
+    <value>فقط روی دانلودها و درخواست‌های شبکه‌ی رابط کاربری v2rayN اعمال می‌شود و بر اعتبارسنجی گواهی توسط هسته تأثیری ندارد.</value>
+  </data>
+  <data name="TbProxyDialResolveStrategy" xml:space="preserve">
+    <value>استراتژی resolve در اتصال پروکسی</value>
+  </data>
+  <data name="TbProxyDialResolveStrategyTip" xml:space="preserve">
+    <value>توصیه نمی‌شود؛ ممکن است باعث حلقه‌ی مسیریابی شود.</value>
+  </data>
+  <data name="TbEnableHappyEyeballs" xml:space="preserve">
+    <value>فعال کردن Happy Eyeballs</value>
+  </data>
+  <data name="TbEnableHappyEyeballsTip" xml:space="preserve">
+    <value>نیازمند استراتژی UseIP است. در صورت فعال بودن، اتصال IPv4 و IPv6 را همزمان امتحان می‌کند و مسیر سریع‌تر را به صورت خودکار انتخاب می‌کند.</value>
+  </data>
+  <data name="TbIpv6Address" xml:space="preserve">
+    <value>آدرس IPv6</value>
+  </data>
+  <data name="TbIpv4Address" xml:space="preserve">
+    <value>آدرس IPv4</value>
+  </data>
+  <data name="menuAddCustomOutboundServer" xml:space="preserve">
+    <value>افزودن خروجی سفارشی</value>
+  </data>
+  <data name="MsgCustomOutboundFileNotFound" xml:space="preserve">
+    <value>فایل خروجی سفارشی {0} پیدا نشد: {1}</value>
+  </data>
+  <data name="TbCustomOutboundTip" xml:space="preserve">
+    <value>برای xray/sing-box فقط یک outbound/endpoint پشتیبانی می‌شود</value>
+  </data>
+  <data name="LvCustomCoreType" xml:space="preserve">
+    <value>هسته‌ی پیکربندی سفارشی</value>
+  </data>
+  <data name="TbXrayOnly" xml:space="preserve">
+    <value>فقط Xray</value>
+  </data>
+  <data name="TbBlockAAAAQueries" xml:space="preserve">
+    <value>مسدود کردن کوئری‌های AAAA</value>
+  </data>
+  <data name="TbBlockAAAAQueriesTips" xml:space="preserve">
+    <value>در صورت فعال بودن، کوئری‌های IPv6 مسدود می‌شوند</value>
+  </data>
+  <data name="TbDNS" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="TbSettingsMux4Ray" xml:space="preserve">
+    <value>تنظیمات Mux در Xray</value>
+  </data>
+  <data name="LvRequestHeaders" xml:space="preserve">
+    <value>هدرهای HTTP (JSON)</value>
+  </data>
+  <data name="SubRequestHeadersTips" xml:space="preserve">
+    <value>اختیاری. مثال: {"X-hwid": "my_device"}. این مقادیر برای همه‌ی آدرس‌های این گروه، از جمله سرویس تبدیل اشتراک، جایگزین هدرهای پیش‌فرض می‌شوند.</value>
+  </data>
+  <data name="SubRequestHeadersInvalid" xml:space="preserve">
+    <value>هدرهای HTTP نامعتبر است. از یک شیء JSON با نام هدرهای یکتا و مقادیر رشته‌ای استفاده کنید. نام و مقدار هدرها نباید شامل شکست خط باشند.</value>
+  </data>
+  <data name="TbSortingProcess" xml:space="preserve">
+    <value>پروسه</value>
+  </data>
+  <data name="menuAddMasqueServer" xml:space="preserve">
+    <value>افزودن سرور [MASQUE]</value>
+  </data>
+  <data name="TbFakeIPv6" xml:space="preserve">
+    <value>FakeIP برای IPv6</value>
+  </data>
+  <data name="TbFakeIPv6Tips" xml:space="preserve">
+    <value>آدرس‌های جعلی IPv6 هم برگردانده می‌شوند. نیازمند فعال بودن FakeIP و مجاز بودن کوئری‌های AAAA است.</value>
+  </data>
+  <data name="FillCorrectFakeIPv6Range" xml:space="preserve">
+    <value>یک محدوده‌ی CIDR معتبر IPv6 با حداقل دو آدرس وارد کنید؛ برای مثال fc00::/18.</value>
+  </data>
+  <data name="menuShowColumns" xml:space="preserve">
+    <value>نمایش ستون‌ها</value>
+  </data>
+  <data name="TbWarp" xml:space="preserve">
+    <value>Warp</value>
+  </data>
+  <data name="LvPreResolve" xml:space="preserve">
+    <value>resolve کردن دامنه‌ی سرورها از قبل</value>
+  </data>
+  <data name="menuFreezeToThisColumn" xml:space="preserve">
+    <value>ثابت کردن ستون‌ها تا این ستون</value>
+  </data>
+  <data name="menuUnfreezeAllColumns" xml:space="preserve">
+    <value>آزاد کردن همه‌ی ستون‌ها</value>
+  </data>
+  <data name="menuCurrentlyFrozenColumns" xml:space="preserve">
+    <value>در حال حاضر {0} ستون اول ثابت شده‌اند</value>
+  </data>
+  <data name="menuHideThisColumn" xml:space="preserve">
+    <value>پنهان کردن این ستون</value>
+  </data>
   <data name="XdriveProvider" xml:space="preserve">
     <value>ارائه‌دهنده پیش‌فرض</value>
   </data>
@@ -1808,5 +1970,23 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="TransportPathTip6" xml:space="preserve">
     <value>پوشه ریموت XDRIVE</value>
+  </data>
+  <data name="TbSpeedtestSettings" xml:space="preserve">
+    <value>تنظیمات تست سرعت</value>
+  </data>
+  <data name="MsgCheckUpdateViaLatest" xml:space="preserve">
+    <value>در حال بررسی بروزرسانی {0} از طریق ریدایرکت انتشار...</value>
+  </data>
+  <data name="MsgCheckUpdateViaApi" xml:space="preserve">
+    <value>در حال بررسی بروزرسانی {0} از طریق GitHub API...</value>
+  </data>
+  <data name="MsgCheckUpdateViaApiFailed" xml:space="preserve">
+    <value>GitHub API برای {0} در دسترس نیست</value>
+  </data>
+  <data name="MsgCheckUpdateViaGitRefs" xml:space="preserve">
+    <value>در حال بررسی بروزرسانی {0} از طریق git references...</value>
+  </data>
+  <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
+    <value>git references برای {0} در دسترس نیست</value>
   </data>
 </root>
