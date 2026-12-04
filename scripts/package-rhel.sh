@@ -17,8 +17,8 @@ RPM_TOPDIR="${HOME}/rpmbuild"
 NUGET_CACHE_DIR=""
 DOTNET_NUPKG_BASE="${DOTNET_NUPKG_BASE:-https://github.com/autorepobot/dotnet-nupkg-prebuild/releases/download}"
 SKIASHARP_BASE="${SKIASHARP_BASE:-https://github.com/autorepobot/SkiaSharp-ppc64le/releases/download}"
-SkiaSharp_VERSION="${SkiaSharp_VERSION:-3.119.4}"
-HarfBuzzSharp_VERSION="${HarfBuzzSharp_VERSION:-8.3.1.5}"
+SkiaSharp_VERSION="${SkiaSharp_VERSION:-4.158.1}"
+HarfBuzzSharp_VERSION="${HarfBuzzSharp_VERSION:-15.0.0.1}"
 
 DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-10.0.115}"
 
@@ -341,6 +341,8 @@ resolve_version() {
 
 download_nuget_packages() {
   NUGET_CACHE_DIR="$(mktemp -d)"
+  # Official packages with the same version omit the custom PPC assets.
+  export NUGET_PACKAGES="$NUGET_CACHE_DIR/packages"
 
   local riscv_rt ppc64le_rt loong_rt
   riscv_rt="$(get_runtime_version "$DOTNET_RISCV_VERSION")"
@@ -728,6 +730,11 @@ ExclusiveArch:  aarch64 x86_64 riscv64 ppc64le loongarch64
 Source0:        __PKGROOT__.tar.gz
 
 Requires:       cairo, pango, openssl, mesa-libEGL, mesa-libGL
+# .NET runtime dependencies not covered by ELF dependency scanning.
+# krb5-libs pulls the matching OpenSSL libraries and certificate bundle.
+Requires:       krb5-libs%{?_isa}, libicu%{?_isa}, tzdata
+# Avalonia loads X11 dynamically; libSM also requires the matching libICE.
+Requires:       libX11%{?_isa}, libSM%{?_isa}
 %ifarch x86_64 aarch64
 Requires:       glibc >= 2.28
 %else
