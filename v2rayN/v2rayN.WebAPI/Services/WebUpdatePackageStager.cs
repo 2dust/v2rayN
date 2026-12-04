@@ -40,8 +40,8 @@ internal static partial class WebUpdatePackageStager
             return false;
         }
 
-        var current = new SemanticVersion(currentVersion);
-        var candidate = new SemanticVersion(candidateVersion);
+        var current = SemanticVersion.ParseOrZero(currentVersion);
+        var candidate = SemanticVersion.ParseOrZero(candidateVersion);
         var comparison = candidate.CompareTo(current);
         if (comparison > 0)
         {

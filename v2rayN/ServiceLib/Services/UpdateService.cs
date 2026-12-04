@@ -194,7 +194,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         {
             return new UpdateResult(false, "");
         }
-        return new UpdateResult(true, new SemanticVersion(tagName));
+        return new UpdateResult(true, SemanticVersion.ParseOrZero(tagName));
     }
 
     private static string GetProgressMsg(GitHubReleaseProgress progress)
@@ -239,19 +239,19 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             {
                 var msg = string.Format(ResUI.NotFoundCore, @"", "", "");
                 //ShowMsg(true, msg);
-                return new SemanticVersion("");
+                return SemanticVersion.Zero;
             }
 
             var result = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg, cancellationToken);
             var echo = result ?? "";
             var version = SemVerRegex().Match(echo).Groups["version"].Value;
-            return new SemanticVersion(version);
+            return SemanticVersion.ParseOrZero(version);
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
             await UpdateFunc(false, ex.Message);
-            return new SemanticVersion("");
+            return SemanticVersion.Zero;
         }
     }
 
@@ -287,7 +287,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
                     }
                 case ECoreType.v2rayN:
                     {
-                        curVersion = new SemanticVersion(Utils.GetVersionInfo());
+                        curVersion = SemanticVersion.ParseOrZero(Utils.GetVersionInfo());
                         message = string.Format(ResUI.IsLatestN, type, curVersion.ToStandardVersionString("v"));
                         url = string.Format(coreUrl, version);
                         break;
