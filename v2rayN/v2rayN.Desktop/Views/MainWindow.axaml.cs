@@ -217,6 +217,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
                     break;
 
                 case WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown:
+                    StorageUI();
                     await AppManager.Instance.AppExitAsync(false);
                     break;
             }

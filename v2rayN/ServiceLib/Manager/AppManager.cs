@@ -6,9 +6,20 @@ public sealed class AppManager
 
     private static readonly Lazy<AppManager> _instance = new(() => new());
     private static Config CurrentConfig => ConfigState.Instance.Current;
+    private readonly AppExitCoordinator _exitCoordinator;
+    private Action? _requestAppShutdown;
+    private Action<int>? _forceExit;
     private int? _statePort;
     private int? _statePort2;
     public static AppManager Instance => _instance.Value;
+
+    private AppManager()
+    {
+        _exitCoordinator = new AppExitCoordinator(
+            RunExitCleanupInternalAsync,
+            () => _requestAppShutdown?.Invoke(),
+            code => (_forceExit ?? Environment.Exit)(code));
+    }
     public IWindowDialog WindowDialog { get; set; } = null!;
 
     public int StatePort
@@ -115,23 +126,36 @@ public sealed class AppManager
         return true;
     }
 
+    public IDisposable RegisterTerminationHandlers(
+        Action? requestAppShutdown = null,
+        Action<int>? forceExit = null,
+        bool registerPosixSignals = true)
+    {
+        _requestAppShutdown = requestAppShutdown;
+        _forceExit = forceExit;
+        _exitCoordinator.RegisterProcessExit();
+        if (registerPosixSignals)
+        {
+            _exitCoordinator.RegisterPosixSignals();
+        }
+        return _exitCoordinator;
+    }
+
+    public void BeginExitCleanup()
+    {
+        _ = _exitCoordinator.RunCleanupOnceAsync();
+    }
+
+    public bool WaitForExitCleanup(TimeSpan? timeout = null)
+    {
+        return _exitCoordinator.WaitForCleanup(timeout);
+    }
+
     public async Task AppExitAsync(bool needShutdown)
     {
         try
         {
-            Logging.SaveLog("AppExitAsync Begin");
-
-            await SysProxyHandler.UpdateSysProxy(CurrentConfig, true);
-            AppEvents.AppExitRequested.Publish();
-            await Task.Delay(50); //Wait for AppExitRequested to be processed
-
-            await ConfigTextHandler.SaveConfig();
-            await ProfileExManager.Instance.SaveTo();
-            await StatisticsManager.Instance.SaveTo();
-            await CoreManager.Instance.CoreStop();
-            StatisticsManager.Instance.Close();
-
-            Logging.SaveLog("AppExitAsync End");
+            await _exitCoordinator.RunCleanupOnceAsync().ConfigureAwait(false);
         }
         catch { }
         finally
@@ -141,6 +165,85 @@ public sealed class AppManager
                 Shutdown(false);
             }
         }
+    }
+
+    private async Task RunExitCleanupInternalAsync(CancellationToken cancellationToken)
+    {
+        Logging.SaveLog("AppExitAsync Begin");
+
+        if (ConfigState.Instance.IsInitialized)
+        {
+            try
+            {
+                var proxyTask = SysProxyHandler.UpdateSysProxy(CurrentConfig, true);
+                _ = proxyTask.ContinueWith(static t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                await proxyTask.WaitAsync(TimeSpan.FromSeconds(2), cancellationToken).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("AppExitAsync UpdateSysProxy", ex);
+            }
+
+            try
+            {
+                AppEvents.AppExitRequested.Publish();
+                await Task.Delay(50, cancellationToken).ConfigureAwait(false); //Wait for AppExitRequested to be processed
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("AppExitAsync AppExitRequested", ex);
+            }
+
+            try
+            {
+                await ConfigTextHandler.SaveConfig().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("AppExitAsync SaveConfig", ex);
+            }
+        }
+
+        try
+        {
+            await ProfileExManager.Instance.SaveTo().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("AppExitAsync ProfileExManager", ex);
+        }
+
+        try
+        {
+            await StatisticsManager.Instance.SaveTo().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("AppExitAsync StatisticsManager.SaveTo", ex);
+        }
+
+        try
+        {
+            await CoreManager.Instance.ShutdownAsync().ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("AppExitAsync CoreStop", ex);
+        }
+
+        try
+        {
+            StatisticsManager.Instance.Close();
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("AppExitAsync StatisticsManager.Close", ex);
+        }
+
+        Logging.SaveLog("AppExitAsync End");
     }
 
     public void Shutdown(bool byUser)

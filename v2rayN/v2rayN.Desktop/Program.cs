@@ -14,6 +14,7 @@ internal class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        IDisposable? exitRegistration = null;
         try
         {
             if (OnStartup(args) == false)
@@ -21,6 +22,11 @@ internal class Program
                 Environment.Exit(0);
                 return;
             }
+
+            exitRegistration = AppManager.Instance.RegisterTerminationHandlers(
+                requestAppShutdown: RequestDesktopShutdown,
+                forceExit: Environment.Exit,
+                registerPosixSignals: true);
 
             BuildAvaloniaApp()
                 .StartWithClassicDesktopLifetime(args);
@@ -38,6 +44,30 @@ internal class Program
             {
                 // Ignore logging failures
             }
+        }
+        finally
+        {
+            if (exitRegistration != null)
+            {
+                AppManager.Instance.WaitForExitCleanup();
+                exitRegistration.Dispose();
+            }
+        }
+    }
+
+    private static void RequestDesktopShutdown()
+    {
+        try
+        {
+            AppManager.Instance.Shutdown(true);
+            if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            {
+                Dispatcher.UIThread.Post(() => desktop.Shutdown());
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("RequestDesktopShutdown", ex);
         }
     }
 
