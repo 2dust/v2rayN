@@ -382,30 +382,28 @@ public partial class StatusBarViewModel : MyReactiveObject
             return;
         }
 
-        _config.TunModeItem.EnableTun = EnableTun;
-
         if (EnableTun && AllowEnableTun() == false)
         {
             // When running as a non-administrator, reboot to administrator mode
             if (Utils.IsWindows())
             {
-                _config.TunModeItem.EnableTun = false;
                 await AppManager.Instance.RebootAsAdmin();
                 return;
             }
             else
             {
                 var password = await PasswordInputInteraction.HandleSafe(RxVoid.Default);
-                if (password.IsNullOrEmpty())
+                if (password.IsNullOrEmpty() || !EnableTun)
                 {
-                    _config.TunModeItem.EnableTun = false;
                     return;
                 }
             }
         }
 
+        _config.TunModeItem.EnableTun = EnableTun;
         await ConfigTextHandler.SaveConfig();
         ReloadRequested.Publish();
+        await DispatcherRefreshIconInteraction.HandleSafe(RxVoid.Default);
     }
 
     private bool AllowEnableTun()

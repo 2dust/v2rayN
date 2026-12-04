@@ -63,12 +63,17 @@ public partial class StatusBarView : ReactiveUserControl<StatusBarViewModel>
 
     private void RefreshIcon()
     {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        var app = Application.Current;
+        if (app?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime { MainWindow: { } mainWindow })
         {
-            desktop.MainWindow.Icon = AvaUtils.GetAppIcon(_config.SystemProxyItem.SysProxyType);
-            var iconslist = TrayIcon.GetIcons(Application.Current);
-            iconslist[0].Icon = desktop.MainWindow.Icon;
-            TrayIcon.SetIcons(Application.Current, iconslist);
+            return;
+        }
+
+        var appIcon = AvaUtils.GetAppIcon(_config.SystemProxyItem.SysProxyType);
+        mainWindow.Icon = appIcon;
+        if (TrayIcon.GetIcons(app)?.FirstOrDefault() is { } trayIcon)
+        {
+            trayIcon.Icon = _config.TunModeItem.EnableTun ? AvaUtils.GetTunTrayIcon(appIcon) : appIcon;
         }
     }
 
