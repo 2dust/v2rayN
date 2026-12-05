@@ -158,6 +158,7 @@ function Download-RuleAssets([string]$Target) {
     $rules = [ordered]@{
         'geosite.dat' = 'https://github.com/Loyalsoldier/V2ray-rules-dat/releases/latest/download/geosite.dat'
         'geoip.dat' = 'https://github.com/Loyalsoldier/V2ray-rules-dat/releases/latest/download/geoip.dat'
+        'security.dat' = 'https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/security.dat'
         'geoip-only-cn-private.dat' = 'https://raw.githubusercontent.com/Loyalsoldier/geoip/release/geoip-only-cn-private.dat'
         'Country.mmdb' = 'https://raw.githubusercontent.com/Loyalsoldier/geoip/release/Country.mmdb'
         'geoip.metadb' = 'https://github.com/MetaCubeX/meta-rules-dat/releases/latest/download/geoip.metadb'

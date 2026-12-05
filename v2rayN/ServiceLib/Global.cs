@@ -7,6 +7,45 @@ public class Global
     public const string GithubApiUrl = "https://api.github.com/repos";
     public const string GeoUrl = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/{0}.dat";
     public const string SingboxRulesetUrl = @"https://raw.githubusercontent.com/2dust/sing-box-rules/rule-set-{0}/{1}.srs";
+    // Security categories (malware/phishing/cryptominers) are not part of the
+    // Loyalsoldier or runetfreedom geosite.dat. They ship in a small standalone
+    // security.dat from Chocolate4U/Iran-v2ray-rules and are referenced from
+    // routing rules as ext:security.dat:<category> (Xray/V2Ray). For sing-box
+    // the same categories are translated to geosite-<category>.srs rule-sets.
+    public const string SecurityDatUrl = "https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/release/security.dat";
+    public const string SecurityDatFileName = "security.dat";
+    public static readonly string[] SecurityGeositeCategories = ["malware", "phishing", "cryptominers"];
+    public static string SecurityGeositeDomain(string category) => $"ext:{SecurityDatFileName}:{category}";
+    public static bool IsSecurityGeositeCategory(string? category) =>
+        category is not null && SecurityGeositeCategories.Contains(category, StringComparer.OrdinalIgnoreCase);
+    // TryParse ext:security.dat:<category> -> <category>; also accepts geosite:<category>.
+    public static bool TryParseSecurityGeositeCategory(string? domain, out string category)
+    {
+        category = string.Empty;
+        if (string.IsNullOrEmpty(domain))
+        {
+            return false;
+        }
+        string? raw = null;
+        if (domain.StartsWith("ext:", StringComparison.OrdinalIgnoreCase))
+        {
+            var parts = domain.Split(':');
+            if (parts.Length == 3 && string.Equals(parts[1], SecurityDatFileName, StringComparison.OrdinalIgnoreCase))
+            {
+                raw = parts[2];
+            }
+        }
+        else if (domain.StartsWith(GeoSitePrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            raw = domain[GeoSitePrefix.Length..];
+        }
+        if (raw is null || !IsSecurityGeositeCategory(raw))
+        {
+            return false;
+        }
+        category = raw;
+        return true;
+    }
 
     public const string PromotionUrl = @"aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw=";
     public const string ConfigFileName = "guiNConfig.json";
@@ -210,6 +249,18 @@ public class Global
         "",
         @"https://raw.githubusercontent.com/runetfreedom/russia-v2ray-custom-routing-list/main/v2rayN/",
         @"https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/main/v2rayN/"
+    ];
+
+    // Built-in "защищённый" variants of the three runetfreedom Russia routing
+    // profiles (all / all_except_ru / only_blocked). Each is the upstream
+    // Russia ruleset with a prepended block rule for the security.dat
+    // categories (ext:security.dat:malware/phishing/cryptominers). The
+    // resource suffix is appended to CustomRoutingFileName.
+    public static readonly (string Remarks, string Resource)[] RussiaSecureRoutingProfiles =
+    [
+        ("ru-всё-защищенный", "ru_all_secure"),
+        ("ru-всё, кроме РФ-защищенный", "ru_except_ru_secure"),
+        ("ru-заблокированные-защищенный", "ru_blocked_secure"),
     ];
 
     public static readonly Dictionary<string, string> RawHttpUserAgentTexts = new()

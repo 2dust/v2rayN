@@ -2375,19 +2375,35 @@ public static class ConfigDbHandler
         var templateContent = await downloadHandle.TryDownloadString(CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl);
         if (templateContent.IsNullOrEmpty())
         {
-            return await InitBuiltinRouting(blImportAdvancedRules); // fallback
+            var fallback = await InitBuiltinRouting(blImportAdvancedRules); // fallback
+            if (IsRussiaRoutingTemplate())
+            {
+                await InitRussiaSecureRouting();
+            }
+            return fallback;
         }
 
         var template = JsonUtils.Deserialize<RoutingTemplate>(templateContent);
         if (template == null)
         {
-            return await InitBuiltinRouting(blImportAdvancedRules); // fallback
+            var fallback = await InitBuiltinRouting(blImportAdvancedRules); // fallback
+            if (IsRussiaRoutingTemplate())
+            {
+                await InitRussiaSecureRouting();
+            }
+            return fallback;
         }
 
         var items = await ConfigDbQuery.RoutingItems();
         var maxSort = items.Count;
         if (!blImportAdvancedRules && items.Where(t => t.Remarks.StartsWith(template.Version)).ToList().Count > 0)
         {
+            // Already imported: still make sure the built-in secure variants
+            // are present for users upgrading from an older Russia preset.
+            if (IsRussiaRoutingTemplate())
+            {
+                await InitRussiaSecureRouting();
+            }
             return 0;
         }
         for (var i = 0; i < template.RoutingItems.Length; i++)
@@ -2422,7 +2438,67 @@ public static class ConfigDbHandler
             }
         }
 
+        if (IsRussiaRoutingTemplate())
+        {
+            await InitRussiaSecureRouting();
+        }
+
         return 0;
+    }
+
+    private static bool IsRussiaRoutingTemplate() =>
+        CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl == Global.RoutingRulesSources[1];
+
+    /// <summary>
+    /// Import the built-in Russia "защищённый" routing profiles
+    /// (ru-всё-защищенный / ru-всё, кроме РФ-защищенный /
+    /// ru-заблокированные-защищенный). Each mirrors the corresponding
+    /// runetfreedom Russia profile with a prepended block rule for
+    /// ext:security.dat:malware/phishing/cryptominers.
+    /// Idempotent: profiles whose Remarks already exist are skipped.
+    /// </summary>
+    public static async Task InitRussiaSecureRouting()
+    {
+        var items = await ConfigDbQuery.RoutingItems() ?? [];
+        var toAdd = BuildRussiaSecureRoutingItems(items.Count, items);
+        foreach (var item in toAdd)
+        {
+            await AddBatchRoutingRules(item, item.RuleSet ?? "[]");
+        }
+    }
+
+    /// <summary>
+    /// Build the Russia secure routing profiles that are not yet present in
+    /// <paramref name="existingItems"/>. Sort starts after
+    /// <paramref name="startSort"/>. Shared by Desktop and WebAPI staging.
+    /// </summary>
+    public static List<RoutingItem> BuildRussiaSecureRoutingItems(int startSort, IReadOnlyCollection<RoutingItem> existingItems)
+    {
+        var result = new List<RoutingItem>();
+        var sort = startSort;
+        foreach (var (remarks, resource) in Global.RussiaSecureRoutingProfiles)
+        {
+            if (existingItems.Any(t => t.Remarks == remarks))
+            {
+                continue;
+            }
+            var rulesContent = EmbedUtils.GetEmbedText(Global.CustomRoutingFileName + resource);
+            var rules = JsonUtils.Deserialize<List<RulesItem>>(rulesContent);
+            if (rules is null)
+            {
+                continue;
+            }
+            result.Add(new RoutingItem
+            {
+                Remarks = remarks,
+                Url = string.Empty,
+                RuleNum = rules.Count,
+                RuleSet = JsonUtils.Serialize(rules, false),
+                Enabled = true,
+                Sort = ++sort,
+            });
+        }
+        return result;
     }
 
     /// <summary>

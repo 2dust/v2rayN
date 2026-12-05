@@ -153,6 +153,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         var requests = new List<FileDownloadRequest>();
         requests.AddRange(GetGeoFilesRequest());
         requests.AddRange(GetOtherFilesRequest());
+        requests.AddRange(GetSecurityFilesRequest());
         requests.AddRange(await GetSrsFileAllRequest());
         // NOTE: srs files are more small, so we reverse the order to ensure a good download experience for the user.
         requests.Reverse();
@@ -413,6 +414,22 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         ];
     }
 
+    // security.dat (malware/phishing/cryptominers) is not part of any main
+    // geosite.dat source, so it is always fetched as a standalone file next
+    // to geosite.dat. Routing rules reference it as ext:security.dat:<category>.
+    private List<FileDownloadRequest> GetSecurityFilesRequest()
+    {
+        return
+        [
+            new FileDownloadRequest()
+            {
+                FileUrl = Global.SecurityDatUrl,
+                FilePath = Utils.GetBinPath(Global.SecurityDatFileName),
+                DisplayFileName = Global.SecurityDatFileName,
+            },
+        ];
+    }
+
     private async Task<List<FileDownloadRequest>> GetSrsFileAllRequest()
     {
         var geoipFiles = new List<string>();
@@ -427,6 +444,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             {
                 AddPrefixedItems(item.Ip, Global.GeoIPPrefix, geoipFiles);
                 AddPrefixedItems(item.Domain, Global.GeoSitePrefix, geoSiteFiles);
+                AddSecurityExtItems(item.Domain, geoSiteFiles);
             }
         }
 
@@ -468,6 +486,24 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             if (item.StartsWith(prefix))
             {
                 output.Add(item.Substring(prefix.Length));
+            }
+        }
+    }
+
+    // ext:security.dat:<category> (Xray) -> <category> for sing-box .srs download
+    private void AddSecurityExtItems(List<string>? items, List<string> output)
+    {
+        if (items == null)
+        {
+            return;
+        }
+
+        foreach (var item in items)
+        {
+            if (Global.TryParseSecurityGeositeCategory(item, out var category)
+                && item.StartsWith("ext:", StringComparison.OrdinalIgnoreCase))
+            {
+                output.Add(category);
             }
         }
     }
@@ -515,9 +551,13 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private FileDownloadRequest GetSrsFileRequest(string type, string srsName)
     {
-        var srsUrl = string.IsNullOrEmpty(_config.RoutingBasicItem.SrsSourceUrl)
-                        ? Global.SingboxRulesetUrl
-                        : _config.RoutingBasicItem.SrsSourceUrl;
+        // Security categories only exist in the Iran sing-box rule-sets,
+        // regardless of the configured main SrsSourceUrl (e.g. Russia).
+        var srsUrl = type == "geosite" && Global.IsSecurityGeositeCategory(srsName)
+                        ? Global.SingboxRulesetSources[2]
+                        : string.IsNullOrEmpty(_config.RoutingBasicItem.SrsSourceUrl)
+                            ? Global.SingboxRulesetUrl
+                            : _config.RoutingBasicItem.SrsSourceUrl;
 
         var fileName = $"{type}-{srsName}.srs";
         var targetPath = Path.Combine(Utils.GetBinPath("srss"), fileName);
