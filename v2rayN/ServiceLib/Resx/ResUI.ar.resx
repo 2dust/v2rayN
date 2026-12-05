@@ -1,0 +1,1992 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!--
+    Microsoft ResX Schema
+
+    Version 2.0
+
+    The primary goals of this format is to allow a simple XML format
+    that is mostly human readable. The generation and parsing of the
+    various data types are done through the TypeConverter classes
+    associated with the data types.
+
+    Example:
+
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+
+    There are any number of "resheader" rows that contain simple
+    name/value pairs.
+
+    Each data row contains a name, and value. The row also contains a
+    type or mimetype. Type corresponds to a .NET class that support
+    text/value conversion through the TypeConverter architecture.
+    Classes that don't support this are serialized and stored with the
+    mimetype set.
+
+    The mimetype is used for serialized objects, and tells the
+    ResXResourceReader how to depersist the object. This is currently not
+    extensible. For a given mimetype the value must be set accordingly:
+
+    Note - application/x-microsoft.net.object.binary.base64 is the format
+    that the ResXResourceWriter will generate, however the reader can
+    read any of the formats listed below.
+
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="BatchExportURLSuccessfully" xml:space="preserve">
+    <value>تم تصدير رابط المشاركة إلى الحافظة بنجاح</value>
+  </data>
+  <data name="CheckServerSettings" xml:space="preserve">
+    <value>ملف الإعداد غير صالح، يرجى التحقق أو إعادة الاختيار</value>
+  </data>
+  <data name="ConfigurationFormatIncorrect" xml:space="preserve">
+    <value>تنسيق ملف الإعداد غير صحيح.</value>
+  </data>
+  <data name="CustomServerTips" xml:space="preserve">
+    <value>لاحظ أن الإعدادات المخصصة تعتمد كليًا على إعداداتك الخاصة، ولا تعمل مع جميع الإعدادات. إذا أردت استخدام وكيل النظام، فيرجى تعديل منفذ الاستماع يدويًا.</value>
+  </data>
+  <data name="Downloading" xml:space="preserve">
+    <value>جارٍ التنزيل...</value>
+  </data>
+  <data name="FailedConversionConfiguration" xml:space="preserve">
+    <value>فشل تحويل ملف الإعدادات</value>
+  </data>
+  <data name="FailedGenDefaultConfiguration" xml:space="preserve">
+    <value>فشل إنشاء ملف الإعدادات الافتراضي</value>
+  </data>
+  <data name="FailedGetDefaultConfiguration" xml:space="preserve">
+    <value>فشل الحصول على الإعدادات الافتراضية</value>
+  </data>
+  <data name="FailedImportedCustomServer" xml:space="preserve">
+    <value>فشل استيراد ملف الإعداد</value>
+  </data>
+  <data name="FailedReadConfiguration" xml:space="preserve">
+    <value>فشلت قراءة ملف الإعدادات</value>
+  </data>
+  <data name="FillCorrectServerPort" xml:space="preserve">
+    <value>يرجى إدخال تنسيق منفذ صحيح.</value>
+  </data>
+  <data name="FillLocalListeningPort" xml:space="preserve">
+    <value>يرجى إدخال منفذ الاستماع المحلي.</value>
+  </data>
+  <data name="FillPassword" xml:space="preserve">
+    <value>يرجى إدخال كلمة المرور.</value>
+  </data>
+  <data name="FillServerAddress" xml:space="preserve">
+    <value>يرجى إدخال العنوان.</value>
+  </data>
+  <data name="FillUUID" xml:space="preserve">
+    <value>يرجى إدخال معرّف المستخدم.</value>
+  </data>
+  <data name="Incorrectconfiguration" xml:space="preserve">
+    <value>هذا ليس ملف الإعداد الصحيح، يرجى التحقق</value>
+  </data>
+  <data name="InitialConfiguration" xml:space="preserve">
+    <value>الإعدادات الأولية</value>
+  </data>
+  <data name="IsLatestCore" xml:space="preserve">
+    <value>{0} {1} محدَّث بالفعل.</value>
+  </data>
+  <data name="IsLatestN" xml:space="preserve">
+    <value>{0} {1} محدَّث بالفعل.</value>
+  </data>
+  <data name="LvAddress" xml:space="preserve">
+    <value>العنوان</value>
+  </data>
+  <data name="LvEncryptionMethod" xml:space="preserve">
+    <value>الأمان</value>
+  </data>
+  <data name="LvPort" xml:space="preserve">
+    <value>المنفذ</value>
+  </data>
+  <data name="LvServiceType" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="LvSubscription" xml:space="preserve">
+    <value>مجموعة الاشتراكات</value>
+  </data>
+  <data name="LvTodayDownloadDataAmount" xml:space="preserve">
+    <value>حركة التنزيل اليوم</value>
+  </data>
+  <data name="LvTodayUploadDataAmount" xml:space="preserve">
+    <value>حركة الرفع اليوم</value>
+  </data>
+  <data name="LvTotalDownloadDataAmount" xml:space="preserve">
+    <value>إجمالي حركة التنزيل</value>
+  </data>
+  <data name="LvTotalUploadDataAmount" xml:space="preserve">
+    <value>إجمالي حركة الرفع</value>
+  </data>
+  <data name="LvTransportProtocol" xml:space="preserve">
+    <value>النقل</value>
+  </data>
+  <data name="MsgDownloadV2rayCoreSuccessfully" xml:space="preserve">
+    <value>تم تنزيل النواة بنجاح</value>
+  </data>
+  <data name="MsgFailedImportSubscription" xml:space="preserve">
+    <value>فشل استيراد محتوى الاشتراك</value>
+  </data>
+  <data name="MsgGetSubscriptionSuccessfully" xml:space="preserve">
+    <value>تم الحصول على محتوى الاشتراك بنجاح</value>
+  </data>
+  <data name="MsgNoValidSubscription" xml:space="preserve">
+    <value>لم يتم تعيين اشتراكات صالحة</value>
+  </data>
+  <data name="MsgParsingSuccessfully" xml:space="preserve">
+    <value>تم تحليل {0} بنجاح</value>
+  </data>
+  <data name="MsgStartGettingSubscriptions" xml:space="preserve">
+    <value>بدأ الحصول على الاشتراكات</value>
+  </data>
+  <data name="MsgStartUpdating" xml:space="preserve">
+    <value>بدأ تحديث {0}...</value>
+  </data>
+  <data name="MsgSubscriptionDecodingFailed" xml:space="preserve">
+    <value>محتوى الاشتراك غير صالح</value>
+  </data>
+  <data name="MsgUnpacking" xml:space="preserve">
+    <value>جارٍ فك الضغط...</value>
+  </data>
+  <data name="MsgUpdateSubscriptionEnd" xml:space="preserve">
+    <value>انتهى تحديث الاشتراك</value>
+  </data>
+  <data name="MsgUpdateSubscriptionStart" xml:space="preserve">
+    <value>بدأ تحديث الاشتراك</value>
+  </data>
+  <data name="MsgUpdateV2rayCoreSuccessfully" xml:space="preserve">
+    <value>تم تحديث النواة بنجاح</value>
+  </data>
+  <data name="MsgUpdateV2rayCoreSuccessfullyMore" xml:space="preserve">
+    <value>تم تحديث النواة بنجاح! جارٍ إعادة تشغيل الخدمة...</value>
+  </data>
+  <data name="NonvmessOrssProtocol" xml:space="preserve">
+    <value>بروتوكول غير VMess وغير SS</value>
+  </data>
+  <data name="NotFoundCore" xml:space="preserve">
+    <value>لم يتم العثور على ملف النواة (اسم الملف: {1}) في المجلد ({0})، يرجى تنزيله ووضعه في المجلد، عنوان التنزيل: {2}</value>
+  </data>
+  <data name="NoValidQRcodeFound" xml:space="preserve">
+    <value>اكتمل المسح، ولم يتم العثور على رمز QR صالح</value>
+  </data>
+  <data name="OperationFailed" xml:space="preserve">
+    <value>فشلت العملية، يرجى التحقق وإعادة المحاولة</value>
+  </data>
+  <data name="PleaseFillRemarks" xml:space="preserve">
+    <value>يرجى إدخال الملاحظات</value>
+  </data>
+  <data name="PleaseSelectEncryption" xml:space="preserve">
+    <value>يرجى اختيار طريقة التشفير</value>
+  </data>
+  <data name="PleaseSelectProtocol" xml:space="preserve">
+    <value>يرجى اختيار بروتوكول</value>
+  </data>
+  <data name="PleaseSelectServer" xml:space="preserve">
+    <value>يرجى اختيار ملف الإعداد أولًا</value>
+  </data>
+  <data name="RemoveDuplicateServerResult" xml:space="preserve">
+    <value>اكتملت إزالة ملفات الإعداد المكررة. القديم: {0}، الجديد: {1}.</value>
+  </data>
+  <data name="RemoveServer" xml:space="preserve">
+    <value>هل أنت متأكد من الإزالة؟</value>
+  </data>
+  <data name="SaveClientConfigurationIn" xml:space="preserve">
+    <value>تم حفظ ملف إعدادات العميل في: {0}</value>
+  </data>
+  <data name="StartService" xml:space="preserve">
+    <value>جارٍ تشغيل الخدمة ({0})...</value>
+  </data>
+  <data name="SuccessfulConfiguration" xml:space="preserve">
+    <value>تم الإعداد بنجاح. {0}</value>
+  </data>
+  <data name="SuccessfullyImportedCustomServer" xml:space="preserve">
+    <value>تم استيراد ملف الإعداد المخصص بنجاح</value>
+  </data>
+  <data name="SuccessfullyImportedServerViaClipboard" xml:space="preserve">
+    <value>تم استيراد ملفات الإعداد من الحافظة. العدد: {0}</value>
+  </data>
+  <data name="SuccessfullyImportedServerViaScan" xml:space="preserve">
+    <value>تم مسح رابط المشاركة واستيراده بنجاح</value>
+  </data>
+  <data name="TestMeOutput" xml:space="preserve">
+    <value>التأخير: {0} ms، {1}</value>
+  </data>
+  <data name="OperationSuccess" xml:space="preserve">
+    <value>تمت العملية بنجاح</value>
+  </data>
+  <data name="PleaseSelectRules" xml:space="preserve">
+    <value>يرجى اختيار القواعد</value>
+  </data>
+  <data name="RemoveRules" xml:space="preserve">
+    <value>هل أنت متأكد من إزالة القواعد؟</value>
+  </data>
+  <data name="RoutingRuleDetailRequiredTips" xml:space="preserve">
+    <value>{0}، حقل من الحقول المطلوبة.</value>
+  </data>
+  <data name="LvRemarks" xml:space="preserve">
+    <value>الملاحظات</value>
+  </data>
+  <data name="LvUrl" xml:space="preserve">
+    <value>الرابط (اختياري)</value>
+  </data>
+  <data name="LvCount" xml:space="preserve">
+    <value>العدد</value>
+  </data>
+  <data name="MsgNeedUrl" xml:space="preserve">
+    <value>يرجى إدخال الرابط</value>
+  </data>
+  <data name="AddBatchRoutingRulesYesNo" xml:space="preserve">
+    <value>هل تريد إلحاق القواعد؟ اختر نعم للإلحاق، ولا للاستبدال.</value>
+  </data>
+  <data name="MsgDownloadGeoFileSuccessfully" xml:space="preserve">
+    <value>تم تنزيل ملف GeoFile: {0} بنجاح</value>
+  </data>
+  <data name="MsgInformationTitle" xml:space="preserve">
+    <value>معلومات</value>
+  </data>
+  <data name="LvCustomIcon" xml:space="preserve">
+    <value>أيقونة مخصصة</value>
+  </data>
+  <data name="FillCorrectDNSText" xml:space="preserve">
+    <value>يرجى إدخال DNS مخصص صحيح</value>
+  </data>
+  <data name="TransportPathTip1" xml:space="preserve">
+    <value>*مسار ws/http upgrade/xhttp</value>
+  </data>
+  <data name="TransportPathTip2" xml:space="preserve">
+    <value>*مسار h2</value>
+  </data>
+  <data name="TransportPathTip3" xml:space="preserve">
+    <value>*مفتاح QUIC / بذرة KCP</value>
+  </data>
+  <data name="TransportPathTip4" xml:space="preserve">
+    <value>اسم خدمة gRPC</value>
+  </data>
+  <data name="TransportRequestHostTip1" xml:space="preserve">
+    <value>*مضيف http مفصول بفواصل (,)</value>
+  </data>
+  <data name="TransportRequestHostTip2" xml:space="preserve">
+    <value>*مضيف ws/http upgrade/xhttp</value>
+  </data>
+  <data name="TransportRequestHostTip3" xml:space="preserve">
+    <value>*مضيف h2 مفصول بفواصل (,)</value>
+  </data>
+  <data name="TransportRequestHostTip4" xml:space="preserve">
+    <value>*أمان QUIC</value>
+  </data>
+  <data name="TransportHeaderType1" xml:space="preserve">
+    <value>نوع التمويه raw</value>
+  </data>
+  <data name="TransportHeaderType2" xml:space="preserve">
+    <value>نوع التمويه kcp</value>
+  </data>
+  <data name="TransportHeaderType3" xml:space="preserve">
+    <value>نوع التمويه QUIC</value>
+  </data>
+  <data name="TransportHeaderType4" xml:space="preserve">
+    <value>وضع gRPC</value>
+  </data>
+  <data name="LvTLS" xml:space="preserve">
+    <value>TLS</value>
+  </data>
+  <data name="TransportPathTip5" xml:space="preserve">
+    <value>*بذرة kcp</value>
+  </data>
+  <data name="RegisterGlobalHotkeyFailed" xml:space="preserve">
+    <value>فشل تسجيل الاختصار العام {0}، السبب: {1}</value>
+  </data>
+  <data name="RegisterGlobalHotkeySuccessfully" xml:space="preserve">
+    <value>تم تسجيل الاختصار العام {0} بنجاح</value>
+  </data>
+  <data name="AllGroupServers" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="FillServerAddressCustom" xml:space="preserve">
+    <value>يرجى التصفح لاستيراد ملف الإعداد</value>
+  </data>
+  <data name="Speedtesting" xml:space="preserve">
+    <value>جارٍ الاختبار...</value>
+  </data>
+  <data name="LabLAN" xml:space="preserve">
+    <value>الشبكة المحلية</value>
+  </data>
+  <data name="LabLocal" xml:space="preserve">
+    <value>محلي</value>
+  </data>
+  <data name="MsgServerTitle" xml:space="preserve">
+    <value>تصفية، اضغط Enter للتنفيذ</value>
+  </data>
+  <data name="menuCheckAndUpdate" xml:space="preserve">
+    <value>التحقق والتحديث</value>
+  </data>
+  <data name="menuCheckUpdate" xml:space="preserve">
+    <value>التحقق من التحديثات</value>
+  </data>
+  <data name="menuClose" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="menuExit" xml:space="preserve">
+    <value>خروج</value>
+  </data>
+  <data name="menuGlobalHotkeySetting" xml:space="preserve">
+    <value>إعداد الاختصار العام</value>
+  </data>
+  <data name="menuHelp" xml:space="preserve">
+    <value>مساعدة</value>
+  </data>
+  <data name="menuOptionSetting" xml:space="preserve">
+    <value>الخيارات</value>
+  </data>
+  <data name="menuPromotion" xml:space="preserve">
+    <value>الترويج</value>
+  </data>
+  <data name="menuReload" xml:space="preserve">
+    <value>إعادة التحميل</value>
+  </data>
+  <data name="menuRoutingSetting" xml:space="preserve">
+    <value>إعداد التوجيه</value>
+  </data>
+  <data name="menuServers" xml:space="preserve">
+    <value>ملفات الإعداد</value>
+  </data>
+  <data name="menuSetting" xml:space="preserve">
+    <value>الإعدادات</value>
+  </data>
+  <data name="menuSubGroupUpdate" xml:space="preserve">
+    <value>تحديث الاشتراك الحالي دون وكيل</value>
+  </data>
+  <data name="menuSubGroupUpdateViaProxy" xml:space="preserve">
+    <value>تحديث الاشتراك الحالي عبر الوكيل</value>
+  </data>
+  <data name="menuSubscription" xml:space="preserve">
+    <value>مجموعة الاشتراكات</value>
+  </data>
+  <data name="menuSubSetting" xml:space="preserve">
+    <value>إعدادات مجموعة الاشتراكات</value>
+  </data>
+  <data name="menuSubUpdate" xml:space="preserve">
+    <value>تحديث الاشتراكات دون وكيل</value>
+  </data>
+  <data name="menuSubUpdateViaProxy" xml:space="preserve">
+    <value>تحديث الاشتراكات عبر الوكيل</value>
+  </data>
+  <data name="menuSystemproxy" xml:space="preserve">
+    <value>وكيل النظام</value>
+  </data>
+  <data name="menuSystemProxyClear" xml:space="preserve">
+    <value>مسح وكيل النظام</value>
+  </data>
+  <data name="menuSystemProxyNothing" xml:space="preserve">
+    <value>عدم تغيير وكيل النظام</value>
+  </data>
+  <data name="menuSystemProxyPac" xml:space="preserve">
+    <value>وضع PAC</value>
+  </data>
+  <data name="menuSystemProxySet" xml:space="preserve">
+    <value>تعيين وكيل النظام</value>
+  </data>
+  <data name="TbSettingsColor" xml:space="preserve">
+    <value>اللون</value>
+  </data>
+  <data name="TbSettingsLanguage" xml:space="preserve">
+    <value>اللغة (تتطلب إعادة التشغيل)</value>
+  </data>
+  <data name="menuAddServerViaClipboard" xml:space="preserve">
+    <value>استيراد روابط المشاركة من الحافظة</value>
+  </data>
+  <data name="menuAddServerViaScan" xml:space="preserve">
+    <value>مسح رمز QR على الشاشة</value>
+  </data>
+  <data name="menuCopyServer" xml:space="preserve">
+    <value>استنساخ المحدد</value>
+  </data>
+  <data name="menuRemoveDuplicateServer" xml:space="preserve">
+    <value>إزالة المكرر</value>
+  </data>
+  <data name="menuRemoveServer" xml:space="preserve">
+    <value>إزالة المحدد</value>
+  </data>
+  <data name="menuSetDefaultServer" xml:space="preserve">
+    <value>تعيين كنشط</value>
+  </data>
+  <data name="menuClearServerStatistics" xml:space="preserve">
+    <value>مسح جميع إحصائيات الخدمة</value>
+  </data>
+  <data name="menuRealPingServer" xml:space="preserve">
+    <value>اختبار التأخير الحقيقي</value>
+  </data>
+  <data name="menuSortServerResult" xml:space="preserve">
+    <value>ترتيب حسب نتيجة الاختبار</value>
+  </data>
+  <data name="menuSpeedServer" xml:space="preserve">
+    <value>اختبار سرعة التنزيل</value>
+  </data>
+  <data name="menuTcpingServer" xml:space="preserve">
+    <value>اختبار tcping</value>
+  </data>
+  <data name="menuExport2ClientConfig" xml:space="preserve">
+    <value>تصدير المحدد كإعدادات كاملة</value>
+  </data>
+  <data name="menuExport2ShareUrl" xml:space="preserve">
+    <value>تصدير رابط المشاركة إلى الحافظة</value>
+  </data>
+  <data name="menuAddCustomServer" xml:space="preserve">
+    <value>إضافة ملف إعداد مخصص</value>
+  </data>
+  <data name="menuAddShadowsocksServer" xml:space="preserve">
+    <value>إضافة [Shadowsocks]</value>
+  </data>
+  <data name="menuAddSocksServer" xml:space="preserve">
+    <value>إضافة [SOCKS]</value>
+  </data>
+  <data name="menuAddTrojanServer" xml:space="preserve">
+    <value>إضافة [Trojan]</value>
+  </data>
+  <data name="menuAddVlessServer" xml:space="preserve">
+    <value>إضافة [VLESS]</value>
+  </data>
+  <data name="menuAddVmessServer" xml:space="preserve">
+    <value>إضافة [VMess]</value>
+  </data>
+  <data name="menuSelectAll" xml:space="preserve">
+    <value>تحديد الكل</value>
+  </data>
+  <data name="menuMsgViewClear" xml:space="preserve">
+    <value>مسح الكل</value>
+  </data>
+  <data name="menuMsgViewCopy" xml:space="preserve">
+    <value>نسخ</value>
+  </data>
+  <data name="menuMsgViewCopyAll" xml:space="preserve">
+    <value>نسخ الكل</value>
+  </data>
+  <data name="menuMsgViewSelectAll" xml:space="preserve">
+    <value>تحديد الكل</value>
+  </data>
+  <data name="menuSubAdd" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="menuSubDelete" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="menuSubEdit" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="menuSubShare" xml:space="preserve">
+    <value>مشاركة</value>
+  </data>
+  <data name="LvEnabled" xml:space="preserve">
+    <value>تفعيل التحديث</value>
+  </data>
+  <data name="LvSort" xml:space="preserve">
+    <value>ترتيب</value>
+  </data>
+  <data name="LvUserAgent" xml:space="preserve">
+    <value>وكيل المستخدم</value>
+  </data>
+  <data name="TbCancel" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="TbConfirm" xml:space="preserve">
+    <value>تأكيد</value>
+  </data>
+  <data name="GbTransport" xml:space="preserve">
+    <value>النقل</value>
+  </data>
+  <data name="TbAddress" xml:space="preserve">
+    <value>العنوان</value>
+  </data>
+  <data name="TbAllowInsecure" xml:space="preserve">
+    <value>السماح بغير الآمن</value>
+  </data>
+  <data name="TbAlpn" xml:space="preserve">
+    <value>ALPN</value>
+  </data>
+  <data name="TbAlterId" xml:space="preserve">
+    <value>Alter ID</value>
+  </data>
+  <data name="TbFingerprint" xml:space="preserve">
+    <value>بصمة</value>
+  </data>
+  <data name="TbHeaderType" xml:space="preserve">
+    <value>نوع التمويه</value>
+  </data>
+  <data name="TbId" xml:space="preserve">
+    <value>UUID(id)</value>
+  </data>
+  <data name="TbNetwork" xml:space="preserve">
+    <value>بروتوكول النقل (network)</value>
+  </data>
+  <data name="TbPath" xml:space="preserve">
+    <value>المسار</value>
+  </data>
+  <data name="TbPort" xml:space="preserve">
+    <value>المنفذ</value>
+  </data>
+  <data name="TbRemarks" xml:space="preserve">
+    <value>الاسم المستعار (الملاحظات)</value>
+  </data>
+  <data name="TbSecurity" xml:space="preserve">
+    <value>طريقة التشفير (security)</value>
+  </data>
+  <data name="TbSNI" xml:space="preserve">
+    <value>SNI</value>
+  </data>
+  <data name="TbStreamSecurity" xml:space="preserve">
+    <value>TLS</value>
+  </data>
+  <data name="TipNetwork" xml:space="preserve">
+    <value>*القيمة الافتراضية raw</value>
+  </data>
+  <data name="TbCoreType" xml:space="preserve">
+    <value>نوع النواة</value>
+  </data>
+  <data name="TbFlow5" xml:space="preserve">
+    <value>التدفق</value>
+  </data>
+  <data name="TbGUID" xml:space="preserve">
+    <value>إنشاء</value>
+  </data>
+  <data name="TbId3" xml:space="preserve">
+    <value>كلمة المرور</value>
+  </data>
+  <data name="TbId4" xml:space="preserve">
+    <value>كلمة المرور (اختياري)</value>
+  </data>
+  <data name="TbId5" xml:space="preserve">
+    <value>UUID(id)</value>
+  </data>
+  <data name="TbSecurity3" xml:space="preserve">
+    <value>التشفير</value>
+  </data>
+  <data name="TbSecurity4" xml:space="preserve">
+    <value>المستخدم (اختياري)</value>
+  </data>
+  <data name="TbSecurity5" xml:space="preserve">
+    <value>التشفير</value>
+  </data>
+  <data name="TbPreSocksPort" xml:space="preserve">
+    <value>منفذ SOCKS</value>
+  </data>
+  <data name="TipPreSocksPort" xml:space="preserve">
+    <value>* بعد تعيين هذه القيمة، ستُشغَّل خدمة SOCKS باستخدام Xray/sing-box(Tun) لتوفير وظائف مثل عرض السرعة</value>
+  </data>
+  <data name="TbBrowse" xml:space="preserve">
+    <value>استعراض</value>
+  </data>
+  <data name="TbEdit" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="TbSettingsAdvancedProtocol" xml:space="preserve">
+    <value>إعدادات الوكيل المتقدمة، واختيار البروتوكول (اختياري)</value>
+  </data>
+  <data name="TbSettingsAllowLAN" xml:space="preserve">
+    <value>السماح بالاتصالات من الشبكة المحلية</value>
+  </data>
+  <data name="TbSettingsAutoHideStartup" xml:space="preserve">
+    <value>إخفاء تلقائي عند بدء التشغيل</value>
+  </data>
+  <data name="TbSettingsAutoUpdateInterval" xml:space="preserve">
+    <value>الفاصل الزمني للتحديث التلقائي لملفات Geo (بالساعات)</value>
+  </data>
+  <data name="TbSettingsCore" xml:space="preserve">
+    <value>النواة: الإعدادات الأساسية</value>
+  </data>
+  <data name="TbCustomDnsRay" xml:space="preserve">
+    <value>DNS مخصص لـ V2ray</value>
+  </data>
+  <data name="TbSettingsCoreKcp" xml:space="preserve">
+    <value>النواة: إعدادات KCP</value>
+  </data>
+  <data name="TbSettingsCoreType" xml:space="preserve">
+    <value>إعدادات نوع النواة</value>
+  </data>
+  <data name="TbSettingsDefAllowInsecure" xml:space="preserve">
+    <value>السماح بالاتصال غير الآمن</value>
+  </data>
+  <data name="TbSettingsDomainStrategy4Freedom" xml:space="preserve">
+    <value>استراتيجية نطاق Freedom الصادر</value>
+  </data>
+  <data name="TbSettingsEnableAutoAdjustMainLvColWidth" xml:space="preserve">
+    <value>ضبط عرض الأعمدة تلقائياً بعد تحديث الاشتراك</value>
+  </data>
+  <data name="TbSettingsEnableCheckPreReleaseUpdate" xml:space="preserve">
+    <value>التحقق من الإصدارات التجريبية</value>
+  </data>
+  <data name="TbSettingsEnableUpdateViaProxy" xml:space="preserve">
+    <value>التحديث عبر الوكيل</value>
+  </data>
+  <data name="TbSettingsException" xml:space="preserve">
+    <value>الاستثناءات</value>
+  </data>
+  <data name="TbSettingsExceptionTip" xml:space="preserve">
+    <value>الاستثناءات: لا تستخدم خادم الوكيل للعناوين التي تبدأ بما يلي. افصل بين الإدخالات بفاصلة منقوطة (;).</value>
+  </data>
+  <data name="TbSettingsDisplayRealTimeSpeed" xml:space="preserve">
+    <value>عرض السرعة الفورية (يتطلب إعادة التشغيل)</value>
+  </data>
+  <data name="TbSettingsKeepOlderDedupl" xml:space="preserve">
+    <value>الاحتفاظ بالإدخالات الأقدم عند إزالة التكرار</value>
+  </data>
+  <data name="TbSettingsLogEnabled" xml:space="preserve">
+    <value>تفعيل السجل</value>
+  </data>
+  <data name="TbSettingsLogLevel" xml:space="preserve">
+    <value>مستوى السجل</value>
+  </data>
+  <data name="TbSettingsMuxEnabled" xml:space="preserve">
+    <value>تفعيل Mux للتعدد</value>
+  </data>
+  <data name="TbSettingsN" xml:space="preserve">
+    <value>إعدادات v2rayN</value>
+  </data>
+  <data name="TbSettingsPass" xml:space="preserve">
+    <value>كلمة مرور المصادقة</value>
+  </data>
+  <data name="TbSettingsSetUWP" xml:space="preserve">
+    <value>تعيين Loopback لتطبيقات UWP في Win10</value>
+  </data>
+  <data name="TbSettingsSniffingEnabled" xml:space="preserve">
+    <value>تفعيل Sniffing</value>
+  </data>
+  <data name="TbSettingsSocksPort" xml:space="preserve">
+    <value>المنفذ المختلط</value>
+  </data>
+  <data name="TbSettingsStartBoot" xml:space="preserve">
+    <value>التشغيل عند بدء النظام</value>
+  </data>
+  <data name="TbSettingsStatistics" xml:space="preserve">
+    <value>تفعيل إحصائيات حركة المرور (يتطلب إعادة التشغيل)</value>
+  </data>
+  <data name="TbSettingsSubConvert" xml:space="preserve">
+    <value>رابط تحويل الاشتراك</value>
+  </data>
+  <data name="TbSettingsSystemproxy" xml:space="preserve">
+    <value>إعدادات وكيل النظام</value>
+  </data>
+  <data name="TbSettingsUdpEnabled" xml:space="preserve">
+    <value>تفعيل UDP</value>
+  </data>
+  <data name="TbSettingsUser" xml:space="preserve">
+    <value>اسم مستخدم المصادقة</value>
+  </data>
+  <data name="TbClearSystemProxy" xml:space="preserve">
+    <value>إلغاء وكيل النظام</value>
+  </data>
+  <data name="TbDisplayGUI" xml:space="preserve">
+    <value>إظهار الواجهة</value>
+  </data>
+  <data name="TbGlobalHotkeySetting" xml:space="preserve">
+    <value>إعدادات مفاتيح الاختصار العامة</value>
+  </data>
+  <data name="TbGlobalHotkeySettingTip" xml:space="preserve">
+    <value>يُعيَّن مباشرةً بالضغط على لوحة المفاتيح؛ ويسري بعد إعادة التشغيل</value>
+  </data>
+  <data name="TbNotChangeSystemProxy" xml:space="preserve">
+    <value>عدم تغيير وكيل النظام</value>
+  </data>
+  <data name="TbReset" xml:space="preserve">
+    <value>إعادة تعيين</value>
+  </data>
+  <data name="TbSetSystemProxy" xml:space="preserve">
+    <value>تعيين وكيل النظام</value>
+  </data>
+  <data name="TbSystemProxyPac" xml:space="preserve">
+    <value>وضع PAC</value>
+  </data>
+  <data name="menuShareServer" xml:space="preserve">
+    <value>مشاركة</value>
+  </data>
+  <data name="menuRouting" xml:space="preserve">
+    <value>التوجيه</value>
+  </data>
+  <data name="NotRunAsAdmin" xml:space="preserve">
+    <value>غير مُشغَّل كمسؤول</value>
+  </data>
+  <data name="RunAsAdmin" xml:space="preserve">
+    <value>مُشغَّل كمسؤول</value>
+  </data>
+  <data name="menuMoveBottom" xml:space="preserve">
+    <value>نقل إلى الأسفل</value>
+  </data>
+  <data name="menuMoveDown" xml:space="preserve">
+    <value>لأسفل</value>
+  </data>
+  <data name="menuMoveTop" xml:space="preserve">
+    <value>نقل إلى الأعلى</value>
+  </data>
+  <data name="menuMoveUp" xml:space="preserve">
+    <value>لأعلى</value>
+  </data>
+  <data name="MsgFilterTitle" xml:space="preserve">
+    <value>تصفية تدعم التعابير النمطية</value>
+  </data>
+  <data name="menuWebsiteItem" xml:space="preserve">
+    <value>موقع {0}</value>
+  </data>
+  <data name="menuRoutingAdvancedAdd" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="menuRoutingAdvancedImportRules" xml:space="preserve">
+    <value>استيراد القواعد</value>
+  </data>
+  <data name="menuRoutingAdvancedRemove" xml:space="preserve">
+    <value>إزالة المحدد</value>
+  </data>
+  <data name="menuRoutingAdvancedSetDefault" xml:space="preserve">
+    <value>تعيين كقاعدة نشطة</value>
+  </data>
+  <data name="TbdomainStrategy" xml:space="preserve">
+    <value>استراتيجية النطاق</value>
+  </data>
+  <data name="TbRoutingTabRuleList" xml:space="preserve">
+    <value>قائمة مجموعات القواعد المحددة مسبقاً</value>
+  </data>
+  <data name="TbRoutingTips" xml:space="preserve">
+    <value>*افصل بين القواعد بفواصل (,)؛ لفاصلة حرفية استخدم &lt;COMMA&gt;؛ ابدأ بـ # لتجاهل القاعدة</value>
+  </data>
+  <data name="menuImportRulesFromClipboard" xml:space="preserve">
+    <value>استيراد القواعد من الحافظة</value>
+  </data>
+  <data name="menuImportRulesFromFile" xml:space="preserve">
+    <value>استيراد القواعد من ملف</value>
+  </data>
+  <data name="menuImportRulesFromUrl" xml:space="preserve">
+    <value>استيراد القواعد من رابط الاشتراك</value>
+  </data>
+  <data name="menuRoutingRuleSetting" xml:space="preserve">
+    <value>إعدادات القاعدة</value>
+  </data>
+  <data name="menuRuleAdd" xml:space="preserve">
+    <value>إضافة قاعدة</value>
+  </data>
+  <data name="menuRuleExportSelected" xml:space="preserve">
+    <value>تصدير القواعد المحددة</value>
+  </data>
+  <data name="menuRuleList" xml:space="preserve">
+    <value>قائمة القواعد</value>
+  </data>
+  <data name="menuRuleRemove" xml:space="preserve">
+    <value>إزالة القاعدة</value>
+  </data>
+  <data name="menuRoutingRuleDetailsSetting" xml:space="preserve">
+    <value>إعدادات تفاصيل قاعدة التوجيه</value>
+  </data>
+  <data name="TbAutoSort" xml:space="preserve">
+    <value>تُرتَّب النطاقات وعناوين IP والعمليات تلقائياً عند الحفظ</value>
+  </data>
+  <data name="TbRuleobjectDoc" xml:space="preserve">
+    <value>توثيق كائن القاعدة</value>
+  </data>
+  <data name="TbDnsObjectDoc" xml:space="preserve">
+    <value>يرجى ملء كائن DNS؛ انقر لعرض التوثيق</value>
+  </data>
+  <data name="SubUrlTips" xml:space="preserve">
+    <value>للمجموعة، يُترك هذا الحقل فارغاً</value>
+  </data>
+  <data name="TipChangeRouting" xml:space="preserve">
+    <value>تم تغيير إعدادات التوجيه</value>
+  </data>
+  <data name="TipChangeSystemProxy" xml:space="preserve">
+    <value>تم تغيير إعداد وكيل النظام</value>
+  </data>
+  <data name="TbSettingsRouteOnly" xml:space="preserve">
+    <value>التوجيه فقط</value>
+  </data>
+  <data name="TbSettingsNotProxyLocalAddress" xml:space="preserve">
+    <value>عدم استخدام خوادم الوكيل للعناوين المحلية (الشبكة الداخلية)</value>
+  </data>
+  <data name="menuMixedTestServer" xml:space="preserve">
+    <value>اختبار زمن الاستجابة والسرعة لعدة خوادم بنقرة واحدة (Ctrl+E)</value>
+  </data>
+  <data name="LvTestDelay" xml:space="preserve">
+    <value>التأخير (ms)</value>
+  </data>
+  <data name="LvTestSpeed" xml:space="preserve">
+    <value>السرعة (MB/s)</value>
+  </data>
+  <data name="FailedToRunCore" xml:space="preserve">
+    <value>تعذّر تشغيل النواة، يرجى مراجعة معلومات التنبيه</value>
+  </data>
+  <data name="LvFilter" xml:space="preserve">
+    <value>تصفية الأسماء المستعارة بالتعابير النمطية</value>
+  </data>
+  <data name="TbDisplayLog" xml:space="preserve">
+    <value>عرض السجل</value>
+  </data>
+  <data name="TbEnableTunAs" xml:space="preserve">
+    <value>تفعيل Tun</value>
+  </data>
+  <data name="TbSettingsNewPort4LAN" xml:space="preserve">
+    <value>منفذ جديد للشبكة المحلية</value>
+  </data>
+  <data name="TbSettingsTunMode" xml:space="preserve">
+    <value>إعدادات وضع Tun</value>
+  </data>
+  <data name="menuMoveToGroup" xml:space="preserve">
+    <value>نقل إلى المجموعة</value>
+  </data>
+  <data name="TbSettingsEnableDragDropSort" xml:space="preserve">
+    <value>تفعيل ترتيب ملفات الإعداد بالسحب والإفلات (يتطلب إعادة التشغيل)</value>
+  </data>
+  <data name="TbAutoRefresh" xml:space="preserve">
+    <value>التحديث التلقائي</value>
+  </data>
+  <data name="SpeedtestingSkip" xml:space="preserve">
+    <value>تخطي الاختبار</value>
+  </data>
+  <data name="menuEditServer" xml:space="preserve">
+    <value>تعديل </value>
+  </data>
+  <data name="TbSettingsDoubleClick2Activate" xml:space="preserve">
+    <value>النقر المزدوج على ملف الإعداد يفعّله</value>
+  </data>
+  <data name="SpeedtestingCompleted" xml:space="preserve">
+    <value>اكتمل الاختبار</value>
+  </data>
+  <data name="TbSettingsDefFingerprint" xml:space="preserve">
+    <value>بصمة TLS الافتراضية</value>
+  </data>
+  <data name="TbSettingsDefUserAgent" xml:space="preserve">
+    <value>User-Agent</value>
+  </data>
+  <data name="TbSettingsDefUserAgentTips" xml:space="preserve">
+    <value>هذا المعامل صالح فقط لـ raw/http وws وgRPC وxhttp</value>
+  </data>
+  <data name="TbSettingsCurrentFontFamily" xml:space="preserve">
+    <value>عائلة الخط (يتطلب إعادة التشغيل)</value>
+  </data>
+  <data name="TbSettingsCurrentFontFamilyTip" xml:space="preserve">
+    <value>انسخ ملف الخط TTF/TTC إلى مجلد gui Fonts؛ ثم أعد فتح نافذة الإعدادات</value>
+  </data>
+  <data name="TbSettingsSocksPortTip" xml:space="preserve">
+    <value>منفذ PAC = +3؛ منفذ Xray API = +4؛ منفذ mihomo API = +5؛</value>
+  </data>
+  <data name="TbSettingsStartBootTip" xml:space="preserve">
+    <value>يُضبط بصلاحيات المسؤول، ويُحصل على صلاحيات المسؤول بعد بدء التشغيل</value>
+  </data>
+  <data name="TbSettingsFontSize" xml:space="preserve">
+    <value>حجم الخط</value>
+  </data>
+  <data name="TbSettingsSpeedTestTimeout" xml:space="preserve">
+    <value>مهلة كل اختبار سرعة على حدة</value>
+  </data>
+  <data name="TbSettingsSpeedTestUrl" xml:space="preserve">
+    <value>رابط اختبار السرعة</value>
+  </data>
+  <data name="menuMoveTo" xml:space="preserve">
+    <value>نقل لأعلى ولأسفل</value>
+  </data>
+  <data name="TbPublicKey" xml:space="preserve">
+    <value>المفتاح العام</value>
+  </data>
+  <data name="TbShortId" xml:space="preserve">
+    <value>Short Id</value>
+  </data>
+  <data name="TbSpiderX" xml:space="preserve">
+    <value>Spider X</value>
+  </data>
+  <data name="TbSettingsEnableHWA" xml:space="preserve">
+    <value>تفعيل تسريع العتاد (يتطلب إعادة التشغيل)</value>
+  </data>
+  <data name="SpeedtestingWait" xml:space="preserve">
+    <value>جارٍ الانتظار...</value>
+  </data>
+  <data name="SpeedtestingPressEscToExit" xml:space="preserve">
+    <value>اضغط ESC لإنهاء الاختبار</value>
+  </data>
+  <data name="TipDisplayLog" xml:space="preserve">
+    <value>يُرجى إيقافه عند حدوث انقطاع غير طبيعي</value>
+  </data>
+  <data name="MsgSkipSubscriptionUpdate" xml:space="preserve">
+    <value>التحديث غير مفعّل، يتم تخطي هذا الاشتراك</value>
+  </data>
+  <data name="menuRebootAsAdmin" xml:space="preserve">
+    <value>إعادة التشغيل كمسؤول</value>
+  </data>
+  <data name="LvMoreUrl" xml:space="preserve">
+    <value>روابط إضافية مفصولة بفواصل؛ لن يعمل تحويل الاشتراك</value>
+  </data>
+  <data name="SpeedDisplayText" xml:space="preserve">
+    <value>{0} : {1}/s↑ | {2}/s↓</value>
+  </data>
+  <data name="LvAutoUpdateInterval" xml:space="preserve">
+    <value>الفاصل الزمني للتحديث التلقائي (بالدقائق)</value>
+  </data>
+  <data name="TbSettingsLogEnabledToFile" xml:space="preserve">
+    <value>تفعيل تسجيل السجل في ملف</value>
+  </data>
+  <data name="LvConvertTarget" xml:space="preserve">
+    <value>نوع الهدف للتحويل</value>
+  </data>
+  <data name="LvConvertTargetTip" xml:space="preserve">
+    <value>يُترك فارغاً إذا لم يكن التحويل مطلوباً</value>
+  </data>
+  <data name="menuDNSSetting" xml:space="preserve">
+    <value>إعدادات DNS</value>
+  </data>
+  <data name="TbCustomDnsSingbox" xml:space="preserve">
+    <value>DNS مخصص لـ sing-box</value>
+  </data>
+  <data name="TbDnsSingboxObjectDoc" xml:space="preserve">
+    <value>يرجى ملء بنية DNS؛ انقر لعرض التوثيق</value>
+  </data>
+  <data name="TbSettingDnsImportDefConfig" xml:space="preserve">
+    <value>انقر لاستيراد إعداد DNS الافتراضي</value>
+  </data>
+  <data name="TbdomainStrategy4Singbox" xml:space="preserve">
+    <value>استراتيجية نطاق sing-box</value>
+  </data>
+  <data name="TbSettingsMux4SboxProtocol" xml:space="preserve">
+    <value>بروتوكول Mux لـ sing-box</value>
+  </data>
+  <data name="TbSettingsMux4RayConcurrency" xml:space="preserve">
+    <value>التزامن في Mux لـ Xray</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpConcurrency" xml:space="preserve">
+    <value>التزامن في XUDP لـ Xray Mux</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
+    <value>تمرير حركة UDP على المنفذ 443 عبر XUDP في Xray Mux</value>
+  </data>
+  <data name="TbRoutingRuleProcess" xml:space="preserve">
+    <value>العملية (Linux/Windows)</value>
+  </data>
+  <data name="TbRoutingRuleIP" xml:space="preserve">
+    <value>IP أو IP CIDR</value>
+  </data>
+  <data name="TbRoutingRuleDomain" xml:space="preserve">
+    <value>النطاق</value>
+  </data>
+  <data name="menuAddHysteria2Server" xml:space="preserve">
+    <value>إضافة [Hysteria2]</value>
+  </data>
+  <data name="TbSettingsHysteriaBandwidth" xml:space="preserve">
+    <value>الحد الأقصى لعرض نطاق Hysteria (رفع/تنزيل)</value>
+  </data>
+  <data name="TbSettingsUseSystemHosts" xml:space="preserve">
+    <value>استخدام ملف Hosts للنظام</value>
+  </data>
+  <data name="menuAddTuicServer" xml:space="preserve">
+    <value>إضافة [TUIC]</value>
+  </data>
+  <data name="TbHeaderType8" xml:space="preserve">
+    <value>التحكم في الازدحام</value>
+  </data>
+  <data name="TbHttpOutboundHeaders" xml:space="preserve">
+    <value>ترويسات HTTP</value>
+  </data>
+  <data name="TipHttpOutboundHeaders" xml:space="preserve">
+    <value>ترويسات طلب HTTP الصادر المخصصة ككائن JSON بقيم نصية أو مصفوفة نصوص.</value>
+  </data>
+  <data name="LvPrevProfile" xml:space="preserve">
+    <value>ملاحظات الوكيل السابق</value>
+  </data>
+  <data name="LvNextProfile" xml:space="preserve">
+    <value>ملاحظات الوكيل التالي</value>
+  </data>
+  <data name="LvPrevProfileTip" xml:space="preserve">
+    <value>يرجى التأكد من وجود ملاحظات ملف الإعداد وأنها فريدة</value>
+  </data>
+  <data name="TbSettingsTunAutoRoute" xml:space="preserve">
+    <value>التوجيه التلقائي</value>
+  </data>
+  <data name="TbSettingsTunStrictRoute" xml:space="preserve">
+    <value>التوجيه الصارم</value>
+  </data>
+  <data name="TbSettingsTunStack" xml:space="preserve">
+    <value>المكدس</value>
+  </data>
+  <data name="TbSettingsTunDnsMode" xml:space="preserve">
+    <value>وضع DNS</value>
+  </data>
+  <data name="TbMtu" xml:space="preserve">
+    <value>MTU</value>
+  </data>
+  <data name="TbSettingsEnableIPv6Address" xml:space="preserve">
+    <value>تفعيل عنوان IPv6</value>
+  </data>
+  <data name="menuAddWireguardServer" xml:space="preserve">
+    <value>إضافة [WireGuard]</value>
+  </data>
+  <data name="TbPrivateKey" xml:space="preserve">
+    <value>المفتاح الخاص</value>
+  </data>
+  <data name="TbReserved" xml:space="preserve">
+    <value>محجوز</value>
+  </data>
+  <data name="TbLocalAddress" xml:space="preserve">
+    <value>العنوان (IPv4, IPv6)</value>
+  </data>
+  <data name="TbPath7" xml:space="preserve">
+    <value>كلمة مرور obfs</value>
+  </data>
+  <data name="TbRuleMatchingTips" xml:space="preserve">
+    <value>(النطاق أو IP أو اسم العملية) و المنفذ و البروتوكول و وسم الوارد =&gt; وسم الصادر</value>
+  </data>
+  <data name="TbAutoScrollToEnd" xml:space="preserve">
+    <value>التمرير التلقائي إلى الأسفل</value>
+  </data>
+  <data name="TbSettingsSpeedPingTestUrl" xml:space="preserve">
+    <value>رابط اختبار السرعة وزمن الاستجابة</value>
+  </data>
+  <data name="SpeedtestingStop" xml:space="preserve">
+    <value>جارٍ إنهاء الاختبار...</value>
+  </data>
+  <data name="TransportRequestHostTip5" xml:space="preserve">
+    <value>Authority gRPC</value>
+  </data>
+  <data name="menuAddHttpServer" xml:space="preserve">
+    <value>إضافة [HTTP]</value>
+  </data>
+  <data name="TbSettingsEnableFragment" xml:space="preserve">
+    <value>تفعيل التجزئة</value>
+  </data>
+  <data name="TbSettingsFragmentPackets" xml:space="preserve">
+    <value>حزم التجزئة</value>
+  </data>
+  <data name="TbSettingsFragmentPacketsTip" xml:space="preserve">
+    <value>الحزم المراد تجزئتها: tlshello (TLS ClientHello) أو 1-1 إلى 1-5 (أول N من حزم TCP)</value>
+  </data>
+  <data name="TbSettingsFragmentLength" xml:space="preserve">
+    <value>طول التجزئة</value>
+  </data>
+  <data name="TbSettingsFragmentLengthTip" xml:space="preserve">
+    <value>نطاق حجم التجزئة بالبايت (مثلاً 50-100). يجب أن تكون القيمة الأولى &lt;= الثانية. الحقل الفارغ = الافتراضي.</value>
+  </data>
+  <data name="TbSettingsFragmentInterval" xml:space="preserve">
+    <value>الفاصل الزمني للتجزئة</value>
+  </data>
+  <data name="TbSettingsFragmentIntervalTip" xml:space="preserve">
+    <value>التأخير بين الأجزاء بالمللي ثانية (مثلاً 10-20). النطاق 1-100. يجب أن تكون القيمة الأولى &lt;= الثانية. الحقل الفارغ = الافتراضي.</value>
+  </data>
+  <data name="TbSettingsFragmentMaxSplit" xml:space="preserve">
+    <value>أقصى عدد للتقسيم</value>
+  </data>
+  <data name="TbSettingsFragmentMaxSplitTip" xml:space="preserve">
+    <value>أقصى عدد من الأجزاء لكل حزمة (0-10000، 0 = غير محدود). لـ Xray فقط. الحقل الفارغ = الافتراضي.</value>
+  </data>
+  <data name="TbSettingsFragmentFallbackDelay" xml:space="preserve">
+    <value>تأخير الاحتياط</value>
+  </data>
+  <data name="TbSettingsFragmentFallbackDelayTip" xml:space="preserve">
+    <value>تأخير الاحتياط عند عدم توفر كشف ACK (مثلاً 500ms). لـ sing-box فقط. الحقل الفارغ = الافتراضي.</value>
+  </data>
+  <data name="FillFragmentParameterError" xml:space="preserve">
+    <value>صيغة النطاق غير صالحة. استخدم 'from-to' (مثلاً 50-100).</value>
+  </data>
+  <data name="TbSettingsEnableCacheFile4Sbox" xml:space="preserve">
+    <value>تفعيل ملف الذاكرة المؤقتة لـ sing-box (ملفات مجموعات القواعد)</value>
+  </data>
+  <data name="LvCustomRulesetPath4Singbox" xml:space="preserve">
+    <value>تخصيص مجموعة القواعد لـ sing-box</value>
+  </data>
+  <data name="NeedRebootTips" xml:space="preserve">
+    <value>تمت العملية بنجاح. انقر على قائمة الإعدادات لإعادة تشغيل التطبيق.</value>
+  </data>
+  <data name="menuOpenTheFileLocation" xml:space="preserve">
+    <value>فتح موقع التخزين</value>
+  </data>
+  <data name="TbSorting" xml:space="preserve">
+    <value>الترتيب</value>
+  </data>
+  <data name="TbSortingChain" xml:space="preserve">
+    <value>السلسلة</value>
+  </data>
+  <data name="TbSortingDefault" xml:space="preserve">
+    <value>الافتراضي</value>
+  </data>
+  <data name="TbSortingDelay" xml:space="preserve">
+    <value>زمن الاستجابة</value>
+  </data>
+  <data name="TbSortingDownSpeed" xml:space="preserve">
+    <value>سرعة التنزيل</value>
+  </data>
+  <data name="TbSortingDownTraffic" xml:space="preserve">
+    <value>حركة التنزيل</value>
+  </data>
+  <data name="TbSortingHost" xml:space="preserve">
+    <value>المضيف</value>
+  </data>
+  <data name="TbSortingName" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="TbSortingNetwork" xml:space="preserve">
+    <value>الشبكة</value>
+  </data>
+  <data name="TbSortingTime" xml:space="preserve">
+    <value>الوقت</value>
+  </data>
+  <data name="TbSortingType" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="TbSortingUpSpeed" xml:space="preserve">
+    <value>سرعة الرفع</value>
+  </data>
+  <data name="TbSortingUpTraffic" xml:space="preserve">
+    <value>حركة الرفع</value>
+  </data>
+  <data name="TbConnections" xml:space="preserve">
+    <value>الاتصالات</value>
+  </data>
+  <data name="menuConnectionClose" xml:space="preserve">
+    <value>إغلاق الاتصال</value>
+  </data>
+  <data name="menuConnectionCloseAll" xml:space="preserve">
+    <value>إغلاق جميع الاتصالات</value>
+  </data>
+  <data name="TbProxies" xml:space="preserve">
+    <value>الوكلاء</value>
+  </data>
+  <data name="menuRulemode" xml:space="preserve">
+    <value>وضع القواعد</value>
+  </data>
+  <data name="menuModeDirect" xml:space="preserve">
+    <value>مباشر</value>
+  </data>
+  <data name="menuModeGlobal" xml:space="preserve">
+    <value>عام</value>
+  </data>
+  <data name="menuModeNothing" xml:space="preserve">
+    <value>عدم التغيير</value>
+  </data>
+  <data name="menuModeRule" xml:space="preserve">
+    <value>القواعد</value>
+  </data>
+  <data name="menuDelaytest" xml:space="preserve">
+    <value>اختبار زمن الاستجابة</value>
+  </data>
+  <data name="menuProxiesDelaytestPart" xml:space="preserve">
+    <value>اختبار زمن الاستجابة لجزء من الخوادم</value>
+  </data>
+  <data name="menuProxiesReload" xml:space="preserve">
+    <value>تحديث الوكلاء</value>
+  </data>
+  <data name="menuProxiesSelectActivity" xml:space="preserve">
+    <value>تحديد الخادم النشط</value>
+  </data>
+  <data name="TbSettingsDomainStrategy4Out" xml:space="preserve">
+    <value>استراتيجية النطاق الافتراضية للصادر</value>
+  </data>
+  <data name="TbSettingsMainGirdOrientation" xml:space="preserve">
+    <value>اتجاه التخطيط الرئيسي (يتطلب إعادة التشغيل)</value>
+  </data>
+  <data name="TbSettingsDomainDNSAddress" xml:space="preserve">
+    <value>عنوان DNS للصادر</value>
+  </data>
+  <data name="menuProfileAutofitColumnWidth" xml:space="preserve">
+    <value>ضبط عرض الأعمدة تلقائياً</value>
+  </data>
+  <data name="menuExport2ShareUrlBase64" xml:space="preserve">
+    <value>تصدير روابط المشاركة بترميز Base64 إلى الحافظة</value>
+  </data>
+  <data name="menuExport2ClientConfigClipboard" xml:space="preserve">
+    <value>تصدير ملفات الإعداد المحددة كإعداد كامل إلى الحافظة</value>
+  </data>
+  <data name="menuShowOrHideMainWindow" xml:space="preserve">
+    <value>إظهار النافذة الرئيسية أو إخفاؤها</value>
+  </data>
+  <data name="TbPreSocksPort4Sub" xml:space="preserve">
+    <value>منفذ SOCKS لملف الإعداد المخصص</value>
+  </data>
+  <data name="menuBackupAndRestore" xml:space="preserve">
+    <value>النسخ الاحتياطي والاستعادة</value>
+  </data>
+  <data name="menuLocalBackup" xml:space="preserve">
+    <value>نسخ احتياطي محلي</value>
+  </data>
+  <data name="menuLocalRestore" xml:space="preserve">
+    <value>استعادة من الجهاز</value>
+  </data>
+  <data name="menuRemoteBackup" xml:space="preserve">
+    <value>نسخ احتياطي إلى مكان بعيد (WebDAV)</value>
+  </data>
+  <data name="menuRemoteRestore" xml:space="preserve">
+    <value>استعادة من مكان بعيد (WebDAV)</value>
+  </data>
+  <data name="menuLocalBackupAndRestore" xml:space="preserve">
+    <value>محلي</value>
+  </data>
+  <data name="menuRemoteBackupAndRestore" xml:space="preserve">
+    <value>بعيد (WebDAV)</value>
+  </data>
+  <data name="LvWebDavUrl" xml:space="preserve">
+    <value>رابط WebDAV</value>
+  </data>
+  <data name="LvWebDavUserName" xml:space="preserve">
+    <value>اسم مستخدم WebDAV</value>
+  </data>
+  <data name="LvWebDavPassword" xml:space="preserve">
+    <value>كلمة مرور WebDAV</value>
+  </data>
+  <data name="LvWebDavCheck" xml:space="preserve">
+    <value>التحقق من WebDAV</value>
+  </data>
+  <data name="LvWebDavDirName" xml:space="preserve">
+    <value>اسم المجلد البعيد (اختياري)</value>
+  </data>
+  <data name="LocalRestoreInvalidZipTips" xml:space="preserve">
+    <value>ملف النسخ الاحتياطي غير صالح</value>
+  </data>
+  <data name="ConnectionsHostFilterTitle" xml:space="preserve">
+    <value>تصفية المضيف</value>
+  </data>
+  <data name="TipActiveServer" xml:space="preserve">
+    <value>نشط</value>
+  </data>
+  <data name="TbSettingsGeoFilesSource" xml:space="preserve">
+    <value>مصدر ملفات Geo (اختياري)</value>
+  </data>
+  <data name="TbSettingsSrsFilesSource" xml:space="preserve">
+    <value>مصدر ملفات مجموعات قواعد sing-box (اختياري)</value>
+  </data>
+  <data name="UpgradeAppNotExistTip" xml:space="preserve">
+    <value>تطبيق الترقية غير موجود</value>
+  </data>
+  <data name="TbSettingsRoutingRulesSource" xml:space="preserve">
+    <value>مصدر قواعد التوجيه (اختياري)</value>
+  </data>
+  <data name="menuRegionalPresets" xml:space="preserve">
+    <value>الإعدادات المسبقة للمنطقة</value>
+  </data>
+  <data name="menuRegionalPresetsDefault" xml:space="preserve">
+    <value>الافتراضي</value>
+  </data>
+  <data name="menuRegionalPresetsRussia" xml:space="preserve">
+    <value>روسيا</value>
+  </data>
+  <data name="menuRegionalPresetsIran" xml:space="preserve">
+    <value>إيران</value>
+  </data>
+  <data name="TbSettingsChinaUserTip" xml:space="preserve">
+    <value>يمكن لمستخدمي الصين تجاهل هذا البند</value>
+  </data>
+  <data name="menuAddServerViaImage" xml:space="preserve">
+    <value>مسح رمز QR في الصورة</value>
+  </data>
+  <data name="InvalidUrlTip" xml:space="preserve">
+    <value>عنوان URL غير صالح</value>
+  </data>
+  <data name="InsecureUrlProtocol" xml:space="preserve">
+    <value>يرجى عدم استخدام رابط اشتراك بروتوكول HTTP غير الآمن</value>
+  </data>
+  <data name="TbSettingsCurrentFontFamilyLinuxTip" xml:space="preserve">
+    <value>ثبّت الخط في النظام، ثم اختر اسم الخط أو اكتبه، وأعد تشغيل الإعدادات</value>
+  </data>
+  <data name="menuExitTips" xml:space="preserve">
+    <value>هل أنت متأكد من أنك تريد الخروج؟</value>
+  </data>
+  <data name="LvMemo" xml:space="preserve">
+    <value>مذكرة الملاحظات</value>
+  </data>
+  <data name="TbSettingsLinuxSudoPassword" xml:space="preserve">
+    <value>كلمة مرور sudo للنظام</value>
+  </data>
+  <data name="TbSettingsLinuxSudoPasswordTip" xml:space="preserve">
+    <value>يتم التحقق من كلمة المرور عبر سطر الأوامر. إذا تسبب خطأ في التحقق بتعطل التطبيق فأعد تشغيله. لن تُخزَّن كلمة المرور، ويجب إدخالها مجدداً بعد كل إعادة تشغيل.</value>
+  </data>
+  <data name="TransportHeaderType5" xml:space="preserve">
+    <value>وضع xhttp</value>
+  </data>
+  <data name="TransportExtraTip" xml:space="preserve">
+    <value>JSON خام، الصيغة: { كائن XHTTP }</value>
+  </data>
+  <data name="TbSettingsHide2TrayWhenClose" xml:space="preserve">
+    <value>الإخفاء إلى صينية النظام عند إغلاق النافذة</value>
+  </data>
+  <data name="TbSettingsMixedConcurrencyCount" xml:space="preserve">
+    <value>عدد الاختبارات المتزامنة أثناء الاختبار المتعدد</value>
+  </data>
+  <data name="TbSettingsExceptionTip2" xml:space="preserve">
+    <value>الاستثناءات: لا تستخدم وكيلاً للعناوين التالية. افصل بين الإدخالات بفاصلة (,).</value>
+  </data>
+  <data name="TbSettingsDestOverride" xml:space="preserve">
+    <value>نوع Sniffing</value>
+  </data>
+  <data name="TbSettingsSecondLocalPortEnabled" xml:space="preserve">
+    <value>تفعيل المنفذ المختلط الثاني</value>
+  </data>
+  <data name="TbRoutingInboundTagTips" xml:space="preserve">
+    <value>tun: الوارد TUN، socks: المنفذ المحلي، socks2: المنفذ المحلي الثاني، socks3: منفذ الشبكة المحلية</value>
+  </data>
+  <data name="TbSettingsTheme" xml:space="preserve">
+    <value>السمة</value>
+  </data>
+  <data name="menuCopyProxyCmdToClipboard" xml:space="preserve">
+    <value>نسخ أمر الوكيل إلى الحافظة</value>
+  </data>
+  <data name="SpeedtestingTestFailedPart" xml:space="preserve">
+    <value>جارٍ إعادة اختبار الأجزاء الفاشلة، المتبقي {0}. اضغط ESC للإنهاء...</value>
+  </data>
+  <data name="menuTestServerResult" xml:space="preserve">
+    <value>حسب نتيجة الاختبار</value>
+  </data>
+  <data name="menuRemoveInvalidServerResult" xml:space="preserve">
+    <value>إزالة غير الصالحة حسب نتائج الاختبار</value>
+  </data>
+  <data name="RemoveInvalidServerResultTip" xml:space="preserve">
+    <value>تمت إزالة {0} من نتائج الاختبار غير الصالحة.</value>
+  </data>
+  <data name="TbPorts7" xml:space="preserve">
+    <value>نطاق منافذ الإعداد</value>
+  </data>
+  <data name="TbPorts7Tips" xml:space="preserve">
+    <value>سيتم استبدال المنفذ الحالي، افصل بين القيم بفواصل (,)</value>
+  </data>
+  <data name="menuExportConfig" xml:space="preserve">
+    <value>تصدير</value>
+  </data>
+  <data name="TbSettingsIPAPIUrl" xml:space="preserve">
+    <value>رابط اختبار معلومات الاتصال الحالي</value>
+  </data>
+  <data name="TbRuleOutboundTagTip" xml:space="preserve">
+    <value>يمكن إدخال ملاحظات ملف الإعداد، يرجى التأكد من وجودها وتفردها</value>
+  </data>
+  <data name="SudoIncorrectPasswordTip" xml:space="preserve">
+    <value>كلمة المرور غير صحيحة، يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="TbMldsa65Verify" xml:space="preserve">
+    <value>Mldsa65Verify</value>
+  </data>
+  <data name="menuAddAnytlsServer" xml:space="preserve">
+    <value>إضافة [Anytls]</value>
+  </data>
+  <data name="TbRemoteDNS" xml:space="preserve">
+    <value>DNS البعيد</value>
+  </data>
+  <data name="TbDomesticDNS" xml:space="preserve">
+    <value>DNS المحلي</value>
+  </data>
+  <data name="TbDirectResolveStrategy" xml:space="preserve">
+    <value>استراتيجية تحليل الهدف المباشر</value>
+  </data>
+  <data name="TbRemoteResolveStrategy" xml:space="preserve">
+    <value>استراتيجية تحليل الهدف عبر الوكيل</value>
+  </data>
+  <data name="TbAddCommonDNSHosts" xml:space="preserve">
+    <value>إضافة مضيفات DNS شائعة</value>
+  </data>
+  <data name="TbFakeIP" xml:space="preserve">
+    <value>FakeIP</value>
+  </data>
+  <data name="TbBlockSVCBHTTPSQueries" xml:space="preserve">
+    <value>حظر استعلامات SVCB وHTTPS</value>
+  </data>
+  <data name="TbDNSHostsConfig" xml:space="preserve">
+    <value>مضيفات DNS: ("domain1 ip1 ip2" في كل سطر)</value>
+  </data>
+  <data name="ThBasicDNSSettings" xml:space="preserve">
+    <value>إعدادات DNS الأساسية</value>
+  </data>
+  <data name="ThAdvancedDNSSettings" xml:space="preserve">
+    <value>إعدادات DNS المتقدمة</value>
+  </data>
+  <data name="TbValidateDirectExpectedIPs" xml:space="preserve">
+    <value>التحقق من عناوين IP للنطاقات المحلية</value>
+  </data>
+  <data name="TbValidateDirectExpectedIPsDesc" xml:space="preserve">
+    <value>عند التفعيل، يتم التحقق من عناوين IP المُرجعة للنطاقات الإقليمية (مثلاً geosite:cn - geoip:cn) ولا يُرجع إلا العناوين المتوقعة</value>
+  </data>
+  <data name="TbCustomDNSEnable" xml:space="preserve">
+    <value>تفعيل DNS المخصص</value>
+  </data>
+  <data name="TbCustomDNSEnabledPageInvalid" xml:space="preserve">
+    <value>DNS المخصص مفعّل، إعدادات هذه الصفحة غير صالحة</value>
+  </data>
+  <data name="TbBlockSVCBHTTPSQueriesTips" xml:space="preserve">
+    <value>عند التفعيل، يتم حظر فحوصات ECH وتوفر HTTP/3. مفعّل دائماً في Xray</value>
+  </data>
+  <data name="FillCorrectConfigTemplateText" xml:space="preserve">
+    <value>يرجى ملء قالب الإعداد الصحيح</value>
+  </data>
+  <data name="menuFullConfigTemplate" xml:space="preserve">
+    <value>إعداد قالب الإعداد الكامل</value>
+  </data>
+  <data name="TbFullConfigTemplateEnable" xml:space="preserve">
+    <value>تفعيل قالب الإعداد الكامل</value>
+  </data>
+  <data name="TbRayFullConfigTemplate" xml:space="preserve">
+    <value>قالب الإعداد الكامل لـ v2ray</value>
+  </data>
+  <data name="TbRayFullConfigTemplateDesc" xml:space="preserve">
+    <value>إضافة إعداد الصادر فقط، وrouting.balancers وrouting.rules.outboundTag. انقر لعرض المستند</value>
+  </data>
+  <data name="TbAddProxyProtocolOutboundOnly" xml:space="preserve">
+    <value>عدم إضافة صادر لبروتوكولات غير الوكيل</value>
+  </data>
+  <data name="TbSetUpstreamProxyDetour" xml:space="preserve">
+    <value>تعيين وسم الوكيل الأعلى</value>
+  </data>
+  <data name="TbSBFullConfigTemplate" xml:space="preserve">
+    <value>قالب الإعداد الكامل لـ sing-box</value>
+  </data>
+  <data name="TbSBFullConfigTemplateDesc" xml:space="preserve">
+    <value>إضافة إعداد الصادر ونقطة النهاية فقط. انقر لعرض المستند</value>
+  </data>
+  <data name="TbFullConfigTemplateDesc" xml:space="preserve">
+    <value>هذه الميزة موجهة للمستخدمين المتقدمين وأصحاب المتطلبات الخاصة. عند تفعيلها سيتم تجاهل الإعدادات الأساسية للنواة وإعدادات DNS وإعدادات التوجيه. يجب أن تتأكد من ضبط منفذ وكيل النظام وإحصاءات الحركة والإعدادات الأخرى ذات الصلة بشكل صحيح، فجميع الإعدادات ستكون من مسؤوليتك.</value>
+  </data>
+  <data name="MsgStartParsingSubscription" xml:space="preserve">
+    <value>بدء تحليل محتوى الاشتراك ومعالجته</value>
+  </data>
+  <data name="TbSelectProfile" xml:space="preserve">
+    <value>تحديد ملف الإعداد</value>
+  </data>
+  <data name="TbFakeIPTips" xml:space="preserve">
+    <value>يُطبَّق على المستوى العام افتراضياً، وتصفية FakeIP المدمجة متوفرة في sing-box فقط.</value>
+  </data>
+  <data name="PleaseAddAtLeastOneServer" xml:space="preserve">
+    <value>يرجى إضافة خادم واحد على الأقل</value>
+  </data>
+  <data name="TbConfigTypePolicyGroup" xml:space="preserve">
+    <value>مجموعة السياسات</value>
+  </data>
+  <data name="TbConfigTypeProxyChain" xml:space="preserve">
+    <value>سلسلة الوكلاء</value>
+  </data>
+  <data name="TbLeastPing" xml:space="preserve">
+    <value>أقل زمن استجابة</value>
+  </data>
+  <data name="TbRandom" xml:space="preserve">
+    <value>عشوائي</value>
+  </data>
+  <data name="TbRoundRobin" xml:space="preserve">
+    <value>بالتناوب</value>
+  </data>
+  <data name="TbLeastLoad" xml:space="preserve">
+    <value>الأكثر استقرارًا</value>
+  </data>
+  <data name="TbPolicyGroupType" xml:space="preserve">
+    <value>نوع مجموعة السياسات</value>
+  </data>
+  <data name="menuAddPolicyGroupServer" xml:space="preserve">
+    <value>إضافة مجموعة سياسات</value>
+  </data>
+  <data name="menuAddProxyChainServer" xml:space="preserve">
+    <value>إضافة سلسلة وكلاء</value>
+  </data>
+  <data name="menuAddChildServer" xml:space="preserve">
+    <value>إضافة عنصر فرعي</value>
+  </data>
+  <data name="menuRemoveChildServer" xml:space="preserve">
+    <value>إزالة العنصر الفرعي</value>
+  </data>
+  <data name="menuServerList" xml:space="preserve">
+    <value>عنصر ملف الإعداد 1، إضافة تلقائية من مجموعة الاشتراك</value>
+  </data>
+  <data name="TbFallback" xml:space="preserve">
+    <value>الاحتياطي</value>
+  </data>
+  <data name="MsgCoreNotSupportNetwork" xml:space="preserve">
+    <value>لا تدعم النواة '{0}' نوع الشبكة '{1}'</value>
+  </data>
+  <data name="MsgCoreNotSupportProtocolTransport" xml:space="preserve">
+    <value>لا تدعم النواة '{0}' البروتوكول '{1}' عند استخدام النقل '{2}'</value>
+  </data>
+  <data name="MsgCoreNotSupportProtocol" xml:space="preserve">
+    <value>لا تدعم النواة '{0}' البروتوكول '{1}'</value>
+  </data>
+  <data name="MsgInvalidProperty" xml:space="preserve">
+    <value>خاصية {0} غير صالحة، يُرجى التحقق</value>
+  </data>
+  <data name="MsgNotSupportProtocol" xml:space="preserve">
+    <value>البروتوكول '{0}' غير مدعوم</value>
+  </data>
+  <data name="TbSettingsHide2TrayWhenCloseTip" xml:space="preserve">
+    <value>إذا لم يكن لدى النظام وظيفة صينية النظام، فيُرجى عدم تفعيلها</value>
+  </data>
+  <data name="TbRuleTypeTips" xml:space="preserve">
+    <value>يمكنك تحديد قواعد منفصلة للتوجيه وDNS، أو اختيار "ALL" لتطبيقها على الاثنين</value>
+  </data>
+  <data name="TbRuleType" xml:space="preserve">
+    <value>نوع القاعدة</value>
+  </data>
+  <data name="TbBootstrapDNS" xml:space="preserve">
+    <value>DNS التمهيدي</value>
+  </data>
+  <data name="TbBootstrapDNSTips" xml:space="preserve">
+    <value>تحليل أسماء نطاقات خوادم DNS، ويتطلب عنوان IP</value>
+  </data>
+  <data name="menuFastRealPing" xml:space="preserve">
+    <value>اختبار زمن الاستجابة الفعلي</value>
+  </data>
+  <data name="TbPolicyGroupSubChildTip" xml:space="preserve">
+    <value>إضافة تلقائية لملفات الإعداد المصفّاة من مجموعات الاشتراك</value>
+  </data>
+  <data name="TbCertPinning" xml:space="preserve">
+    <value>تثبيت الشهادة</value>
+  </data>
+  <data name="TbCertPinningTips" xml:space="preserve">
+    <value>الشهادة المثبّتة (املأ أحد الحقلين)
+عند تحديدها، يتم تثبيت الشهادة ويتم تعطيل "السماح بالاتصال غير الآمن".
+
+قد يفشل إجراء "جلب الشهادة" إذا كانت الشهادة موقّعة ذاتيًا أو إذا احتوى النظام على جهة إصدار شهادات غير موثوقة أو ضارة.</value>
+  </data>
+  <data name="TbFetchCert" xml:space="preserve">
+    <value>جلب الشهادة</value>
+  </data>
+  <data name="TbFetchCertChain" xml:space="preserve">
+    <value>جلب سلسلة الشهادات</value>
+  </data>
+  <data name="ServerNameMustBeValidDomain" xml:space="preserve">
+    <value>يُرجى تعيين نطاق صالح</value>
+  </data>
+  <data name="CertNotSet" xml:space="preserve">
+    <value>لم تُحدَّد الشهادة</value>
+  </data>
+  <data name="CertSet" xml:space="preserve">
+    <value>تم تحديد الشهادة</value>
+  </data>
+  <data name="TbSettingsCustomSystemProxyPacPath" xml:space="preserve">
+    <value>مسار ملف PAC مخصص</value>
+  </data>
+  <data name="TbSettingsCustomSystemProxyScriptPath" xml:space="preserve">
+    <value>مسار ملف نص وكيل النظام المخصص</value>
+  </data>
+  <data name="TbSettingsMacOSShowInDock" xml:space="preserve">
+    <value>يعرض macOS هذا في Dock (يتطلب إعادة التشغيل)</value>
+  </data>
+  <data name="menuServerList2" xml:space="preserve">
+    <value>عنصر ملف الإعداد 2، تحديد وإضافة من ملفات الإعداد الخاصة</value>
+  </data>
+  <data name="TbEchConfigList" xml:space="preserve">
+    <value>EchConfigList</value>
+  </data>
+  <data name="TbVerifyPeerCertByName" xml:space="preserve">
+    <value>التحقق من شهادة النظير حسب الاسم</value>
+  </data>
+  <data name="TbFullCertTips" xml:space="preserve">
+    <value>الشهادة الكاملة (السلسلة)، بتنسيق PEM</value>
+  </data>
+  <data name="TbCertSha256Tips" xml:space="preserve">
+    <value>بصمة الشهادة (SHA-256)</value>
+  </data>
+  <data name="TbServeStale" xml:space="preserve">
+    <value>تقديم السجلات المنتهية الصلاحية</value>
+  </data>
+  <data name="TbParallelQuery" xml:space="preserve">
+    <value>الاستعلام المتوازي</value>
+  </data>
+  <data name="TbDomesticDNSTips" xml:space="preserve">
+    <value>تُستدعى افتراضيًا أثناء التوجيه للتحليل فقط</value>
+  </data>
+  <data name="TbRemoteDNSTips" xml:space="preserve">
+    <value>تُستدعى افتراضيًا أثناء التوجيه للتحليل فقط؛ تأكد من أن الخادم البعيد يمكنه الوصول إلى DNS هذا</value>
+  </data>
+  <data name="TbDirectResolveStrategyTips" xml:space="preserve">
+    <value>إذا لم تُحدَّد القيمة أو كانت "AsIs"، يستخدم تحليل DNS خادم DNS الخاص بالنظام؛ وإلا فستُستخدم وحدة DNS الداخلية.</value>
+  </data>
+  <data name="TbRemoteResolveStrategyTips" xml:space="preserve">
+    <value>إذا لم تُحدَّد القيمة أو كانت "AsIs"، يُجرى تحليل DNS بواسطة DNS الخادم البعيد؛ وإلا فستُستخدم وحدة DNS الداخلية.</value>
+  </data>
+  <data name="TbHopInt7" xml:space="preserve">
+    <value>فاصل القفز بين المنافذ</value>
+  </data>
+  <data name="menuServerListPreview" xml:space="preserve">
+    <value>معاينة عنصر ملف الإعداد</value>
+  </data>
+  <data name="TbFinalmask" xml:space="preserve">
+    <value>Finalmask</value>
+  </data>
+  <data name="MsgRoutingRuleOutboundNodeWarning" xml:space="preserve">
+    <value>تحذير في قاعدة التوجيه {0}، الخادم الصادر {1}: {2}</value>
+  </data>
+  <data name="MsgRoutingRuleOutboundNodeError" xml:space="preserve">
+    <value>خطأ في قاعدة التوجيه {0}، الخادم الصادر {1}: {2}. سيتم الرجوع إلى خادم الوكيل فقط.</value>
+  </data>
+  <data name="MsgGroupCycleDependency" xml:space="preserve">
+    <value>تعتمد المجموعة {0} على الخادم الفرعي {1} بشكل دائري. سيتم تخطي هذا الخادم.</value>
+  </data>
+  <data name="MsgGroupChildNodeWarning" xml:space="preserve">
+    <value>تحذير في الخادم الفرعي {1} ضمن المجموعة {0}: {2}</value>
+  </data>
+  <data name="MsgGroupChildNodeError" xml:space="preserve">
+    <value>خطأ في الخادم الفرعي {1} ضمن المجموعة {0}: {2}. سيتم تخطي هذا الخادم.</value>
+  </data>
+  <data name="MsgGroupChildGroupNodeWarning" xml:space="preserve">
+    <value>تحذير في المجموعة الفرعية {1} ضمن المجموعة {0}: {2}</value>
+  </data>
+  <data name="MsgGroupChildGroupNodeError" xml:space="preserve">
+    <value>خطأ في المجموعة الفرعية {1} ضمن المجموعة {0}: {2}. سيتم تخطي هذا الخادم.</value>
+  </data>
+  <data name="MsgGroupNoValidChildNode" xml:space="preserve">
+    <value>لا يوجد خادم فرعي صالح في المجموعة {0}.</value>
+  </data>
+  <data name="MsgRoutingRuleEmptyOutboundTag" xml:space="preserve">
+    <value>قاعدة التوجيه {0} لا تحتوي على وسم صادر. سيتم الرجوع إلى خادم الوكيل فقط.</value>
+  </data>
+  <data name="MsgRoutingRuleOutboundNodeNotFound" xml:space="preserve">
+    <value>الخادم الصادر {1} في قاعدة التوجيه {0} غير موجود. سيتم الرجوع إلى خادم الوكيل فقط.</value>
+  </data>
+  <data name="MsgSubscriptionPrevProfileNotFound" xml:space="preserve">
+    <value>الوكيل السابق {0} في الاشتراك غير موجود. سيتم التخطي.</value>
+  </data>
+  <data name="MsgSubscriptionNextProfileNotFound" xml:space="preserve">
+    <value>الوكيل التالي {0} في الاشتراك غير موجود. سيتم التخطي.</value>
+  </data>
+  <data name="menuGenGroupServer" xml:space="preserve">
+    <value>إنشاء مجموعة سياسات</value>
+  </data>
+  <data name="menuAllServers" xml:space="preserve">
+    <value>جميع ملفات الإعداد</value>
+  </data>
+  <data name="menuGenRegionGroup" xml:space="preserve">
+    <value>تجميع حسب المنطقة</value>
+  </data>
+  <data name="menuEditCopy" xml:space="preserve">
+    <value>نسخ</value>
+  </data>
+  <data name="menuEditSelectAll" xml:space="preserve">
+    <value>تحديد الكل</value>
+  </data>
+  <data name="menuEditPaste" xml:space="preserve">
+    <value>لصق</value>
+  </data>
+  <data name="menuEditFormat" xml:space="preserve">
+    <value>تنسيق</value>
+  </data>
+  <data name="TbUot" xml:space="preserve">
+    <value>UDP عبر TCP</value>
+  </data>
+  <data name="menuAddNaiveServer" xml:space="preserve">
+    <value>إضافة [NaïveProxy]</value>
+  </data>
+  <data name="TbInsecureConcurrency" xml:space="preserve">
+    <value>التزامن غير الآمن</value>
+  </data>
+  <data name="TbUsername" xml:space="preserve">
+    <value>اسم المستخدم</value>
+  </data>
+  <data name="TbIcmpRoutingPolicy" xml:space="preserve">
+    <value>سياسة توجيه ICMP</value>
+  </data>
+  <data name="TbLegacyProtect" xml:space="preserve">
+    <value>حماية TUN القديمة</value>
+  </data>
+  <data name="TbCamouflageDomain" xml:space="preserve">
+    <value>نطاق التمويه</value>
+  </data>
+  <data name="TbHost" xml:space="preserve">
+    <value>المضيف</value>
+  </data>
+  <data name="TransportExtra" xml:space="preserve">
+    <value>إضافات XHTTP</value>
+  </data>
+  <data name="menuUdpTestServer" xml:space="preserve">
+    <value>اختبار زمن استجابة UDP لملفات الإعداد</value>
+  </data>
+  <data name="TbSettingsUdpTestUrl" xml:space="preserve">
+    <value>رابط اختبار UDP</value>
+  </data>
+  <data name="TbSettingsSendThrough" xml:space="preserve">
+    <value>عنوان الصادر المحلي (SendThrough)</value>
+  </data>
+  <data name="TbSettingsSendThroughTip" xml:space="preserve">
+    <value>لبيئات الواجهات المتعددة، أدخل عنوان IPv4 للجهاز المحلي</value>
+  </data>
+  <data name="TbSettingsBindInterface" xml:space="preserve">
+    <value>ربط الواجهة</value>
+  </data>
+  <data name="TbSettingsBindInterfaceTip" xml:space="preserve">
+    <value>لبيئات الواجهات المتعددة، أدخل اسم واجهة الشبكة للاتصالات الصادرة. على Linux/macOS تعمل هذه الخاصية فقط عند تفعيل وضع TUN.</value>
+  </data>
+  <data name="TbPreSharedKey" xml:space="preserve">
+    <value>PreSharedKey</value>
+  </data>
+  <data name="menuExport2InnerUri" xml:space="preserve">
+    <value>تصدير رابط المشاركة الداخلي لـ v2rayN إلى الحافظة</value>
+  </data>
+  <data name="MsgCheckUpdateHasNewVersion" xml:space="preserve">
+    <value>يتوفر إصدار جديد لـ {0}: {1}</value>
+  </data>
+  <data name="menuCheckOnly" xml:space="preserve">
+    <value>التحقق فقط</value>
+  </data>
+  <data name="MsgNotSupport" xml:space="preserve">
+    <value>غير مدعوم</value>
+  </data>
+  <data name="LvTestIpInfo" xml:space="preserve">
+    <value>معلومات IP</value>
+  </data>
+  <data name="menuNewUpdate" xml:space="preserve">
+    <value>تحديث جديد</value>
+  </data>
+  <data name="MsgAllowInsecureDeprecated" xml:space="preserve">
+    <value>يستخدم الخادم الحالي اتصالًا غير مشفّر، وهذا يعني أنه يمكن لوسطاء الشبكة الخاضعين لحكومات استبدادية مراقبة اتصالاتك مباشرةً. لأسباب أمنية، لا يمكن لهذا النوع من الخوادم الاتصال عبر إصدارات Xray-core 26.2.6 أو أحدث. إذا كان هذا خادمًا خاصًا بك، فيُرجى تفعيل TLS أو أي تشفير آمن آخر، أو تثبيت الشهادة باستخدام pinSHA256. إذا كان هذا خادمًا من مزوّد الاشتراك، فيُرجى التواصل مع مزوّد الخدمة لطلب ترقية تقنية. إذا رفض المزوّد التعاون، يُنصح بالتحول إلى مزوّد خدمة يُعطي الأولوية لأمان المستخدم. لمزيد من المعلومات، يُرجى زيارة https://github.com/2dust/v2rayN/discussions/9460.</value>
+  </data>
+  <data name="TbRouteExcludeAddress" xml:space="preserve">
+    <value>استثناء عناوين من التوجيه</value>
+  </data>
+  <data name="TbRouteExcludeAddressTip" xml:space="preserve">
+    <value>استخدم الفاصلة (,) للفصل بين القيم.</value>
+  </data>
+  <data name="MsgTunRouteExcludeInvalidAddress" xml:space="preserve">
+    <value>عنوان غير صالح في قائمة استثناءات توجيه TUN: {0}</value>
+  </data>
+  <data name="MsgOptionsConflict" xml:space="preserve">
+    <value>يوجد تعارض بين {0} و{1}</value>
+  </data>
+  <data name="TbEnableFinalFragment" xml:space="preserve">
+    <value>تفعيل التجزئة النهائية</value>
+  </data>
+  <data name="TbEnableFinalFragmentTip" xml:space="preserve">
+    <value>تقسيم نهاية الحزم إلى أجزاء أصغر. قد يؤثر ذلك على معدل نقل البيانات وزمن الاستجابة.</value>
+  </data>
+  <data name="TbEnabletDnsViaProxy" xml:space="preserve">
+    <value>DNS عبر الجسر</value>
+  </data>
+  <data name="MsgInsecureConfiguration" xml:space="preserve">
+    <value>تم اكتشاف ملف إعداد غير آمن: تم تفعيل AllowInsecure دون توفير شهادة. قد يؤدي ذلك إلى هجمات الوسيط (MITM).</value>
+  </data>
+  <data name="TbHy2RealmUrl" xml:space="preserve">
+    <value>رابط Realm</value>
+  </data>
+  <data name="InvalidHy2RealmUrl" xml:space="preserve">
+    <value>رابط Realm غير صالح.</value>
+  </data>
+  <data name="InvalidHttpOutboundHeaders" xml:space="preserve">
+    <value>يُرجى إدخال JSON صالح لترويسات طلب HTTP.</value>
+  </data>
+  <data name="TbHy2RealmUrlTip" xml:space="preserve">
+    <value>الصيغة: realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
+  </data>
+  <data name="TbGeckoPacketSize" xml:space="preserve">
+    <value>حجم حزمة Gecko (الأدنى/الأقصى)</value>
+  </data>
+  <data name="TbLegacyProtectTip" xml:space="preserve">
+    <value>عند التفعيل، يُستخدم TUN الخاص بـ sing-box؛ وإلا فيُستخدم TUN الخاص بـ xray.</value>
+  </data>
+  <data name="TbRootCertificateProvider" xml:space="preserve">
+    <value>مزوّد الشهادات الجذرية</value>
+  </data>
+  <data name="TbRootCertificateProviderTip" xml:space="preserve">
+    <value>ينطبق فقط على عمليات التنزيل وطلبات الشبكة لواجهة v2rayN الرسومية. لا يؤثر على التحقق من شهادات النواة.</value>
+  </data>
+  <data name="TbProxyDialResolveStrategy" xml:space="preserve">
+    <value>استراتيجية تحليل عنوان IP للوكيل عند الاتصال به</value>
+  </data>
+  <data name="TbProxyDialResolveStrategyTip" xml:space="preserve">
+    <value>غير مُوصى به؛ قد يتسبب في حلقات توجيه.</value>
+  </data>
+  <data name="TbEnableHappyEyeballs" xml:space="preserve">
+    <value>تفعيل Happy Eyeballs</value>
+  </data>
+  <data name="TbEnableHappyEyeballsTip" xml:space="preserve">
+    <value>يتطلب استراتيجية UseIP. عند التفعيل، تُجرى محاولات اتصال IPv4 وIPv6 في آنٍ واحد، ويُختار المسار المتاح الأسرع تلقائيًا.</value>
+  </data>
+  <data name="TbIpv6Address" xml:space="preserve">
+    <value>عنوان IPv6</value>
+  </data>
+  <data name="TbIpv4Address" xml:space="preserve">
+    <value>عنوان IPv4</value>
+  </data>
+  <data name="menuAddCustomOutboundServer" xml:space="preserve">
+    <value>إضافة صادر مخصص</value>
+  </data>
+  <data name="MsgCustomOutboundFileNotFound" xml:space="preserve">
+    <value>ملف الصادر المخصص {0} غير موجود: {1}</value>
+  </data>
+  <data name="TbCustomOutboundTip" xml:space="preserve">
+    <value>يُدعم صادر أو نقطة طرفية واحدة فقط لـ xray/sing-box</value>
+  </data>
+  <data name="LvCustomCoreType" xml:space="preserve">
+    <value>نواة ملف الإعداد المخصص</value>
+  </data>
+  <data name="TbXrayOnly" xml:space="preserve">
+    <value>Xray فقط</value>
+  </data>
+  <data name="TbBlockAAAAQueries" xml:space="preserve">
+    <value>حظر استعلامات AAAA</value>
+  </data>
+  <data name="TbBlockAAAAQueriesTips" xml:space="preserve">
+    <value>حظر استعلامات IPv6 عند التفعيل</value>
+  </data>
+  <data name="TbDNS" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="TbSettingsMux4Ray" xml:space="preserve">
+    <value>إعداد Mux لـ Xray</value>
+  </data>
+  <data name="LvRequestHeaders" xml:space="preserve">
+    <value>ترويسات HTTP (JSON)</value>
+  </data>
+  <data name="SubRequestHeadersTips" xml:space="preserve">
+    <value>اختياري. مثال: {"X-hwid": "my_device"}. تتجاوز القيم الترويسات الافتراضية لجميع الروابط في هذه المجموعة، بما في ذلك خدمة تحويل الاشتراك.</value>
+  </data>
+  <data name="SubRequestHeadersInvalid" xml:space="preserve">
+    <value>ترويسات HTTP غير صالحة. استخدم كائن JSON بأسماء ترويسات فريدة وقيم نصية. يجب ألا تحتوي أسماء الترويسات وقيمها على فواصل أسطر.</value>
+  </data>
+  <data name="TbSortingProcess" xml:space="preserve">
+    <value>العملية</value>
+  </data>
+  <data name="menuAddMasqueServer" xml:space="preserve">
+    <value>إضافة [MASQUE]</value>
+  </data>
+  <data name="TbFakeIPv6" xml:space="preserve">
+    <value>FakeIP لـ IPv6</value>
+  </data>
+  <data name="TbFakeIPv6Tips" xml:space="preserve">
+    <value>إرجاع عناوين IPv6 الوهمية أيضًا. يتطلب تفعيل FakeIP والسماح باستعلامات AAAA.</value>
+  </data>
+  <data name="FillCorrectFakeIPv6Range" xml:space="preserve">
+    <value>أدخل نطاق CIDR صالحًا لـ IPv6 يحتوي على عنوانين على الأقل، مثل fc00::/18.</value>
+  </data>
+  <data name="menuShowColumns" xml:space="preserve">
+    <value>إظهار الأعمدة</value>
+  </data>
+  <data name="TbWarp" xml:space="preserve">
+    <value>Warp</value>
+  </data>
+  <data name="LvPreResolve" xml:space="preserve">
+    <value>التحليل المسبق لأسماء نطاقات الخوادم</value>
+  </data>
+  <data name="menuFreezeToThisColumn" xml:space="preserve">
+    <value>تثبيت الأعمدة حتى هذا العمود</value>
+  </data>
+  <data name="menuUnfreezeAllColumns" xml:space="preserve">
+    <value>إلغاء تثبيت جميع الأعمدة</value>
+  </data>
+  <data name="menuCurrentlyFrozenColumns" xml:space="preserve">
+    <value>الأعمدة المثبّتة حاليًا: أول {0} عمود</value>
+  </data>
+  <data name="menuHideThisColumn" xml:space="preserve">
+    <value>إخفاء هذا العمود</value>
+  </data>
+  <data name="XdriveProvider" xml:space="preserve">
+    <value>مزوّد مُعدّ مسبقًا</value>
+  </data>
+  <data name="XdriveService" xml:space="preserve">
+    <value>خدمة التخزين (service)</value>
+  </data>
+  <data name="XdriveRemoteFolder" xml:space="preserve">
+    <value>المجلد البعيد (remoteFolder)</value>
+  </data>
+  <data name="XdriveSecrets" xml:space="preserve">
+    <value>الأسرار (AK,SK / OAuth)</value>
+  </data>
+  <data name="XdriveS3Endpoint" xml:space="preserve">
+    <value>نقطة نهاية S3</value>
+  </data>
+  <data name="XdriveS3Region" xml:space="preserve">
+    <value>منطقة S3</value>
+  </data>
+  <data name="XdriveS3Bucket" xml:space="preserve">
+    <value>حاوية S3</value>
+  </data>
+  <data name="XdriveS3PathStyle" xml:space="preserve">
+    <value>فرض نمط المسار لـ S3</value>
+  </data>
+  <data name="XdriveExtra" xml:space="preserve">
+    <value>إضافات XDRIVE</value>
+  </data>
+  <data name="XdriveExtraTip" xml:space="preserve">
+    <value>JSON خام، الصيغة: { XdriveObject }</value>
+  </data>
+  <data name="TransportHeaderType6" xml:space="preserve">
+    <value>خدمة XDRIVE</value>
+  </data>
+  <data name="TransportPathTip6" xml:space="preserve">
+    <value>مجلد XDRIVE البعيد</value>
+  </data>
+  <data name="TbSpeedtestSettings" xml:space="preserve">
+    <value>إعدادات اختبار السرعة</value>
+  </data>
+  <data name="MsgCheckUpdateViaLatest" xml:space="preserve">
+    <value>جارٍ التحقق من تحديثات {0} عبر إعادة توجيه الإصدار...</value>
+  </data>
+  <data name="MsgCheckUpdateViaApi" xml:space="preserve">
+    <value>جارٍ التحقق من تحديثات {0} عبر واجهة GitHub API...</value>
+  </data>
+  <data name="MsgCheckUpdateViaApiFailed" xml:space="preserve">
+    <value>واجهة GitHub API لـ {0} غير متاحة</value>
+  </data>
+  <data name="MsgCheckUpdateViaGitRefs" xml:space="preserve">
+    <value>جارٍ التحقق من تحديثات {0} عبر مراجع git...</value>
+  </data>
+  <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
+    <value>مراجع git لـ {0} غير متاحة</value>
+  </data>
+</root>

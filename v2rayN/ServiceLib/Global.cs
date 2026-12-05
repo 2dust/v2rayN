@@ -540,7 +540,8 @@ public class Global
         new("ru", "Русский"),
         new("hu", "Magyar"),
         new("id", "Bahasa Indonesia"),
-        new("az", "Azərbaycan dili")
+        new("az", "Azərbaycan dili"),
+        new("ar", "العربية")
     ];
 
     public static readonly List<string> Languages =
@@ -725,6 +726,7 @@ public class Global
         @"https://api-ipv6.ip.sb/geoip",
         @"https://api.ipapi.is",
         @"https://api.internetdata.io/myip",
+        @"https://api.ip2location.io/",
         @""
     ];
 

@@ -19,58 +19,46 @@ public class SemanticVersion : IEquatable<SemanticVersion>, IComparable
 
     public SemanticVersion(string? version)
     {
-        try
+        if (string.IsNullOrWhiteSpace(version))
         {
-            if (string.IsNullOrEmpty(version))
-            {
-                major = 0;
-                minor = 0;
-                patch = 0;
-                raw = $"{major}.{minor}.{patch}";
-                return;
-            }
-            raw = version;
-
-            var span = version.StartsWith("v", StringComparison.OrdinalIgnoreCase)
-                ? version.AsSpan(1)
-                : version.AsSpan();
-            var plusIdx = span.IndexOf('+');
-            var metadataSpan = plusIdx >= 0 ? span[(plusIdx + 1)..] : [];
-            var leftOfPlus = plusIdx >= 0 ? span[..plusIdx] : span;
-            var dashIdx = leftOfPlus.IndexOf('-');
-            var versionSpan = dashIdx >= 0 ? leftOfPlus[..dashIdx] : leftOfPlus;
-            var preReleaseSpan = dashIdx >= 0 ? leftOfPlus[(dashIdx + 1)..] : [];
-
-            build = metadataSpan.Length > 0 ? metadataSpan.ToString() : null;
-            prerelease = preReleaseSpan.Length > 0 ? preReleaseSpan.ToString() : null;
-
-            var parts = versionSpan.ToString().Split('.');
-            switch (parts.Length)
-            {
-                case 2:
-                    major = int.Parse(parts.First());
-                    minor = int.Parse(parts.Last());
-                    patch = 0;
-                    break;
-
-                case 3 or 4:
-                    major = int.Parse(parts[0]);
-                    minor = int.Parse(parts[1]);
-                    patch = int.Parse(parts[2]);
-                    break;
-
-                default:
-                    throw new ArgumentException("Invalid version string");
-            }
+            throw new ArgumentException("Version string cannot be null or whitespace.", nameof(version));
         }
-        catch
+        raw = version;
+
+        var span = version.StartsWith("v", StringComparison.OrdinalIgnoreCase)
+            ? version.AsSpan(1)
+            : version.AsSpan();
+        var plusIdx = span.IndexOf('+');
+        var metadataSpan = plusIdx >= 0 ? span[(plusIdx + 1)..] : [];
+        var leftOfPlus = plusIdx >= 0 ? span[..plusIdx] : span;
+        var dashIdx = leftOfPlus.IndexOf('-');
+        var versionSpan = dashIdx >= 0 ? leftOfPlus[..dashIdx] : leftOfPlus;
+        var preReleaseSpan = dashIdx >= 0 ? leftOfPlus[(dashIdx + 1)..] : [];
+
+        build = metadataSpan.Length > 0 ? metadataSpan.ToString() : null;
+        prerelease = preReleaseSpan.Length > 0 ? preReleaseSpan.ToString() : null;
+
+        var parts = versionSpan.ToString().Split('.');
+        switch (parts.Length)
         {
-            major = 0;
-            minor = 0;
-            patch = 0;
-            raw = $"{major}.{minor}.{patch}";
+            case 2:
+                major = int.Parse(parts.First());
+                minor = int.Parse(parts.Last());
+                patch = 0;
+                break;
+
+            case 3 or 4:
+                major = int.Parse(parts[0]);
+                minor = int.Parse(parts[1]);
+                patch = int.Parse(parts[2]);
+                break;
+
+            default:
+                throw new ArgumentException("Invalid version string");
         }
     }
+
+    public static SemanticVersion Zero => new(0, 0, 0);
 
     public bool Equals(SemanticVersion? other)
     {
@@ -97,6 +85,11 @@ public class SemanticVersion : IEquatable<SemanticVersion>, IComparable
             result = null;
             return false;
         }
+    }
+
+    public static SemanticVersion ParseOrZero(string? version)
+    {
+        return TryParse(version, out var result) ? result! : Zero;
     }
 
     public override bool Equals(object? obj)
