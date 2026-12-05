@@ -2375,6 +2375,8 @@ public static class ConfigDbHandler
         var templateContent = await downloadHandle.TryDownloadString(CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl);
         if (templateContent.IsNullOrEmpty())
         {
+            // No upstream rules to clone from: secure variants cannot be
+            // generated until the Russia template is reachable again.
             return await InitBuiltinRouting(blImportAdvancedRules); // fallback
         }
 
@@ -2388,8 +2390,16 @@ public static class ConfigDbHandler
         var maxSort = items.Count;
         if (!blImportAdvancedRules && items.Where(t => t.Remarks.StartsWith(template.Version)).ToList().Count > 0)
         {
+            // Already imported: still make sure the secure variants are
+            // present for users upgrading from an older Russia preset,
+            // generated from the already-imported upstream profiles.
+            if (IsRussiaRoutingTemplate())
+            {
+                await InitRussiaSecureRouting(items.Where(t => t.Remarks.StartsWith(template.Version)).ToList());
+            }
             return 0;
         }
+        var importedItems = new List<RoutingItem>();
         for (var i = 0; i < template.RoutingItems.Length; i++)
         {
             var item = template.RoutingItems[i];
@@ -2414,6 +2424,7 @@ public static class ConfigDbHandler
             item.Url = string.Empty;
 
             await AddBatchRoutingRules(item, ruleSetsString);
+            importedItems.Add(item);
 
             //first rule as default at first startup
             if (!blImportAdvancedRules && i == 0)
@@ -2422,7 +2433,101 @@ public static class ConfigDbHandler
             }
         }
 
+        if (IsRussiaRoutingTemplate())
+        {
+            await InitRussiaSecureRouting(importedItems);
+        }
+
         return 0;
+    }
+
+    private static bool IsRussiaRoutingTemplate() =>
+        CurrentConfig.RoutingBasicItem.RouteRulesTemplateSourceUrl == Global.RoutingRulesSources[1];
+
+    public static RulesItem CreateSecurityBlockRule() => new()
+    {
+        Remarks = Global.SecurityBlockRemarks,
+        OutboundTag = "block",
+        Domain = Global.SecurityGeositeCategories.Select(Global.SecurityGeositeDomain).ToList(),
+        Enabled = true,
+    };
+
+    /// <summary>
+    /// Import the Russia "защищённый" routing profiles
+    /// (ru-всё-защищенный / ru-всё, кроме РФ-защищенный /
+    /// ru-заблокированные-защищенный), generated on the fly from
+    /// <paramref name="sourceItems"/> — the just-downloaded (or already
+    /// imported) runetfreedom Russia profiles — by prepending a block rule
+    /// for ext:security.dat:malware/phishing/cryptominers. No embedded
+    /// copy is involved, so upstream changes are picked up automatically.
+    /// Idempotent: profiles whose Remarks already exist are skipped.
+    /// </summary>
+    public static async Task InitRussiaSecureRouting(IReadOnlyCollection<RoutingItem> sourceItems)
+    {
+        var items = await ConfigDbQuery.RoutingItems() ?? [];
+        var toAdd = BuildRussiaSecureRoutingItems(items.Count, sourceItems, items);
+        foreach (var item in toAdd)
+        {
+            await AddBatchRoutingRules(item, item.RuleSet ?? "[]");
+        }
+    }
+
+    /// <summary>
+    /// Build the Russia secure routing profiles by cloning each of
+    /// <paramref name="sourceItems"/> (upstream runetfreedom rulesets, with
+    /// their serialized RuleSet) and prepending the security block rule.
+    /// Profiles already present in <paramref name="existingItems"/> are
+    /// skipped. Sort starts after <paramref name="startSort"/>.
+    /// Shared by Desktop and WebAPI staging.
+    /// </summary>
+    public static List<RoutingItem> BuildRussiaSecureRoutingItems(
+        int startSort,
+        IReadOnlyCollection<RoutingItem> sourceItems,
+        IReadOnlyCollection<RoutingItem> existingItems)
+    {
+        var result = new List<RoutingItem>();
+        var seen = new HashSet<string>(existingItems.Select(t => t.Remarks), StringComparer.Ordinal);
+        var sort = startSort;
+        foreach (var source in sourceItems)
+        {
+            var remarks = Global.GetRussiaSecureRemarks(source.Remarks);
+            if (!seen.Add(remarks))
+            {
+                continue;
+            }
+            var rules = JsonUtils.Deserialize<List<RulesItem>>(source.RuleSet);
+            if (rules is null || rules.Count == 0)
+            {
+                continue;
+            }
+            // Already protected (e.g. re-cloning a secure profile): do not
+            // prepend the block rule a second time.
+            var alreadyProtected = rules.Any(rule => rule.Domain is { Count: > 0 }
+                && rule.Domain.Any(domain => Global.TryParseSecurityGeositeCategory(domain, out _)
+                    && domain.StartsWith("ext:", StringComparison.OrdinalIgnoreCase)));
+            var secureRules = rules;
+            if (!alreadyProtected)
+            {
+                secureRules = new List<RulesItem> { CreateSecurityBlockRule() };
+                secureRules.AddRange(rules);
+            }
+            result.Add(new RoutingItem
+            {
+                Id = string.Empty,
+                Remarks = remarks,
+                Url = string.Empty,
+                RuleNum = secureRules.Count,
+                RuleSet = JsonUtils.Serialize(secureRules, false),
+                Enabled = true,
+                Sort = ++sort,
+                IsActive = false,
+                DomainStrategy = source.DomainStrategy,
+                DomainStrategy4Singbox = source.DomainStrategy4Singbox,
+                CustomIcon = source.CustomIcon,
+                CustomRulesetPath4Singbox = source.CustomRulesetPath4Singbox,
+            });
+        }
+        return result;
     }
 
     /// <summary>

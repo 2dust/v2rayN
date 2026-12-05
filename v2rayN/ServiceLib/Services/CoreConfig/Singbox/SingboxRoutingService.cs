@@ -518,6 +518,17 @@ public partial class CoreConfigSingboxService
 
     private static bool ParseV2Domain(string domain, Rule4Sbox rule)
     {
+        // ext:security.dat:<category> is the Xray form of a security category;
+        // sing-box has no ext dat files, so translate it to the equivalent
+        // geosite rule-set (geosite-<category>.srs, fetched from the Iran
+        // sing-box repo by UpdateService / SingboxRulesetService).
+        if (Global.TryParseSecurityGeositeCategory(domain, out var securityCategory)
+            && domain.StartsWith("ext:", StringComparison.OrdinalIgnoreCase))
+        {
+            rule.geosite ??= [];
+            rule.geosite?.Add(securityCategory);
+            return true;
+        }
         if (domain.StartsWith('#') || domain.StartsWith("ext:") || domain.StartsWith("ext-domain:"))
         {
             return false;

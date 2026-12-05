@@ -35,8 +35,14 @@ public class RegionalPresetStagingTests
         await (staged.DnsItems[1].Id == "singbox-id" && !staged.DnsItems[1].Enabled && staged.DnsItems[1].Remarks == "my sing-box DNS").Should().BeTrue();
         await staged.SimpleDnsItem.RemoteDNS.Should().BeEqualTo("https://dns.example.test/remote");
         await staged.Routing.TemplateVersion.Should().BeEqualTo("R1");
-        await staged.Routing.Items.Count.Should().BeEqualTo(1);
+        // 1 upstream Russia profile + its on-the-fly secure variant
+        await staged.Routing.Items.Count.Should().BeEqualTo(2);
         await staged.Routing.Items[0].Remarks.Should().BeEqualTo("R1-Region rules");
+        await staged.Routing.Items[1].Remarks.Should().BeEqualTo(Global.GetRussiaSecureRemarks("R1-Region rules"));
+        await staged.Routing.Items[1].RuleSet.Contains("ext:security.dat:malware").Should().BeTrue();
+        // The upstream rule is preserved after the prepended block rule.
+        await staged.Routing.Items[1].RuleSet.Contains("sample").Should().BeTrue();
+        await staged.Routing.DefaultRemarks.Should().BeEqualTo("R1-Region rules");
         await existingDns[0].NormalDNS.Should().BeEqualTo("existing-xray-data");
         await requestedUrls.Count.Should().BeEqualTo(7);
     }
@@ -610,7 +616,7 @@ public class RegionalPresetStagingTests
 
         var staged = await stager.StageAsync(EPresetType.Russia, CreateDnsRows(), [active], null, CancellationToken.None);
 
-        await staged.Routing.Items.Count.Should().BeEqualTo(1);
+        await staged.Routing.Items.Count.Should().BeEqualTo(2);
         await staged.Routing.DefaultRemarks.Should().BeEqualTo("R1-Region rules");
         await active.IsActive.Should().BeTrue();
     }
@@ -619,13 +625,49 @@ public class RegionalPresetStagingTests
     public async Task ImportedRoutingTemplateVersionStagesNoDuplicateAndNoDefaultSwitch()
     {
         var responses = CreateRegionalResponses();
-        var active = new RoutingItem { Id = "imported", Remarks = "R1-previous route", IsActive = true };
+        var active = new RoutingItem
+        {
+            Id = "imported",
+            Remarks = "R1-previous route",
+            IsActive = true,
+            RuleSet = JsonUtils.Serialize(new List<RulesItem> { new() { Remarks = "sample" } }, false),
+        };
+        // Secure variant already present: the already-imported version and
+        // the secure profile must not be staged again.
+        var existingSecure = new RoutingItem { Remarks = Global.GetRussiaSecureRemarks(active.Remarks) };
+        var stager = new RegionalPresetStager((url, _, _) => Task.FromResult(responses.GetValueOrDefault(url)));
+
+        var staged = await stager.StageAsync(EPresetType.Russia, CreateDnsRows(), [active, existingSecure], null, CancellationToken.None);
+
+        await staged.Routing.TemplateVersion.Should().BeEqualTo("R1");
+        await staged.Routing.Items.Count.Should().BeEqualTo(0);
+        await staged.Routing.DefaultRemarks.Should().BeNull();
+        await active.IsActive.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ImportedRussiaTemplateStagesMissingSecureVariantsOnly()
+    {
+        var responses = CreateRegionalResponses();
+        var active = new RoutingItem
+        {
+            Id = "imported",
+            Remarks = "R1-previous route",
+            IsActive = true,
+            RuleSet = JsonUtils.Serialize(new List<RulesItem> { new() { Remarks = "sample" } }, false),
+        };
         var stager = new RegionalPresetStager((url, _, _) => Task.FromResult(responses.GetValueOrDefault(url)));
 
         var staged = await stager.StageAsync(EPresetType.Russia, CreateDnsRows(), [active], null, CancellationToken.None);
 
-        await staged.Routing.TemplateVersion.Should().BeEqualTo("R1");
-        await staged.Routing.Items.Count.Should().BeEqualTo(0);
+        // Upgrading an existing Russia user: only the missing secure
+        // variant (generated from the already-imported profile) is staged,
+        // with no template version / default switch.
+        await staged.Routing.TemplateVersion.Should().BeNull();
+        await staged.Routing.Items.Count.Should().BeEqualTo(1);
+        await staged.Routing.Items[0].Remarks.Should().BeEqualTo(Global.GetRussiaSecureRemarks(active.Remarks));
+        await staged.Routing.Items[0].RuleSet.Contains("ext:security.dat:malware").Should().BeTrue();
+        await staged.Routing.Items[0].RuleSet.Contains("sample").Should().BeTrue();
         await staged.Routing.DefaultRemarks.Should().BeNull();
         await active.IsActive.Should().BeTrue();
     }
@@ -650,7 +692,7 @@ public class RegionalPresetStagingTests
 
         var staged = await stager.StageAsync(EPresetType.Russia, CreateDnsRows(), [], null, CancellationToken.None);
 
-        await staged.Routing.Items.Count.Should().BeEqualTo(1);
+        await staged.Routing.Items.Count.Should().BeEqualTo(2);
         await staged.Routing.Items[0].Remarks.Should().BeEqualTo("R2-available");
         await staged.Routing.DefaultRemarks.Should().BeEqualTo("R2-available");
     }

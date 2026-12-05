@@ -63,7 +63,7 @@ internal sealed class RegionalPresetStager(
         var xrayTask = StageDnsProfileAsync(ECoreType.Xray, xrayItem, dnsBaseUrl + "v2ray.json", proxy, cancellationToken);
         var singboxTask = StageDnsProfileAsync(ECoreType.sing_box, singboxItem, dnsBaseUrl + "sing_box.json", proxy, cancellationToken);
         var simpleDnsTask = StageSimpleDnsAsync(dnsBaseUrl + "simple_dns.json", proxy, cancellationToken);
-        var routingTask = StageRoutingAsync(routeTemplateUrl, existingRoutingItems, legacyRoutingIndexId, proxy, cancellationToken);
+        var routingTask = StageRoutingAsync(routeTemplateUrl, existingRoutingItems, legacyRoutingIndexId, proxy, cancellationToken, isRussia: sourceIndex == 1);
         await Task.WhenAll(xrayTask, singboxTask, simpleDnsTask, routingTask);
 
         var xrayDns = await xrayTask;
@@ -145,7 +145,8 @@ internal sealed class RegionalPresetStager(
         IReadOnlyList<RoutingItem> existingItems,
         string? legacyRoutingIndexId,
         IWebProxy? proxy,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool isRussia = false)
     {
         var content = await TryDownloadAsync(url, proxy, cancellationToken);
         var template = content is null ? null : JsonUtils.Deserialize<RoutingTemplate>(content);
@@ -157,6 +158,21 @@ internal sealed class RegionalPresetStager(
         if (existingItems.Any(item => item.Remarks?.StartsWith(template.Version, StringComparison.Ordinal) == true))
         {
             // Importing an already-present template version must not change the active route.
+            // For Russia, still stage any missing built-in secure variants so
+            // users upgrading from an older Russia preset get them.
+            if (isRussia)
+            {
+                // Generate secure variants from the already-imported
+                // upstream profiles (their stored RuleSet), not from copies.
+                var sources = existingItems
+                    .Where(item => item.Remarks?.StartsWith(template.Version, StringComparison.Ordinal) == true)
+                    .ToList();
+                var missingSecure = ConfigDbHandler.BuildRussiaSecureRoutingItems(existingItems.Count, sources, existingItems);
+                if (missingSecure.Count > 0)
+                {
+                    return new(null, missingSecure);
+                }
+            }
             return new(template.Version, []);
         }
 
@@ -164,13 +180,23 @@ internal sealed class RegionalPresetStager(
             .Select(sourceItem => StageRoutingItemAsync(sourceItem, template.Version, proxy, cancellationToken))
             .ToArray();
         var stagedResults = await Task.WhenAll(stagedTasks);
-        var stagedItems = stagedResults.Where(item => item is not null).Cast<RoutingItem>().ToArray();
-        for (var index = 0; index < stagedItems.Length; index++)
+        var stagedItems = stagedResults.Where(item => item is not null).Cast<RoutingItem>().ToList();
+        for (var index = 0; index < stagedItems.Count; index++)
         {
             stagedItems[index].Sort = existingItems.Count + index + 1;
         }
 
-        return new(template.Version, stagedItems, stagedItems.FirstOrDefault()?.Remarks);
+        var defaultRemarks = stagedItems.FirstOrDefault()?.Remarks;
+        if (isRussia)
+        {
+            // Generate ru-*-защищенный variants on the fly from the just
+            // staged upstream profiles (ext:security.dat block rule
+            // prepended); they never become default.
+            stagedItems.AddRange(ConfigDbHandler.BuildRussiaSecureRoutingItems(
+                existingItems.Count + stagedItems.Count, stagedItems.ToList(), existingItems));
+        }
+
+        return new(template.Version, stagedItems, defaultRemarks);
     }
 
     private async Task<RoutingItem?> StageRoutingItemAsync(

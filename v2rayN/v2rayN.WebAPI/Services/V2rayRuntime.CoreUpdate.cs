@@ -1221,6 +1221,18 @@ public sealed partial class V2rayRuntime
             {
                 AddPrefixedItems(rule.Ip, Global.GeoIPPrefix, geoipRules);
                 AddPrefixedItems(rule.Domain, Global.GeoSitePrefix, geositeRules);
+                // ext:security.dat:<category> -> sing-box geosite-<category>.srs
+                if (rule.Domain is not null)
+                {
+                    foreach (var domain in rule.Domain)
+                    {
+                        if (domain.StartsWith("ext:", StringComparison.OrdinalIgnoreCase)
+                            && Global.TryParseSecurityGeositeCategory(domain, out var category))
+                        {
+                            geositeRules.Add(category);
+                        }
+                    }
+                }
             }
         }
 
@@ -1330,6 +1342,9 @@ public sealed partial class V2rayRuntime
         {
             Path.Combine(binDirectory, "geosite.dat"),
             Path.Combine(binDirectory, "geoip.dat"),
+            // security.dat is always auto-downloaded alongside geosite.dat
+            // (see ServiceLib UpdateService.GetSecurityFilesRequest).
+            Path.Combine(binDirectory, Global.SecurityDatFileName),
         };
         if (string.IsNullOrEmpty(Config.RoutingBasicItem.GeoSourceUrl))
         {

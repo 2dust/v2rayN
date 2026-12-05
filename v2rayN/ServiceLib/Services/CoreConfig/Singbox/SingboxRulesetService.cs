@@ -102,9 +102,17 @@ public partial class CoreConfigSingboxService
                 {
                     containRemoteRuleset = true;
 
-                    var srsUrl = string.IsNullOrEmpty(_config.RoutingBasicItem.SrsSourceUrl)
-                        ? Global.SingboxRulesetUrl
-                        : _config.RoutingBasicItem.SrsSourceUrl;
+                    // Security categories (geosite-malware/phishing/cryptominers)
+                    // only exist in the Iran sing-box rule-sets, even when the
+                    // main SrsSourceUrl is Russia.
+                    var securityCategory = item.StartsWith("geosite-")
+                        ? item["geosite-".Length..]
+                        : null;
+                    var srsUrl = securityCategory is not null && Global.IsSecurityGeositeCategory(securityCategory)
+                        ? Global.SingboxRulesetSources[2]
+                        : string.IsNullOrEmpty(_config.RoutingBasicItem.SrsSourceUrl)
+                            ? Global.SingboxRulesetUrl
+                            : _config.RoutingBasicItem.SrsSourceUrl;
 
                     customRuleset = new()
                     {
