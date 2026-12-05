@@ -162,7 +162,12 @@ internal sealed class RegionalPresetStager(
             // users upgrading from an older Russia preset get them.
             if (isRussia)
             {
-                var missingSecure = ConfigDbHandler.BuildRussiaSecureRoutingItems(existingItems.Count, existingItems);
+                // Generate secure variants from the already-imported
+                // upstream profiles (their stored RuleSet), not from copies.
+                var sources = existingItems
+                    .Where(item => item.Remarks?.StartsWith(template.Version, StringComparison.Ordinal) == true)
+                    .ToList();
+                var missingSecure = ConfigDbHandler.BuildRussiaSecureRoutingItems(existingItems.Count, sources, existingItems);
                 if (missingSecure.Count > 0)
                 {
                     return new(null, missingSecure);
@@ -184,10 +189,11 @@ internal sealed class RegionalPresetStager(
         var defaultRemarks = stagedItems.FirstOrDefault()?.Remarks;
         if (isRussia)
         {
-            // Append ru-*-защищенный variants (ext:security.dat block rule)
-            // after the upstream Russia profiles; they never become default.
+            // Generate ru-*-защищенный variants on the fly from the just
+            // staged upstream profiles (ext:security.dat block rule
+            // prepended); they never become default.
             stagedItems.AddRange(ConfigDbHandler.BuildRussiaSecureRoutingItems(
-                existingItems.Count + stagedItems.Count, existingItems));
+                existingItems.Count + stagedItems.Count, stagedItems.ToList(), existingItems));
         }
 
         return new(template.Version, stagedItems, defaultRemarks);

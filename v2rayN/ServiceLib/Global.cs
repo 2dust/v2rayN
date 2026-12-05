@@ -251,17 +251,29 @@ public class Global
         @"https://raw.githubusercontent.com/Chocolate4U/Iran-v2ray-rules/main/v2rayN/"
     ];
 
-    // Built-in "защищённый" variants of the three runetfreedom Russia routing
-    // profiles (all / all_except_ru / only_blocked). Each is the upstream
-    // Russia ruleset with a prepended block rule for the security.dat
-    // categories (ext:security.dat:malware/phishing/cryptominers). The
-    // resource suffix is appended to CustomRoutingFileName.
-    public static readonly (string Remarks, string Resource)[] RussiaSecureRoutingProfiles =
-    [
-        ("ru-всё-защищенный", "ru_all_secure"),
-        ("ru-всё, кроме РФ-защищенный", "ru_except_ru_secure"),
-        ("ru-заблокированные-защищенный", "ru_blocked_secure"),
-    ];
+    public const string SecurityBlockRemarks = "Защита: malware/phishing/cryptominers (security.dat)";
+
+    // "Защищённый" variants of the runetfreedom Russia routing profiles are
+    // NOT embedded copies: they are generated on the fly by cloning the
+    // just-downloaded upstream ruleset and prepending a block rule for
+    // ext:security.dat:malware/phishing/cryptominers (see
+    // ConfigDbHandler.BuildRussiaSecureRoutingItems). Only the display
+    // name is mapped here; the rules themselves always come from upstream.
+    // Known upstream profiles get the requested ru-*-защищенный names,
+    // any future/unknown profile falls back to "<source>-защищенный".
+    public static string GetRussiaSecureRemarks(string? sourceRemarks)
+    {
+        var remarks = sourceRemarks ?? string.Empty;
+        var dashIndex = remarks.IndexOf('-');
+        var name = dashIndex >= 0 ? remarks[(dashIndex + 1)..] : remarks;
+        return name switch
+        {
+            "Всё" => "ru-всё-защищенный",
+            "Всё, кроме РФ" => "ru-всё, кроме РФ-защищенный",
+            "Заблокированное" => "ru-заблокированные-защищенный",
+            _ => $"{remarks}-защищенный",
+        };
+    }
 
     public static readonly Dictionary<string, string> RawHttpUserAgentTexts = new()
     {
