@@ -1981,4 +1981,22 @@
   <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
     <value>{0} 的 git 引用不可用</value>
   </data>
+  <data name="TbFinalOutboundTag" xml:space="preserve">
+    <value>最终出站</value>
+  </data>
+  <data name="RoutingRuleCatchAllNotAllowed" xml:space="preserve">
+    <value>不允许无约束兜底规则，请改为设置「最终出站」。</value>
+  </data>
+  <data name="RoutingRuleCatchAllMigrated" xml:space="preserve">
+    <value>已自动将兜底规则转换为「最终出站」。</value>
+  </data>
+  <data name="MsgFinalOutboundNodeNotFound" xml:space="preserve">
+    <value>最终出站的节点 {0} 未找到，已回退为仅使用代理节点。</value>
+  </data>
+  <data name="MsgFinalOutboundNodeWarning" xml:space="preserve">
+    <value>最终出站的节点 {0} 警告：{1}</value>
+  </data>
+  <data name="MsgFinalOutboundNodeError" xml:space="preserve">
+    <value>最终出站的节点 {0} 错误：{1}。已回退为仅使用代理节点。</value>
+  </data>
 </root>
