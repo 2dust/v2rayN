@@ -4,6 +4,8 @@ namespace v2rayN.Desktop.ViewModels;
 
 public partial class ThemeSettingViewModel : MyReactiveObject
 {
+    private const double DefaultFontSize = 14.0;
+
     [Reactive] public partial string CurrentTheme { get; set; }
 
     [Reactive] public partial int CurrentFontSize { get; set; }
@@ -32,7 +34,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
         CurrentLanguage = _config.UiItem.CurrentLanguage;
 
         // Set Default Value
-        ModifyFontSizeEx(12);
+        ModifyFontSizeEx(DefaultFontSize);
 
         this.WhenAnyValue(x => x.CurrentTheme)
             .Where(y => y.IsNotEmpty())
@@ -127,7 +129,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
 
         try
         {
-            Application.Current!.Resources["AppFontFamily"] = new FontFamily(currentFontFamily);
+            Application.Current!.Resources["DefaultFontFamily"] = new FontFamily(currentFontFamily);
         }
         catch (Exception ex)
         {
@@ -160,7 +162,7 @@ public partial class ThemeSettingViewModel : MyReactiveObject
             throw new ArgumentOutOfRangeException(nameof(targetRegularFontSize));
         }
 
-        var scale = targetRegularFontSize / 14.0;
+        var scale = targetRegularFontSize / DefaultFontSize;
         if (maxScale is { } cap and > 0)
         {
             scale = Math.Min(scale, cap);
