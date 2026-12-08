@@ -277,7 +277,8 @@ public class CoreConfigV2rayOutboundTests : CoreConfigV2rayServiceTestsBase
             ConfigType = EConfigType.VLESS,
             CoreType = ECoreType.Xray,
             Remarks = "xdrive-gdrive",
-            Address = "example.com",
+            // Xray only accepts VLESS without TLS/encryption for private addresses.
+            Address = "127.0.0.1",
             Port = 443,
             Password = Guid.NewGuid().ToString(),
             Network = nameof(ETransport.xdrive),
@@ -327,7 +328,8 @@ public class CoreConfigV2rayOutboundTests : CoreConfigV2rayServiceTestsBase
             ConfigType = EConfigType.VLESS,
             CoreType = ECoreType.Xray,
             Remarks = "xdrive-s3",
-            Address = "example.com",
+            // Xray only accepts VLESS without TLS/encryption for private addresses.
+            Address = "127.0.0.1",
             Port = 443,
             Password = Guid.NewGuid().ToString(),
             Network = nameof(ETransport.xdrive),
@@ -367,7 +369,8 @@ public class CoreConfigV2rayOutboundTests : CoreConfigV2rayServiceTestsBase
             ConfigType = EConfigType.VLESS,
             CoreType = ECoreType.Xray,
             Remarks = "xdrive-extra",
-            Address = "example.com",
+            // Xray only accepts VLESS without TLS/encryption for private addresses.
+            Address = "127.0.0.1",
             Port = 443,
             Password = Guid.NewGuid().ToString(),
             Network = nameof(ETransport.xdrive),
