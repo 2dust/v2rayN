@@ -126,14 +126,14 @@ public class StatisticsXrayService
             var perNode = new Dictionary<string, (long Up, long Down)>();
             foreach (var (tag, totals) in currentTags)
             {
-                var previous = _nodeTagTotals.GetValueOrDefault(tag, (0L, 0L));
+                (long Up, long Down) previous = _nodeTagTotals.GetValueOrDefault(tag, (0L, 0L));
                 var up = totals.Up - previous.Up;
                 var down = totals.Down - previous.Down;
                 if (up < 0 || down < 0 || !tagMap.TryGetValue(tag, out var indexId))
                 {
                     continue;
                 }
-                var old = perNode.GetValueOrDefault(indexId, (0L, 0L));
+                (long Up, long Down) old = perNode.GetValueOrDefault(indexId, (0L, 0L));
                 perNode[indexId] = (old.Up + up, old.Down + down);
             }
             curItem.NodeTraffic = perNode.Select(t => new NodeTrafficDelta(t.Key, t.Value.Up, t.Value.Down)).ToList();
