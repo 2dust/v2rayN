@@ -247,6 +247,11 @@ public partial class ProfilesViewModel : MyReactiveObject
             .ObserveOn(RxSchedulers.MainThreadScheduler)
             .SubscribeAsync(async result => await UpdateStatistics(result));
 
+        PolicyGroupProbeManager.DelayUpdated
+            .AsObservable()
+            .ObserveOn(RxSchedulers.MainThreadScheduler)
+            .SubscribeAsync(async result => await SetSpeedTestResult(result));
+
         #endregion AppEvents
 
         _ = Init();

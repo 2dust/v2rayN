@@ -7,6 +7,8 @@ public class StatisticsSingboxService
     private readonly Config _config;
     private CancellationTokenSource? _cts;
     private readonly Func<ServerSpeedItem, Task>? _updateFunc;
+    private string? _activeNodeTag;
+    private DateTime _activeNodeTagTime = DateTime.MinValue;
     private string Url => $"ws://{Global.Loopback}:{AppManager.Instance.StatePort2}/traffic";
     private static readonly string _tag = "StatisticsSingboxService";
 
@@ -76,11 +78,24 @@ public class StatisticsSingboxService
 
                     if (_updateFunc != null)
                     {
-                        await _updateFunc.Invoke(new ServerSpeedItem
+                        var delta = new ServerSpeedItem
                         {
                             ProxyUp = (long)(up / 1000),
                             ProxyDown = (long)(down / 1000),
-                        }).ConfigureAwait(false);
+                        };
+                        var nodeTag = await GetActiveNodeTagAsync().ConfigureAwait(false);
+                        if (nodeTag.IsNotEmpty())
+                        {
+                            var tagMap = await StatisticsManager.Instance.GetProxyTagMapAsync().ConfigureAwait(false);
+                            if (tagMap.TryGetValue(nodeTag, out var indexId))
+                            {
+                                delta.NodeTraffic =
+                                [
+                                    new NodeTrafficDelta(indexId, delta.ProxyUp, delta.ProxyDown),
+                                ];
+                            }
+                        }
+                        await _updateFunc.Invoke(delta).ConfigureAwait(false);
                     }
                 }
             }
@@ -93,6 +108,25 @@ public class StatisticsSingboxService
                 await Task.Delay(3000, token).ConfigureAwait(false);
             }
         }
+    }
+
+    private async Task<string?> GetActiveNodeTagAsync()
+    {
+        if (_activeNodeTagTime > DateTime.MinValue && DateTime.Now - _activeNodeTagTime < TimeSpan.FromSeconds(10))
+        {
+            return _activeNodeTag;
+        }
+        _activeNodeTagTime = DateTime.Now;
+        try
+        {
+            var proxies = await ClashApiManager.Instance.GetProxies().ConfigureAwait(false);
+            _activeNodeTag = proxies?.Proxies.GetValueOrDefault(Global.ProxyTag)?.now;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+        return _activeNodeTag;
     }
 
     private void ParseOutput(string source, out ulong up, out ulong down)

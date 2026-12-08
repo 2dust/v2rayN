@@ -12,6 +12,8 @@ public class StatisticsManager
 
     private StatisticsXrayService? _statisticsXray;
     private StatisticsSingboxService? _statisticsSingbox;
+    private Dictionary<string, string> _proxyTagMap = [];
+    private DateTime _proxyTagMapTime = DateTime.MinValue;
     private static readonly string _tag = "StatisticsHandler";
     public List<ServerStatItem> ServerStat => _lstServerStat;
 
@@ -104,8 +106,8 @@ public class StatisticsManager
 
     private async Task UpdateServerStat(ServerSpeedItem server)
     {
-        await GetServerStatItem(_config.IndexId);
-
+        // The active profile (which may be a policy group) keeps the historical total.
+        _serverStatItem = await GetServerStatItem(_config.IndexId);
         if (_serverStatItem is null)
         {
             return;
@@ -124,40 +126,101 @@ public class StatisticsManager
         server.TotalUp = _serverStatItem.TotalUp;
         server.TotalDown = _serverStatItem.TotalDown;
         await _updateFunc?.Invoke(server);
+
+        // The same traffic is also credited to the outbound that actually carried it.
+        if (server.NodeTraffic is not { Count: > 0 })
+        {
+            return;
+        }
+        foreach (var node in server.NodeTraffic)
+        {
+            if (node.IndexId == _config.IndexId)
+            {
+                continue;
+            }
+            var nodeStat = await GetServerStatItem(node.IndexId);
+            if (nodeStat is null)
+            {
+                continue;
+            }
+            nodeStat.TodayUp += node.Up;
+            nodeStat.TodayDown += node.Down;
+            nodeStat.TotalUp += node.Up;
+            nodeStat.TotalDown += node.Down;
+            await _updateFunc?.Invoke(new ServerSpeedItem
+            {
+                IndexId = node.IndexId,
+                IsNodeStat = true,
+                ProxyUp = node.Up,
+                ProxyDown = node.Down,
+                TodayUp = nodeStat.TodayUp,
+                TodayDown = nodeStat.TodayDown,
+                TotalUp = nodeStat.TotalUp,
+                TotalDown = nodeStat.TotalDown,
+            });
+        }
     }
 
-    private async Task GetServerStatItem(string indexId)
+    /// <summary>
+    /// Maps generated outbound tags (proxy-1-name, proxy-2-name, ...) back to profile ids.
+    /// Rebuilt occasionally because a subscription update can replace the group members.
+    /// </summary>
+    public async Task<Dictionary<string, string>> GetProxyTagMapAsync()
     {
+        if (_proxyTagMapTime > DateTime.MinValue && DateTime.Now - _proxyTagMapTime < TimeSpan.FromSeconds(30))
+        {
+            return _proxyTagMap;
+        }
+        _proxyTagMapTime = DateTime.Now;
+        _proxyTagMap = [];
+        if (_config.IndexId.IsNullOrEmpty())
+        {
+            return _proxyTagMap;
+        }
+        var active = await ConfigDbQuery.GetProfileItem(_config.IndexId);
+        if (active is null || active.ConfigType != EConfigType.PolicyGroup)
+        {
+            return _proxyTagMap;
+        }
+
+        var (members, _) = await GroupProfileManager.GetChildProfileItems(active);
+        members = PolicyGroupProbeManager.Instance.FilterDegraded(members.Where(t => !t.ConfigType.IsGroupType()).ToList());
+        for (var i = 0; i < members.Count; i++)
+        {
+            _proxyTagMap[$"{Global.ProxyTag}-{i + 1}-{members[i].Remarks}"] = members[i].IndexId;
+        }
+        return _proxyTagMap;
+    }
+
+    private async Task<ServerStatItem?> GetServerStatItem(string indexId)
+    {
+        if (indexId.IsNullOrEmpty())
+        {
+            return null;
+        }
         var ticks = DateTime.Now.Date.Ticks;
-        if (_serverStatItem != null && _serverStatItem.IndexId != indexId)
+        var serverStat = _lstServerStat.FirstOrDefault(t => t.IndexId == indexId);
+        if (serverStat is null)
         {
-            _serverStatItem = null;
-        }
-
-        if (_serverStatItem == null)
-        {
-            _serverStatItem = _lstServerStat.FirstOrDefault(t => t.IndexId == indexId);
-            if (_serverStatItem == null)
+            serverStat = new ServerStatItem
             {
-                _serverStatItem = new ServerStatItem
-                {
-                    IndexId = indexId,
-                    TotalUp = 0,
-                    TotalDown = 0,
-                    TodayUp = 0,
-                    TodayDown = 0,
-                    DateNow = ticks
-                };
-                await SQLiteHelper.Instance.ReplaceAsync(_serverStatItem);
-                _lstServerStat.Add(_serverStatItem);
-            }
+                IndexId = indexId,
+                TotalUp = 0,
+                TotalDown = 0,
+                TodayUp = 0,
+                TodayDown = 0,
+                DateNow = ticks
+            };
+            await SQLiteHelper.Instance.ReplaceAsync(serverStat);
+            _lstServerStat.Add(serverStat);
         }
 
-        if (_serverStatItem.DateNow != ticks)
+        if (serverStat.DateNow != ticks)
         {
-            _serverStatItem.TodayUp = 0;
-            _serverStatItem.TodayDown = 0;
-            _serverStatItem.DateNow = ticks;
+            serverStat.TodayUp = 0;
+            serverStat.TodayDown = 0;
+            serverStat.DateNow = ticks;
         }
+        return serverStat;
     }
 }

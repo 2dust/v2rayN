@@ -466,7 +466,8 @@ public partial class StatusBarViewModel : MyReactiveObject
 
     public async Task UpdateStatistics(ServerSpeedItem update)
     {
-        if (!_config.GuiItem.DisplayRealTimeSpeed)
+        // Per-node deltas are only for the profile list; the tray speed shows the total.
+        if (update.IsNodeStat || !_config.GuiItem.DisplayRealTimeSpeed)
         {
             return;
         }

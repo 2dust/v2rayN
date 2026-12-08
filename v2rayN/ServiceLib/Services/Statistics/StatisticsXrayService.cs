@@ -4,6 +4,7 @@ public class StatisticsXrayService
 {
     private const long linkBase = 1024;
     private ServerSpeedItem _serverSpeedItem = new();
+    private Dictionary<string, (long Up, long Down)> _nodeTagTotals = [];
     private readonly Config _config;
     private CancellationTokenSource? _cts;
     private readonly Func<ServerSpeedItem, Task>? _updateFunc;
@@ -53,7 +54,7 @@ public class StatisticsXrayService
                 var result = await httpClient.GetStringAsync(Url, token).ConfigureAwait(false);
                 if (result != null)
                 {
-                    var server = ParseOutput(result) ?? new ServerSpeedItem();
+                    var server = await ParseOutput(result) ?? new ServerSpeedItem();
                     await _updateFunc!.Invoke(server);
                 }
             }
@@ -68,7 +69,7 @@ public class StatisticsXrayService
         }
     }
 
-    private ServerSpeedItem? ParseOutput(string result)
+    private async Task<ServerSpeedItem?> ParseOutput(string result)
     {
         try
         {
@@ -78,7 +79,9 @@ public class StatisticsXrayService
                 return null;
             }
 
+            var tagMap = await StatisticsManager.Instance.GetProxyTagMapAsync();
             ServerSpeedItem server = new();
+            Dictionary<string, (long Up, long Down)> currentTags = [];
             foreach (var key in source.stats.outbound.Keys.Cast<string>())
             {
                 var value = source.stats.outbound[key];
@@ -90,8 +93,11 @@ public class StatisticsXrayService
 
                 if (key.StartsWith(Global.ProxyTag))
                 {
-                    server.ProxyUp += state.uplink / linkBase;
-                    server.ProxyDown += state.downlink / linkBase;
+                    var up = state.uplink / linkBase;
+                    var down = state.downlink / linkBase;
+                    server.ProxyUp += up;
+                    server.ProxyDown += down;
+                    currentTags[key] = (up, down);
                 }
                 else if (key == Global.DirectTag)
                 {
@@ -103,6 +109,7 @@ public class StatisticsXrayService
             if (server.DirectDown < _serverSpeedItem.DirectDown || server.ProxyDown < _serverSpeedItem.ProxyDown)
             {
                 _serverSpeedItem = new();
+                _nodeTagTotals = [];
                 return null;
             }
 
@@ -113,6 +120,25 @@ public class StatisticsXrayService
                 DirectUp = server.DirectUp - _serverSpeedItem.DirectUp,
                 DirectDown = server.DirectDown - _serverSpeedItem.DirectDown,
             };
+
+            // Xray keeps a counter per outbound tag, so the node that actually carried the
+            // traffic can be identified even when routing goes through a balancer.
+            var perNode = new Dictionary<string, (long Up, long Down)>();
+            foreach (var (tag, totals) in currentTags)
+            {
+                var previous = _nodeTagTotals.GetValueOrDefault(tag, (0L, 0L));
+                var up = totals.Up - previous.Up;
+                var down = totals.Down - previous.Down;
+                if (up < 0 || down < 0 || !tagMap.TryGetValue(tag, out var indexId))
+                {
+                    continue;
+                }
+                var old = perNode.GetValueOrDefault(indexId, (0L, 0L));
+                perNode[indexId] = (old.Up + up, old.Down + down);
+            }
+            curItem.NodeTraffic = perNode.Select(t => new NodeTrafficDelta(t.Key, t.Value.Up, t.Value.Down)).ToList();
+
+            _nodeTagTotals = currentTags;
             _serverSpeedItem = server;
             return curItem;
         }

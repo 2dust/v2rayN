@@ -650,6 +650,8 @@ public partial class CoreConfigSingboxService
                 nodes.Add(node);
             }
         }
+        // Members demoted by consecutive probe failures are left out of the generated config.
+        nodes = PolicyGroupProbeManager.Instance.FilterDegraded(nodes);
         var resultOutbounds = new List<BaseServer4Sbox>();
         for (var i = 0; i < nodes.Count; i++)
         {

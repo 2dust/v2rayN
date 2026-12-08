@@ -60,6 +60,12 @@ public class SubscriptionHandler(
             }
         }
 
+        if (successCount > 0)
+        {
+            // New node data may make a previously unreachable member usable again.
+            PolicyGroupProbeManager.Instance.ResetDegradedAndScheduleProbe(_config);
+        }
+
         await updateFunc?.Invoke(successCount > 0, $"{ResUI.MsgUpdateSubscriptionEnd}");
     }
 

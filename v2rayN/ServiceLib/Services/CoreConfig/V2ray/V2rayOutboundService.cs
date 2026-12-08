@@ -748,6 +748,8 @@ public partial class CoreConfigV2rayService
                 nodes.Add(node);
             }
         }
+        // Members demoted by consecutive probe failures are left out of the generated config.
+        nodes = PolicyGroupProbeManager.Instance.FilterDegraded(nodes);
         var resultOutbounds = new List<Outbounds4Ray>();
         for (var i = 0; i < nodes.Count; i++)
         {

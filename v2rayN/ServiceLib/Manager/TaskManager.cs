@@ -33,6 +33,19 @@ public class TaskManager
                 Logging.SaveLog("ScheduledTasks - UpdateTaskRunSubscription", ex);
             }
 
+            //Execute every few minutes for the active policy group
+            if (numOfExecuted % Global.PolicyGroupProbeIntervalMinutes == 0)
+            {
+                try
+                {
+                    await PolicyGroupProbeManager.Instance.RunAsync(_config);
+                }
+                catch (Exception ex)
+                {
+                    Logging.SaveLog("ScheduledTasks - PolicyGroupProbe", ex);
+                }
+            }
+
             //Execute once 20 minute
             if (numOfExecuted % 20 == 0)
             {
