@@ -61,41 +61,55 @@ public class CoreConfigContextBuilder
         }
         context = context with { Node = actNode };
         validatorResult.Warnings.AddRange(nodeValidatorResult.Warnings);
-        if (!(context.RoutingItem?.RuleSet.IsNullOrEmpty() ?? true))
+        if (!(context.RoutingItem?.RuleSet.IsNullOrEmpty() ?? true)
+            || context.RoutingItem?.FinalOutboundTag.IsNotEmpty() == true)
         {
-            var rules = JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet) ?? [];
+            var routing = context.RoutingItem;
+            var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
             foreach (var ruleItem in rules.Where(ruleItem =>
                          ruleItem.Enabled && !Global.OutboundTags.Contains(ruleItem.OutboundTag)))
             {
-                if (ruleItem.OutboundTag.IsNullOrEmpty())
-                {
-                    validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleEmptyOutboundTag, ruleItem.Remarks));
-                    ruleItem.OutboundTag = Global.ProxyTag;
-                    continue;
-                }
-                var ruleOutboundNode = await ConfigDbQuery.GetProfileItemViaRemarks(ruleItem.OutboundTag);
-                if (ruleOutboundNode == null)
-                {
-                    validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleOutboundNodeNotFound,
-                        ruleItem.Remarks, ruleItem.OutboundTag));
-                    ruleItem.OutboundTag = Global.ProxyTag;
-                    continue;
-                }
-
-                var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(context, ruleOutboundNode, false);
-                validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Warnings.Select(w =>
-                    string.Format(ResUI.MsgRoutingRuleOutboundNodeWarning, ruleItem.Remarks, ruleItem.OutboundTag, w)));
-                if (!ruleNodeValidatorResult.Success)
-                {
-                    validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Errors.Select(e =>
-                        string.Format(ResUI.MsgRoutingRuleOutboundNodeError, ruleItem.Remarks, ruleItem.OutboundTag,
-                            e)));
-                    ruleItem.OutboundTag = Global.ProxyTag;
-                    continue;
-                }
-
-                context.AllProxiesMap[$"remark:{ruleItem.OutboundTag}"] = actRuleNode;
+                ruleItem.OutboundTag = await ResolveRoutingOutboundAsync(ruleItem.OutboundTag, ruleItem.Remarks);
             }
+
+            if (routing is not null
+                && routing.FinalOutboundTag.IsNotEmpty()
+                && !Global.OutboundTags.Contains(routing.FinalOutboundTag))
+            {
+                routing.FinalOutboundTag = await ResolveRoutingOutboundAsync(routing.FinalOutboundTag, null, true);
+            }
+        }
+
+        async Task<string> ResolveRoutingOutboundAsync(string? outboundTag, string? remarks, bool isFinal = false)
+        {
+            if (outboundTag.IsNullOrEmpty())
+            {
+                validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleEmptyOutboundTag, remarks));
+                return Global.ProxyTag;
+            }
+            var ruleOutboundNode = await ConfigDbQuery.GetProfileItemViaRemarks(outboundTag);
+            if (ruleOutboundNode == null)
+            {
+                validatorResult.Warnings.Add(isFinal
+                    ? string.Format(ResUI.MsgFinalOutboundNodeNotFound, outboundTag)
+                    : string.Format(ResUI.MsgRoutingRuleOutboundNodeNotFound, remarks, outboundTag));
+                return Global.ProxyTag;
+            }
+
+            var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(context, ruleOutboundNode, false);
+            validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Warnings.Select(w => isFinal
+                ? string.Format(ResUI.MsgFinalOutboundNodeWarning, outboundTag, w)
+                : string.Format(ResUI.MsgRoutingRuleOutboundNodeWarning, remarks, outboundTag, w)));
+            if (!ruleNodeValidatorResult.Success)
+            {
+                validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Errors.Select(e => isFinal
+                    ? string.Format(ResUI.MsgFinalOutboundNodeError, outboundTag, e)
+                    : string.Format(ResUI.MsgRoutingRuleOutboundNodeError, remarks, outboundTag, e)));
+                return Global.ProxyTag;
+            }
+
+            context.AllProxiesMap[$"remark:{outboundTag}"] = actRuleNode;
+            return outboundTag;
         }
 
         if (context.IsTunEnabled && context.AppConfig.TunModeItem.RouteExcludeAddress is { Count: > 0 })

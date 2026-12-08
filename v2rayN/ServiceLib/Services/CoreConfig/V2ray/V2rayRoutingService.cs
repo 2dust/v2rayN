@@ -213,16 +213,23 @@ public partial class CoreConfigV2rayService
         return tag;
     }
 
-    private RulesItem4Ray BuildFinalRule()
+    private RulesItem4Ray BuildFinalRule(bool useRoutingFinal = true)
     {
+        var finalOutboundTag = useRoutingFinal
+            ? RoutingRuleUtils.GetFinalOutboundTag(context.RoutingItem)
+            : Global.ProxyTag;
+        var outboundTag = finalOutboundTag == Global.BlockTag
+            ? Global.BlockTag
+            : GenRoutingUserRuleOutbound(finalOutboundTag);
+
         var finalRule = new RulesItem4Ray()
         {
             type = "field",
             network = "tcp,udp",
-            outboundTag = Global.ProxyTag,
+            outboundTag = outboundTag,
         };
         var balancer =
-            _coreConfig?.routing?.balancers?.FirstOrDefault(b => b.tag == Global.ProxyTag + Global.BalancerTagSuffix, null);
+            _coreConfig?.routing?.balancers?.FirstOrDefault(b => b.tag == outboundTag + Global.BalancerTagSuffix, null);
         var domainStrategy = _coreConfig.routing?.domainStrategy ?? Global.AsIs;
         if (balancer is not null)
         {

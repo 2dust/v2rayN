@@ -99,4 +99,82 @@ public class CoreConfigV2rayRoutingTests : CoreConfigV2rayServiceTestsBase
             && (r.outboundTag ?? string.Empty).StartsWith(expectedPrefix, StringComparison.Ordinal));
         await hasRouteRule.Should().BeTrue();
     }
+
+    [Test]
+    public async Task GenerateClientConfigContent_FinalOutboundTag_ShouldAppendFinalRule()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-final-1",
+                Remarks = "final-direct",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.ProxyTag,
+                        Domain = ["full:proxy.example.com"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+                FinalOutboundTag = Global.DirectTag,
+            }
+        };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var finalRule = cfg.routing.rules.Last();
+        await finalRule.outboundTag.Should().BeEqualTo(Global.DirectTag);
+        await finalRule.ip.Should().BeNull();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_DefaultFinalOutbound_ShouldNotAppendFinalRule()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-final-2",
+                Remarks = "final-default",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Domain = ["full:direct.example.com"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var hasFinalRule = cfg.routing.rules.Any(r =>
+            r.network == "tcp,udp"
+            && r.outboundTag == Global.ProxyTag
+            && r.domain == null
+            && r.ip == null);
+        await hasFinalRule.Should().BeFalse();
+    }
 }

@@ -2195,8 +2195,17 @@ public static class ConfigDbHandler
         {
             item.Id = Utils.GetGuid(false);
         }
-        routingItem.RuleNum = lstRules.Count;
-        routingItem.RuleSet = JsonUtils.Serialize(lstRules, false);
+
+        var normalized = RoutingRuleUtils.Normalize(lstRules, routingItem.FinalOutboundTag);
+        if (normalized.Changed)
+        {
+            // A catch-all rule is the fallback outbound, not a rule.
+            routingItem.FinalOutboundTag = normalized.FinalOutboundTag;
+            Logging.SaveLog($"AddBatchRoutingRules: {routingItem.Remarks} final={routingItem.FinalOutboundTag}, removed {normalized.RemovedCount} rule(s)");
+        }
+
+        routingItem.RuleNum = normalized.Rules.Count;
+        routingItem.RuleSet = JsonUtils.Serialize(normalized.Rules, false);
 
         if (routingItem.Id.IsNullOrEmpty())
         {
@@ -2801,6 +2810,41 @@ public static class ConfigDbHandler
         await MigrateProfileExtraV2ToV3();
 
         await MigrateProfileTransportV3ToV4();
+    }
+
+    /// <summary>
+    /// Move the legacy catch-all rule of every routing profile into FinalOutboundTag.
+    /// </summary>
+    public static async Task MigrateRoutingRuleFinal()
+    {
+        try
+        {
+            var items = await ConfigDbQuery.RoutingItems();
+            foreach (var item in items ?? [])
+            {
+                if (item.RuleSet.IsNullOrEmpty())
+                {
+                    continue;
+                }
+
+                var rules = JsonUtils.Deserialize<List<RulesItem>>(item.RuleSet);
+                var normalized = RoutingRuleUtils.Normalize(rules, item.FinalOutboundTag);
+                if (!normalized.Changed)
+                {
+                    continue;
+                }
+
+                item.FinalOutboundTag = normalized.FinalOutboundTag;
+                item.RuleNum = normalized.Rules.Count;
+                item.RuleSet = JsonUtils.Serialize(normalized.Rules, false);
+                await SaveRoutingItem(item);
+                Logging.SaveLog($"MigrateRoutingRuleFinal: {item.Remarks} final={item.FinalOutboundTag}, removed {normalized.RemovedCount} rule(s)");
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("MigrateRoutingRuleFinal", ex);
+        }
     }
 
     private static async Task MigrateProfileExtraV2ToV3()

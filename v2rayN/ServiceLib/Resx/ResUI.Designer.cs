@@ -2176,6 +2176,33 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Final outbound node {0} error: {1}. Fallback to proxy node only. 的本地化字符串。
+        /// </summary>
+        public static string MsgFinalOutboundNodeError {
+            get {
+                return ResourceManager.GetString("MsgFinalOutboundNodeError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Final outbound node {0} not found. Fallback to proxy node only. 的本地化字符串。
+        /// </summary>
+        public static string MsgFinalOutboundNodeNotFound {
+            get {
+                return ResourceManager.GetString("MsgFinalOutboundNodeNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Final outbound node {0} warning: {1} 的本地化字符串。
+        /// </summary>
+        public static string MsgFinalOutboundNodeWarning {
+            get {
+                return ResourceManager.GetString("MsgFinalOutboundNodeWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Got subscription content successfully 的本地化字符串。
         /// </summary>
         public static string MsgGetSubscriptionSuccessfully {
@@ -2649,6 +2676,24 @@ namespace ServiceLib.Resx {
         public static string RemoveServer {
             get {
                 return ResourceManager.GetString("RemoveServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 The catch-all rule was converted to the final outbound. 的本地化字符串。
+        /// </summary>
+        public static string RoutingRuleCatchAllMigrated {
+            get {
+                return ResourceManager.GetString("RoutingRuleCatchAllMigrated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 A rule without any condition is not allowed. Set the outbound as the final outbound instead. 的本地化字符串。
+        /// </summary>
+        public static string RoutingRuleCatchAllNotAllowed {
+            get {
+                return ResourceManager.GetString("RoutingRuleCatchAllNotAllowed", resourceCulture);
             }
         }
         
@@ -3381,6 +3426,15 @@ namespace ServiceLib.Resx {
         public static string TbFinalmask {
             get {
                 return ResourceManager.GetString("TbFinalmask", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Final outbound 的本地化字符串。
+        /// </summary>
+        public static string TbFinalOutboundTag {
+            get {
+                return ResourceManager.GetString("TbFinalOutboundTag", resourceCulture);
             }
         }
         

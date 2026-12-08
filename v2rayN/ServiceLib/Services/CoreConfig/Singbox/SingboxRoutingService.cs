@@ -289,6 +289,20 @@ public partial class CoreConfigSingboxService
                     GenRoutingUserRule(item2);
                 }
             }
+
+            var finalOutboundTag = RoutingRuleUtils.GetFinalOutboundTag(routing);
+            if (finalOutboundTag == Global.BlockTag)
+            {
+                // sing-box has no block outbound, an unconditional reject rule is the fallback.
+                _coreConfig.route.rules.Add(new()
+                {
+                    action = "reject",
+                });
+            }
+            else
+            {
+                _coreConfig.route.final = GenRoutingUserRuleOutbound(finalOutboundTag);
+            }
         }
         catch (Exception ex)
         {

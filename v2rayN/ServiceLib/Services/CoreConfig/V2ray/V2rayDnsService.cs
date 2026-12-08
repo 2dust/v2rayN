@@ -121,30 +121,6 @@ public partial class CoreConfigV2rayService
         }
     }
 
-    private static bool IsCatchAllRule(RulesItem rule)
-    {
-        if (!rule.Enabled)
-        {
-            return false;
-        }
-
-        var hasNoFilters = rule.InboundTag is not { Count: > 0 }
-                            && rule.Domain is not { Count: > 0 }
-                            && rule.Protocol is not { Count: > 0 }
-                            && rule.Process is not { Count: > 0 };
-
-        var isWildcardIp = rule.Ip is null
-                            || rule.Ip.Count == 0
-                            || rule.Ip.Contains("0.0.0.0/0")
-                            || rule.Ip.Contains("::/0");
-
-        var isWildcardPort = string.IsNullOrEmpty(rule.Port) || rule.Port is "0-65535" or "1-65535";
-
-        var isWildcardNetwork = string.IsNullOrEmpty(rule.Network) || rule.Network is "tcp,udp" or "udp,tcp";
-
-        return hasNoFilters && isWildcardIp && isWildcardPort && isWildcardNetwork;
-    }
-
     private void GenFakeDns(SimpleDNSItem simpleDnsItem)
     {
         var fakeipRange = simpleDnsItem.FakeIPRange.IsNullOrEmpty() ? Global.FakeIPRanges.First() : simpleDnsItem.FakeIPRange;
@@ -244,7 +220,9 @@ public partial class CoreConfigV2rayService
         var rules = JsonUtils.Deserialize<List<RulesItem>>(context.RoutingItem?.RuleSet) ?? [];
         // The core stops at the first matching rule, so only the first catch-all rule
         // decides whether the default DNS path goes direct.
-        plan.UseDirectDns = rules.FirstOrDefault(IsCatchAllRule)?.OutboundTag == Global.DirectTag;
+        var catchAll = rules.FirstOrDefault(it => RoutingRuleUtils.IsCatchAllRule(it));
+        plan.UseDirectDns = (catchAll?.OutboundTag
+            ?? RoutingRuleUtils.GetFinalOutboundTag(context.RoutingItem)) == Global.DirectTag;
         CollectRoutingDomains(rules, plan);
 
         return plan;
