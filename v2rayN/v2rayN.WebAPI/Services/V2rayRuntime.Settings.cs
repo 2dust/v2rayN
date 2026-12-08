@@ -679,6 +679,7 @@ public sealed partial class V2rayRuntime
                     || item.CustomRulesetPath4Singbox != input.CustomRulesetPath4Singbox
                     || item.DomainStrategy != input.DomainStrategy
                     || item.DomainStrategy4Singbox != input.DomainStrategy4Singbox
+                    || item.FinalOutboundTag != input.FinalOutboundTag
                     || item.RuleSet != ruleJson;
                 item.Remarks = input.Remarks;
                 item.Url = input.Url;
@@ -688,6 +689,7 @@ public sealed partial class V2rayRuntime
                 item.CustomRulesetPath4Singbox = input.CustomRulesetPath4Singbox;
                 item.DomainStrategy = input.DomainStrategy;
                 item.DomainStrategy4Singbox = input.DomainStrategy4Singbox;
+                item.FinalOutboundTag = input.FinalOutboundTag;
             }
 
             if (parsedRules.Count == 0)
@@ -842,6 +844,7 @@ public sealed partial class V2rayRuntime
                 active.Enabled,
                 active.DomainStrategy,
                 active.DomainStrategy4Singbox,
+                active.FinalOutboundTag,
                 active.CustomRulesetPath4Singbox,
             });
     }

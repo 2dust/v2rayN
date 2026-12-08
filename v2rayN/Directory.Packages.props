@@ -9,7 +9,7 @@
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="DialogHost.Avalonia" Version="0.12.4" />
-    <PackageVersion Include="IPNetwork2" Version="5.0.1" />
+    <PackageVersion Include="IPNetwork2" Version="5.0.2" />
     <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
     <PackageVersion Include="ReactiveUI.Binding.Avalonia" Version="12.2.0" />
     <PackageVersion Include="ProDataGrid" Version="12.2.0.1" />
@@ -26,10 +26,10 @@
     <PackageVersion Include="NLog" Version="6.2.2" />
     <PackageVersion Include="sqlite-net-e" Version="1.11.285" />
     <PackageVersion Include="SQLite" Version="3.54.1" />
-    <PackageVersion Include="TUnit" Version="1.90.3" />
+    <PackageVersion Include="TUnit" Version="1.90.6" />
     <PackageVersion Include="TUnit.Assertions.Should" Version="1.72.16-beta" />
     <PackageVersion Include="WebDav.Client" Version="2.9.0" />
-    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
     <PackageVersion Include="ZXing.Net.Bindings.SkiaSharp" Version="0.16.22" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="3.119.4" />
     <PackageVersion Include="HarfBuzzSharp.NativeAssets.Linux" Version="8.3.1.5" />

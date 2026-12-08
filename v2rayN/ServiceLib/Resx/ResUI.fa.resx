@@ -358,13 +358,13 @@
     <value>*QUIC securty</value>
   </data>
   <data name="TransportHeaderType1" xml:space="preserve">
-    <value>raw camouflage type</value>
+    <value>نوع استتار raw</value>
   </data>
   <data name="TransportHeaderType2" xml:space="preserve">
-    <value>kcp camouflage type</value>
+    <value>نوع استتار kcp</value>
   </data>
   <data name="TransportHeaderType3" xml:space="preserve">
-    <value>QUIC camouflage type</value>
+    <value>نوع استتار QUIC</value>
   </data>
   <data name="TransportHeaderType4" xml:space="preserve">
     <value>حالت grpc</value>
@@ -398,6 +398,9 @@
   </data>
   <data name="MsgServerTitle" xml:space="preserve">
     <value>فیلتر سرورها</value>
+  </data>
+  <data name="menuCheckAndUpdate" xml:space="preserve">
+    <value>بررسی و بروزرسانی</value>
   </data>
   <data name="menuCheckUpdate" xml:space="preserve">
     <value>بررسی بروزرسانی</value>
@@ -673,7 +676,7 @@
     <value>هسته: تنظیمات اولیه</value>
   </data>
   <data name="TbCustomDnsRay" xml:space="preserve">
-    <value>V2ray Custom DNS</value>
+    <value>DNS سفارشی V2ray</value>
   </data>
   <data name="TbSettingsCoreKcp" xml:space="preserve">
     <value>هسته: تنظیمات KCP</value>
@@ -889,7 +892,7 @@
     <value>Core اجرا نشد، لطفاً گزارش را ببینید</value>
   </data>
   <data name="LvFilter" xml:space="preserve">
-    <value>Remarks regular filter</value>
+    <value>فیلتر ملاحظات با عبارت منظم (Regex)</value>
   </data>
   <data name="TbDisplayLog" xml:space="preserve">
     <value>نمایش گزارش</value>
@@ -931,7 +934,7 @@
     <value>User-Agent</value>
   </data>
   <data name="TbSettingsDefUserAgentTips" xml:space="preserve">
-    <value>This parameter is valid only for raw/http, ws, gRPC and xhttp</value>
+    <value>این پارامتر فقط برای raw/http، ws، gRPC و xhttp معتبر است</value>
   </data>
   <data name="TbSettingsCurrentFontFamily" xml:space="preserve">
     <value>FontFamily (نیاز به راه اندازی مجدد)</value>
@@ -1006,7 +1009,7 @@
     <value>تنظیمات DNS</value>
   </data>
   <data name="TbCustomDnsSingbox" xml:space="preserve">
-    <value>sing-box Custom DNS</value>
+    <value>DNS سفارشی sing-box</value>
   </data>
   <data name="TbDnsSingboxObjectDoc" xml:space="preserve">
     <value>لطفا ساختار DNS را پر کنید، برای مشاهده سند کلیک کنید</value>
@@ -1020,11 +1023,20 @@
   <data name="TbSettingsMux4SboxProtocol" xml:space="preserve">
     <value>پروتکل sing-box Mux</value>
   </data>
+  <data name="TbSettingsMux4RayConcurrency" xml:space="preserve">
+    <value>همزمانی Mux در Xray</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpConcurrency" xml:space="preserve">
+    <value>همزمانی XUDP در Mux برای Xray</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
+    <value>پروکسی UDP443 در XUDP برای Mux در Xray</value>
+  </data>
   <data name="TbRoutingRuleProcess" xml:space="preserve">
-    <value>Process (Linux/Windows)</value>
+    <value>پروسه (لینوکس/ویندوز)</value>
   </data>
   <data name="TbRoutingRuleIP" xml:space="preserve">
-    <value>IP or IP CIDR</value>
+    <value>IP یا IP CIDR</value>
   </data>
   <data name="TbRoutingRuleDomain" xml:space="preserve">
     <value>دامنه</value>
@@ -1043,6 +1055,12 @@
   </data>
   <data name="TbHeaderType8" xml:space="preserve">
     <value>کنترل تراکم</value>
+  </data>
+  <data name="TbHttpOutboundHeaders" xml:space="preserve">
+    <value>هدرهای HTTP</value>
+  </data>
+  <data name="TipHttpOutboundHeaders" xml:space="preserve">
+    <value>هدرهای سفارشی درخواست HTTP خروجی، به صورت یک شیء JSON با مقادیر رشته‌ای یا آرایه‌ای از رشته‌ها.</value>
   </data>
   <data name="LvPrevProfile" xml:space="preserve">
     <value>نام مستعار پروکسی قبلی</value>
@@ -1156,7 +1174,7 @@
     <value>مرتب سازی</value>
   </data>
   <data name="TbSortingChain" xml:space="preserve">
-    <value>Chain</value>
+    <value>زنجیره</value>
   </data>
   <data name="TbSortingDefault" xml:space="preserve">
     <value>پیش فرض</value>
@@ -1348,13 +1366,13 @@
     <value>رمز عبور sudo سیستم</value>
   </data>
   <data name="TbSettingsLinuxSudoPasswordTip" xml:space="preserve">
-    <value>The password will be validated via the command line. If a validation error causes the application to malfunction, please restart the application. The password will not be stored and must be entered again after each restart.</value>
+    <value>رمز عبور از طریق خط فرمان بررسی می‌شود. اگر خطای اعتبارسنجی باعث اختلال در برنامه شد، لطفاً برنامه را دوباره اجرا کنید. رمز عبور ذخیره نمی‌شود و پس از هر بار اجرای مجدد باید دوباره وارد شود.</value>
   </data>
   <data name="TransportHeaderType5" xml:space="preserve">
     <value>حالت xhttp</value>
   </data>
   <data name="TransportExtraTip" xml:space="preserve">
-    <value>Raw JSON, format: { XHTTP Object }</value>
+    <value>JSON خام، قالب: { XHTTP Object }</value>
   </data>
   <data name="TbSettingsHide2TrayWhenClose" xml:space="preserve">
     <value>هنگام بستن پنجره در سینی پنهان شوید</value>
@@ -1405,10 +1423,10 @@
     <value>URL آزمایش اطلاعات اتصال فعلی</value>
   </data>
   <data name="TbRuleOutboundTagTip" xml:space="preserve">
-    <value>Can fill in the configuration remarks, please make sure it exist and are unique</value>
+    <value>می‌توانید ملاحظات (Remarks) یک پیکربندی را وارد کنید؛ مطمئن شوید که وجود دارد و یکتاست</value>
   </data>
   <data name="SudoIncorrectPasswordTip" xml:space="preserve">
-    <value>Incorrect password, please try again.</value>
+    <value>رمز عبور اشتباه است، لطفاً دوباره تلاش کنید.</value>
   </data>
   <data name="TbMldsa65Verify" xml:space="preserve">
     <value>Mldsa65Verify</value>
@@ -1417,112 +1435,112 @@
     <value>Add [Anytls] Configuration</value>
   </data>
   <data name="TbRemoteDNS" xml:space="preserve">
-    <value>Remote DNS</value>
+    <value>DNS راه دور</value>
   </data>
   <data name="TbDomesticDNS" xml:space="preserve">
-    <value>Domestic DNS</value>
+    <value>DNS داخلی</value>
   </data>
   <data name="TbDirectResolveStrategy" xml:space="preserve">
-    <value>Direct Target Resolution Strategy</value>
+    <value>استراتژی resolve مقصد مستقیم</value>
   </data>
   <data name="TbRemoteResolveStrategy" xml:space="preserve">
-    <value>Proxy Target Resolution Strategy</value>
+    <value>استراتژی resolve مقصد پروکسی</value>
   </data>
   <data name="TbAddCommonDNSHosts" xml:space="preserve">
-    <value>Add Common DNS Hosts</value>
+    <value>افزودن DNS Hosts رایج</value>
   </data>
   <data name="TbFakeIP" xml:space="preserve">
     <value>FakeIP</value>
   </data>
   <data name="TbBlockSVCBHTTPSQueries" xml:space="preserve">
-    <value>Block SVCB and HTTPS Queries</value>
+    <value>مسدود کردن کوئری‌های SVCB و HTTPS</value>
   </data>
   <data name="TbDNSHostsConfig" xml:space="preserve">
-    <value>DNS Hosts: ("domain1 ip1 ip2" per line)</value>
+    <value>DNS Hosts: (در هر خط "domain1 ip1 ip2")</value>
   </data>
   <data name="ThBasicDNSSettings" xml:space="preserve">
-    <value>Basic DNS Settings</value>
+    <value>تنظیمات پایه‌ی DNS</value>
   </data>
   <data name="ThAdvancedDNSSettings" xml:space="preserve">
-    <value>Advanced DNS Settings</value>
+    <value>تنظیمات پیشرفته‌ی DNS</value>
   </data>
   <data name="TbValidateDirectExpectedIPs" xml:space="preserve">
-    <value>Validate Regional Domain IPs</value>
+    <value>اعتبارسنجی IPهای دامنه‌های منطقه‌ای</value>
   </data>
   <data name="TbValidateDirectExpectedIPsDesc" xml:space="preserve">
-    <value>When configured, validates IPs returned for regional domains (e.g., geosite:cn - geoip:cn), returning only expected IPs</value>
+    <value>در صورت تنظیم، IPهای برگشتی برای دامنه‌های منطقه‌ای (مثلاً geosite:cn - geoip:cn) بررسی می‌شوند و فقط IPهای مورد انتظار برگردانده می‌شوند</value>
   </data>
   <data name="TbCustomDNSEnable" xml:space="preserve">
-    <value>Enable Custom DNS</value>
+    <value>فعال کردن DNS سفارشی</value>
   </data>
   <data name="TbCustomDNSEnabledPageInvalid" xml:space="preserve">
-    <value>Custom DNS Enabled, This Page's Settings Invalid</value>
+    <value>DNS سفارشی فعال است؛ تنظیمات این صفحه اعمال نمی‌شوند</value>
   </data>
   <data name="TbBlockSVCBHTTPSQueriesTips" xml:space="preserve">
-    <value>Block ECH and HTTP/3 availability checks when enabled. Always enabled in Xray</value>
+    <value>در صورت فعال بودن، بررسی‌های در دسترس بودن ECH و HTTP/3 مسدود می‌شوند. در Xray همیشه فعال است</value>
   </data>
   <data name="FillCorrectConfigTemplateText" xml:space="preserve">
-    <value>Please fill in the correct config template</value>
+    <value>لطفاً قالب پیکربندی صحیح را وارد کنید</value>
   </data>
   <data name="menuFullConfigTemplate" xml:space="preserve">
-    <value>Full Config Template Setting</value>
+    <value>تنظیم قالب کامل پیکربندی</value>
   </data>
   <data name="TbFullConfigTemplateEnable" xml:space="preserve">
-    <value>Enable Full Config Template</value>
+    <value>فعال کردن قالب کامل پیکربندی</value>
   </data>
   <data name="TbRayFullConfigTemplate" xml:space="preserve">
-    <value>v2ray Full Config Template</value>
+    <value>قالب کامل پیکربندی v2ray</value>
   </data>
   <data name="TbRayFullConfigTemplateDesc" xml:space="preserve">
-    <value>Add Outbound Config Only, routing.balancers and routing.rules.outboundTag, Click to view the document</value>
+    <value>فقط پیکربندی Outbound، routing.balancers و routing.rules.outboundTag را اضافه کنید. برای مشاهده‌ی مستندات کلیک کنید</value>
   </data>
   <data name="TbAddProxyProtocolOutboundOnly" xml:space="preserve">
-    <value>Do Not Add Non-Proxy Protocol Outbound</value>
+    <value>Outbound با پروتکل غیرپروکسی اضافه نشود</value>
   </data>
   <data name="TbSetUpstreamProxyDetour" xml:space="preserve">
-    <value>Set Upstream Proxy Tag</value>
+    <value>تنظیم تگ پروکسی بالادستی</value>
   </data>
   <data name="TbSBFullConfigTemplate" xml:space="preserve">
-    <value>sing-box Full Config Template</value>
+    <value>قالب کامل پیکربندی sing-box</value>
   </data>
   <data name="TbSBFullConfigTemplateDesc" xml:space="preserve">
-    <value>Add Outbound and Endpoint Config Only, Click to view the document</value>
+    <value>فقط پیکربندی Outbound و Endpoint را اضافه کنید. برای مشاهده‌ی مستندات کلیک کنید</value>
   </data>
   <data name="TbFullConfigTemplateDesc" xml:space="preserve">
-    <value>This feature is intended for advanced users and those with special requirements. Once enabled, it will ignore the Core's basic settings, DNS settings, and routing settings. You must ensure that the system proxy port, traffic statistics, and other related configurations are set correctly — everything will be configured by you.</value>
+    <value>این قابلیت برای کاربران پیشرفته و افراد با نیازهای خاص در نظر گرفته شده است. پس از فعال‌سازی، تنظیمات پایه‌ی هسته، تنظیمات DNS و تنظیمات مسیریابی نادیده گرفته می‌شوند. باید خودتان مطمئن شوید که پورت پروکسی سیستم، آمار ترافیک و سایر پیکربندی‌های مرتبط درست تنظیم شده‌اند — همه‌چیز توسط شما پیکربندی می‌شود.</value>
   </data>
   <data name="MsgStartParsingSubscription" xml:space="preserve">
-    <value>Start parsing and processing subscription content</value>
+    <value>شروع تجزیه و پردازش محتوای اشتراک</value>
   </data>
   <data name="TbSelectProfile" xml:space="preserve">
-    <value>Select Profile</value>
+    <value>انتخاب پروفایل</value>
   </data>
   <data name="TbFakeIPTips" xml:space="preserve">
-    <value>Applies globally by default, and built-in FakeIP filtering is only built into sing-box.</value>
+    <value>به طور پیش‌فرض به صورت سراسری اعمال می‌شود و فیلتر داخلی FakeIP فقط در sing-box وجود دارد.</value>
   </data>
   <data name="PleaseAddAtLeastOneServer" xml:space="preserve">
-    <value>Please Add At Least One Configuration</value>
+    <value>لطفاً حداقل یک پیکربندی اضافه کنید</value>
   </data>
   <data name="TbConfigTypePolicyGroup" xml:space="preserve">
-    <value>Policy Group</value>
+    <value>گروه سیاست</value>
   </data>
   <data name="TbConfigTypeProxyChain" xml:space="preserve">
-    <value>Proxy Chain</value>
+    <value>زنجیره‌ی پروکسی</value>
   </data>
   <data name="TbLeastPing" xml:space="preserve">
-    <value>Lowest Latency</value>
+    <value>کمترین تأخیر</value>
   </data>
   <data name="TbRandom" xml:space="preserve">
-    <value>Random</value>
+    <value>تصادفی</value>
   </data>
   <data name="TbRoundRobin" xml:space="preserve">
-    <value>Round Robin</value>
+    <value>چرخشی (Round Robin)</value>
   </data>
   <data name="TbLeastLoad" xml:space="preserve">
-    <value>Most Stable</value>
+    <value>پایدارترین</value>
   </data>
   <data name="TbPolicyGroupType" xml:space="preserve">
-    <value>Policy Group Type</value>
+    <value>نوع گروه سیاست</value>
   </data>
   <data name="menuAddPolicyGroupServer" xml:space="preserve">
     <value>Add Policy Group Configuration</value>
@@ -1537,49 +1555,49 @@
     <value>Remove Child Configuration</value>
   </data>
   <data name="menuServerList" xml:space="preserve">
-    <value>Configuration item 1, Auto add from subscription group</value>
+    <value>مورد پیکربندی ۱، افزودن خودکار از گروه اشتراک</value>
   </data>
   <data name="TbFallback" xml:space="preserve">
     <value>Fallback</value>
   </data>
   <data name="MsgCoreNotSupportNetwork" xml:space="preserve">
-    <value>Core '{0}' does not support network type '{1}'</value>
+    <value>هسته‌ی '{0}' از نوع شبکه‌ی '{1}' پشتیبانی نمی‌کند</value>
   </data>
   <data name="MsgCoreNotSupportProtocolTransport" xml:space="preserve">
-    <value>Core '{0}' does not support protocol '{1}' when using transport '{2}'</value>
+    <value>هسته‌ی '{0}' هنگام استفاده از ترنسپورت '{2}' از پروتکل '{1}' پشتیبانی نمی‌کند</value>
   </data>
   <data name="MsgCoreNotSupportProtocol" xml:space="preserve">
-    <value>Core '{0}' does not support protocol '{1}'</value>
+    <value>هسته‌ی '{0}' از پروتکل '{1}' پشتیبانی نمی‌کند</value>
   </data>
   <data name="MsgInvalidProperty" xml:space="preserve">
-    <value>The {0} property is invalid, please check</value>
+    <value>ویژگی {0} نامعتبر است، لطفاً بررسی کنید</value>
   </data>
   <data name="MsgNotSupportProtocol" xml:space="preserve">
-    <value>Not support protocol '{0}'</value>
+    <value>پروتکل '{0}' پشتیبانی نمی‌شود</value>
   </data>
   <data name="TbSettingsHide2TrayWhenCloseTip" xml:space="preserve">
-    <value>If the system does not have a tray function, please do not enable it</value>
+    <value>اگر سیستم شما قابلیت سینی (Tray) ندارد، این گزینه را فعال نکنید</value>
   </data>
   <data name="TbRuleType" xml:space="preserve">
-    <value>Rule Type</value>
+    <value>نوع قانون</value>
   </data>
   <data name="TbRuleTypeTips" xml:space="preserve">
-    <value>You can set separate rules for Routing and DNS, or select "ALL" to apply to both</value>
+    <value>می‌توانید برای مسیریابی و DNS قوانین جداگانه تعیین کنید، یا "ALL" را انتخاب کنید تا برای هر دو اعمال شود</value>
   </data>
   <data name="TbBootstrapDNS" xml:space="preserve">
-    <value>Bootstrap DNS</value>
+    <value>DNS راه‌انداز (Bootstrap)</value>
   </data>
   <data name="TbBootstrapDNSTips" xml:space="preserve">
-    <value>Resolve DNS server domains, requires IP</value>
+    <value>دامنه‌ی سرورهای DNS را resolve می‌کند؛ باید IP باشد</value>
   </data>
   <data name="menuFastRealPing" xml:space="preserve">
-    <value>Test real delay</value>
+    <value>تست تأخیر واقعی</value>
   </data>
   <data name="TbPolicyGroupSubChildTip" xml:space="preserve">
-    <value>Auto add filtered configuration from subscription groups</value>
+    <value>افزودن خودکار پیکربندی‌های فیلترشده از گروه‌های اشتراک</value>
   </data>
   <data name="TbCertPinning" xml:space="preserve">
-    <value>Certificate Pinning</value>
+    <value>پین کردن گواهی</value>
   </data>
   <data name="TbCertPinningTips" xml:space="preserve">
     <value>Server Certificate (PEM format, optional)
@@ -1588,112 +1606,115 @@ When specified, the certificate will be pinned, and "Allow Insecure" will be dis
 The "Get Certificate" action may fail if a self-signed certificate is used or if the system contains an untrusted or malicious CA.</value>
   </data>
   <data name="TbFetchCert" xml:space="preserve">
-    <value>Fetch Certificate</value>
+    <value>دریافت گواهی</value>
   </data>
   <data name="TbFetchCertChain" xml:space="preserve">
-    <value>Fetch Certificate Chain</value>
+    <value>دریافت زنجیره‌ی گواهی</value>
   </data>
   <data name="ServerNameMustBeValidDomain" xml:space="preserve">
-    <value>Please set a valid domain</value>
+    <value>لطفاً یک دامنه‌ی معتبر تنظیم کنید</value>
   </data>
   <data name="CertNotSet" xml:space="preserve">
-    <value>Certificate not set</value>
+    <value>گواهی تنظیم نشده است</value>
   </data>
   <data name="CertSet" xml:space="preserve">
-    <value>Certificate set</value>
+    <value>گواهی تنظیم شده است</value>
   </data>
   <data name="TbSettingsCustomSystemProxyPacPath" xml:space="preserve">
-    <value>Custom PAC file path</value>
+    <value>مسیر فایل PAC سفارشی</value>
   </data>
   <data name="TbSettingsCustomSystemProxyScriptPath" xml:space="preserve">
-    <value>Custom system proxy script file path</value>
+    <value>مسیر فایل اسکریپت پروکسی سیستم سفارشی</value>
   </data>
   <data name="TbSettingsMacOSShowInDock" xml:space="preserve">
-    <value>macOS displays this in the Dock (requires restart)</value>
+    <value>نمایش در Dock در macOS (نیاز به راه‌اندازی مجدد)</value>
   </data>
   <data name="menuServerList2" xml:space="preserve">
-    <value>Configuration Item 2, Select and add from self-built</value>
+    <value>مورد پیکربندی ۲، انتخاب و افزودن از پیکربندی‌های شخصی</value>
   </data>
   <data name="TbEchConfigList" xml:space="preserve">
     <value>EchConfigList</value>
   </data>
+  <data name="TbVerifyPeerCertByName" xml:space="preserve">
+    <value>تأیید گواهی طرف مقابل بر اساس نام</value>
+  </data>
   <data name="TbFullCertTips" xml:space="preserve">
-    <value>Full certificate (chain), PEM format</value>
+    <value>گواهی کامل (زنجیره)، قالب PEM</value>
   </data>
   <data name="TbCertSha256Tips" xml:space="preserve">
-    <value>Certificate fingerprint (SHA-256)</value>
+    <value>اثر انگشت گواهی (SHA-256)</value>
   </data>
   <data name="TbServeStale" xml:space="preserve">
-    <value>Serve Stale</value>
+    <value>پاسخ با رکوردهای منقضی (Serve Stale)</value>
   </data>
   <data name="TbParallelQuery" xml:space="preserve">
-    <value>Parallel Query</value>
+    <value>کوئری موازی</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>By default, invoked only during routing for resolution</value>
+    <value>به طور پیش‌فرض فقط هنگام مسیریابی برای resolve فراخوانی می‌شود</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
-    <value>By default, invoked only during routing for resolution; ensure the remote server can reach this DNS</value>
+    <value>به طور پیش‌فرض فقط هنگام مسیریابی برای resolve فراخوانی می‌شود؛ مطمئن شوید سرور راه دور به این DNS دسترسی دارد</value>
   </data>
   <data name="TbDirectResolveStrategyTips" xml:space="preserve">
-    <value>If unset or "AsIs", DNS resolution uses the system DNS; otherwise, the internal DNS module is used.</value>
+    <value>اگر تنظیم نشده یا "AsIs" باشد، resolve با DNS سیستم انجام می‌شود؛ در غیر این صورت از ماژول DNS داخلی استفاده می‌شود.</value>
   </data>
   <data name="TbRemoteResolveStrategyTips" xml:space="preserve">
-    <value>If unset or "AsIs", DNS resolution is performed by the remote server's DNS; otherwise, the internal DNS module is used.</value>
+    <value>اگر تنظیم نشده یا "AsIs" باشد، resolve توسط DNS سرور راه دور انجام می‌شود؛ در غیر این صورت از ماژول DNS داخلی استفاده می‌شود.</value>
   </data>
   <data name="TbHopInt7" xml:space="preserve">
-    <value>Port hopping interval</value>
+    <value>فاصله‌ی پرش پورت (Port hopping)</value>
   </data>
   <data name="menuServerListPreview" xml:space="preserve">
-    <value>Configuration item preview</value>
+    <value>پیش‌نمایش موارد پیکربندی</value>
   </data>
   <data name="TbFinalmask" xml:space="preserve">
     <value>Finalmask</value>
   </data>
   <data name="MsgRoutingRuleOutboundNodeWarning" xml:space="preserve">
-    <value>Routing rule {0} outbound node {1} warning: {2}</value>
+    <value>هشدار قانون مسیریابی {0} برای نود خروجی {1}: {2}</value>
   </data>
   <data name="MsgRoutingRuleOutboundNodeError" xml:space="preserve">
-    <value>Routing rule {0} outbound node {1} error: {2}. Fallback to proxy node only.</value>
+    <value>خطای قانون مسیریابی {0} برای نود خروجی {1}: {2}. فقط از نود پروکسی استفاده می‌شود.</value>
   </data>
   <data name="MsgGroupCycleDependency" xml:space="preserve">
-    <value>Group {0} has a cycle dependency on child node {1}. Skipping this node.</value>
+    <value>گروه {0} با نود فرزند {1} وابستگی چرخه‌ای دارد. از این نود صرف‌نظر می‌شود.</value>
   </data>
   <data name="MsgGroupChildNodeWarning" xml:space="preserve">
-    <value>Group {0} child node {1} warning: {2}</value>
+    <value>هشدار نود فرزند {1} در گروه {0}: {2}</value>
   </data>
   <data name="MsgGroupChildNodeError" xml:space="preserve">
-    <value>Group {0} child node {1} error: {2}. Skipping this node.</value>
+    <value>خطای نود فرزند {1} در گروه {0}: {2}. از این نود صرف‌نظر می‌شود.</value>
   </data>
   <data name="MsgGroupChildGroupNodeWarning" xml:space="preserve">
-    <value>Group {0} child group node {1} warning: {2}</value>
+    <value>هشدار نود گروه فرزند {1} در گروه {0}: {2}</value>
   </data>
   <data name="MsgGroupChildGroupNodeError" xml:space="preserve">
-    <value>Group {0} child group node {1} error: {2}. Skipping this node.</value>
+    <value>خطای نود گروه فرزند {1} در گروه {0}: {2}. از این نود صرف‌نظر می‌شود.</value>
   </data>
   <data name="MsgGroupNoValidChildNode" xml:space="preserve">
-    <value>Group {0} has no valid child node.</value>
+    <value>گروه {0} هیچ نود فرزند معتبری ندارد.</value>
   </data>
   <data name="MsgRoutingRuleEmptyOutboundTag" xml:space="preserve">
-    <value>Routing rule {0} has an empty outbound tag. Fallback to proxy node only.</value>
+    <value>قانون مسیریابی {0} تگ خروجی خالی دارد. فقط از نود پروکسی استفاده می‌شود.</value>
   </data>
   <data name="MsgRoutingRuleOutboundNodeNotFound" xml:space="preserve">
-    <value>Routing rule {0} outbound node {1} not found. Fallback to proxy node only.</value>
+    <value>نود خروجی {1} برای قانون مسیریابی {0} پیدا نشد. فقط از نود پروکسی استفاده می‌شود.</value>
   </data>
   <data name="MsgSubscriptionPrevProfileNotFound" xml:space="preserve">
-    <value>Subscription previous proxy {0} not found. Skipping.</value>
+    <value>پروکسی قبلی اشتراک {0} پیدا نشد. صرف‌نظر شد.</value>
   </data>
   <data name="MsgSubscriptionNextProfileNotFound" xml:space="preserve">
-    <value>Subscription next proxy {0} not found. Skipping.</value>
+    <value>پروکسی بعدی اشتراک {0} پیدا نشد. صرف‌نظر شد.</value>
   </data>
   <data name="menuGenGroupServer" xml:space="preserve">
-    <value>Generate Policy Group</value>
+    <value>ساخت گروه سیاست</value>
   </data>
   <data name="menuAllServers" xml:space="preserve">
-    <value>All configurations</value>
+    <value>همه‌ی پیکربندی‌ها</value>
   </data>
   <data name="menuGenRegionGroup" xml:space="preserve">
-    <value>Group by Region</value>
+    <value>گروه‌بندی بر اساس منطقه</value>
   </data>
   <data name="menuEditCopy" xml:space="preserve">
     <value>کپی</value>
@@ -1702,52 +1723,52 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>انتخاب همه</value>
   </data>
   <data name="menuEditPaste" xml:space="preserve">
-    <value>Paste</value>
+    <value>چسباندن</value>
   </data>
   <data name="menuEditFormat" xml:space="preserve">
-    <value>Format</value>
+    <value>قالب‌بندی</value>
   </data>
   <data name="TbUot" xml:space="preserve">
-    <value>UDP over TCP</value>
+    <value>UDP روی TCP</value>
   </data>
   <data name="menuAddNaiveServer" xml:space="preserve">
     <value>Add NaïveProxy</value>
   </data>
   <data name="TbInsecureConcurrency" xml:space="preserve">
-    <value>Insecure Concurrency</value>
+    <value>همزمانی ناامن</value>
   </data>
   <data name="TbUsername" xml:space="preserve">
-    <value>Username</value>
+    <value>نام کاربری</value>
   </data>
   <data name="TbIcmpRoutingPolicy" xml:space="preserve">
-    <value>ICMP routing policy</value>
+    <value>سیاست مسیریابی ICMP</value>
   </data>
   <data name="TbLegacyProtect" xml:space="preserve">
-    <value>Legacy TUN Protect</value>
+    <value>محافظت TUN قدیمی (Legacy)</value>
   </data>
   <data name="TbCamouflageDomain" xml:space="preserve">
-    <value>Camouflage domain</value>
+    <value>دامنه‌ی استتار</value>
   </data>
   <data name="TbHost" xml:space="preserve">
     <value>Host</value>
   </data>
   <data name="TransportExtra" xml:space="preserve">
-    <value>XHTTP Extra</value>
+    <value>تنظیمات اضافی XHTTP</value>
   </data>
   <data name="menuUdpTestServer" xml:space="preserve">
-    <value>Test Configurations UDP Delay</value>
+    <value>تست تأخیر UDP پیکربندی‌ها</value>
   </data>
   <data name="TbSettingsUdpTestUrl" xml:space="preserve">
-    <value>UDP Test Url</value>
+    <value>آدرس تست UDP</value>
   </data>
   <data name="TbSettingsSendThrough" xml:space="preserve">
-    <value>Local outbound address (SendThrough)</value>
+    <value>آدرس خروجی محلی (SendThrough)</value>
   </data>
   <data name="TbSettingsSendThroughTip" xml:space="preserve">
-    <value>For multi-interface environments, enter the local machine's IPv4 address</value>
+    <value>برای محیط‌های چندرابطه‌ای، آدرس IPv4 این دستگاه را وارد کنید</value>
   </data>
   <data name="TbSettingsBindInterface" xml:space="preserve">
-    <value>Bind Interface</value>
+    <value>اتصال به رابط شبکه</value>
   </data>
   <data name="TbSettingsBindInterfaceTip" xml:space="preserve">
     <value>For multi-interface environments, enter the name of the interface to bind. Only effective on Windows systems or TUN mode</value>
@@ -1756,22 +1777,163 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>PreSharedKey</value>
   </data>
   <data name="menuExport2InnerUri" xml:space="preserve">
-    <value>Export v2rayN Internal Share Link to Clipboard</value>
+    <value>خروجی گرفتن لینک اشتراک داخلی v2rayN در کلیپ‌بورد</value>
   </data>
   <data name="MsgCheckUpdateHasNewVersion" xml:space="preserve">
-    <value>{0} has a new version available: {1}</value>
+    <value>نسخه‌ی جدیدی از {0} در دسترس است: {1}</value>
   </data>
   <data name="menuCheckOnly" xml:space="preserve">
-    <value>Only Check</value>
+    <value>فقط بررسی</value>
   </data>
   <data name="MsgNotSupport" xml:space="preserve">
     <value>Not Support</value>
   </data>
   <data name="LvTestIpInfo" xml:space="preserve">
-    <value>IP Info</value>
+    <value>اطلاعات IP</value>
   </data>
   <data name="menuNewUpdate" xml:space="preserve">
-    <value>New Update</value>
+    <value>بروزرسانی جدید</value>
+  </data>
+  <data name="MsgAllowInsecureDeprecated" xml:space="preserve">
+    <value>نود فعلی از اتصال رمزنگاری‌نشده استفاده می‌کند؛ یعنی ارتباطات شما ممکن است مستقیماً توسط واسطه‌های شبکه‌ای که در کنترل دولت‌های اقتدارگرا هستند شنود شود. به دلایل امنیتی، نودهای این نوع نمی‌توانند با Xray-core نسخه 26.2.6 یا بالاتر متصل شوند. اگر این نود را خودتان راه‌اندازی کرده‌اید، لطفاً TLS یا رمزنگاری امن دیگری را فعال کنید، یا گواهی را با pinSHA256 پین کنید. اگر نود متعلق به یک ارائه‌دهنده (airport) است، لطفاً برای ارتقای فنی با ارائه‌دهنده‌ی سرویس تماس بگیرید. اگر ارائه‌دهنده همکاری نکرد، توصیه می‌شود به ارائه‌دهنده‌ای که امنیت کاربران را در اولویت قرار می‌دهد مهاجرت کنید. برای اطلاعات بیشتر به https://github.com/2dust/v2rayN/discussions/9460 مراجعه کنید.</value>
+  </data>
+  <data name="TbRouteExcludeAddress" xml:space="preserve">
+    <value>آدرس‌های مستثنا از مسیریابی</value>
+  </data>
+  <data name="TbRouteExcludeAddressTip" xml:space="preserve">
+    <value>با کاما (,) جدا کنید.</value>
+  </data>
+  <data name="MsgTunRouteExcludeInvalidAddress" xml:space="preserve">
+    <value>آدرس نامعتبر در فهرست مستثناهای مسیریابی TUN: {0}</value>
+  </data>
+  <data name="MsgOptionsConflict" xml:space="preserve">
+    <value>تداخل بین {0} و {1}</value>
+  </data>
+  <data name="TbEnableFinalFragment" xml:space="preserve">
+    <value>فعال کردن فرگمنت نهایی</value>
+  </data>
+  <data name="TbEnableFinalFragmentTip" xml:space="preserve">
+    <value>انتهای پکت‌ها را به فرگمنت‌های کوچک‌تر تقسیم می‌کند. ممکن است بر توان عملیاتی و تأخیر اثر بگذارد.</value>
+  </data>
+  <data name="TbEnabletDnsViaProxy" xml:space="preserve">
+    <value>DNS از طریق Bridge</value>
+  </data>
+  <data name="MsgInsecureConfiguration" xml:space="preserve">
+    <value>پیکربندی ناامن شناسایی شد: AllowInsecure فعال است اما هیچ گواهی‌ای ارائه نشده است. این ممکن است منجر به حمله‌ی MITM شود.</value>
+  </data>
+  <data name="TbHy2RealmUrl" xml:space="preserve">
+    <value>آدرس Realm</value>
+  </data>
+  <data name="InvalidHy2RealmUrl" xml:space="preserve">
+    <value>آدرس Realm نامعتبر است.</value>
+  </data>
+  <data name="InvalidHttpOutboundHeaders" xml:space="preserve">
+    <value>لطفاً هدرهای درخواست HTTP را به صورت JSON معتبر وارد کنید.</value>
+  </data>
+  <data name="TbHy2RealmUrlTip" xml:space="preserve">
+    <value>قالب: realm://&lt;token&gt;@&lt;rendezvous-host&gt;[:port]/&lt;realm-name&gt;?stun=&lt;stun-host&gt;[:port]</value>
+  </data>
+  <data name="TbGeckoPacketSize" xml:space="preserve">
+    <value>اندازه‌ی پکت Gecko (حداقل/حداکثر)</value>
+  </data>
+  <data name="TbLegacyProtectTip" xml:space="preserve">
+    <value>اگر فعال باشد از TUN در sing-box و در غیر این صورت از TUN در xray استفاده می‌شود.</value>
+  </data>
+  <data name="TbRootCertificateProvider" xml:space="preserve">
+    <value>ارائه‌دهنده‌ی گواهی ریشه</value>
+  </data>
+  <data name="TbRootCertificateProviderTip" xml:space="preserve">
+    <value>فقط روی دانلودها و درخواست‌های شبکه‌ی رابط کاربری v2rayN اعمال می‌شود و بر اعتبارسنجی گواهی توسط هسته تأثیری ندارد.</value>
+  </data>
+  <data name="TbProxyDialResolveStrategy" xml:space="preserve">
+    <value>استراتژی resolve در اتصال پروکسی</value>
+  </data>
+  <data name="TbProxyDialResolveStrategyTip" xml:space="preserve">
+    <value>توصیه نمی‌شود؛ ممکن است باعث حلقه‌ی مسیریابی شود.</value>
+  </data>
+  <data name="TbEnableHappyEyeballs" xml:space="preserve">
+    <value>فعال کردن Happy Eyeballs</value>
+  </data>
+  <data name="TbEnableHappyEyeballsTip" xml:space="preserve">
+    <value>نیازمند استراتژی UseIP است. در صورت فعال بودن، اتصال IPv4 و IPv6 را همزمان امتحان می‌کند و مسیر سریع‌تر را به صورت خودکار انتخاب می‌کند.</value>
+  </data>
+  <data name="TbIpv6Address" xml:space="preserve">
+    <value>آدرس IPv6</value>
+  </data>
+  <data name="TbIpv4Address" xml:space="preserve">
+    <value>آدرس IPv4</value>
+  </data>
+  <data name="menuAddCustomOutboundServer" xml:space="preserve">
+    <value>افزودن خروجی سفارشی</value>
+  </data>
+  <data name="MsgCustomOutboundFileNotFound" xml:space="preserve">
+    <value>فایل خروجی سفارشی {0} پیدا نشد: {1}</value>
+  </data>
+  <data name="TbCustomOutboundTip" xml:space="preserve">
+    <value>برای xray/sing-box فقط یک outbound/endpoint پشتیبانی می‌شود</value>
+  </data>
+  <data name="LvCustomCoreType" xml:space="preserve">
+    <value>هسته‌ی پیکربندی سفارشی</value>
+  </data>
+  <data name="TbXrayOnly" xml:space="preserve">
+    <value>فقط Xray</value>
+  </data>
+  <data name="TbBlockAAAAQueries" xml:space="preserve">
+    <value>مسدود کردن کوئری‌های AAAA</value>
+  </data>
+  <data name="TbBlockAAAAQueriesTips" xml:space="preserve">
+    <value>در صورت فعال بودن، کوئری‌های IPv6 مسدود می‌شوند</value>
+  </data>
+  <data name="TbDNS" xml:space="preserve">
+    <value>DNS</value>
+  </data>
+  <data name="TbSettingsMux4Ray" xml:space="preserve">
+    <value>تنظیمات Mux در Xray</value>
+  </data>
+  <data name="LvRequestHeaders" xml:space="preserve">
+    <value>هدرهای HTTP (JSON)</value>
+  </data>
+  <data name="SubRequestHeadersTips" xml:space="preserve">
+    <value>اختیاری. مثال: {"X-hwid": "my_device"}. این مقادیر برای همه‌ی آدرس‌های این گروه، از جمله سرویس تبدیل اشتراک، جایگزین هدرهای پیش‌فرض می‌شوند.</value>
+  </data>
+  <data name="SubRequestHeadersInvalid" xml:space="preserve">
+    <value>هدرهای HTTP نامعتبر است. از یک شیء JSON با نام هدرهای یکتا و مقادیر رشته‌ای استفاده کنید. نام و مقدار هدرها نباید شامل شکست خط باشند.</value>
+  </data>
+  <data name="TbSortingProcess" xml:space="preserve">
+    <value>پروسه</value>
+  </data>
+  <data name="menuAddMasqueServer" xml:space="preserve">
+    <value>افزودن سرور [MASQUE]</value>
+  </data>
+  <data name="TbFakeIPv6" xml:space="preserve">
+    <value>FakeIP برای IPv6</value>
+  </data>
+  <data name="TbFakeIPv6Tips" xml:space="preserve">
+    <value>آدرس‌های جعلی IPv6 هم برگردانده می‌شوند. نیازمند فعال بودن FakeIP و مجاز بودن کوئری‌های AAAA است.</value>
+  </data>
+  <data name="FillCorrectFakeIPv6Range" xml:space="preserve">
+    <value>یک محدوده‌ی CIDR معتبر IPv6 با حداقل دو آدرس وارد کنید؛ برای مثال fc00::/18.</value>
+  </data>
+  <data name="menuShowColumns" xml:space="preserve">
+    <value>نمایش ستون‌ها</value>
+  </data>
+  <data name="TbWarp" xml:space="preserve">
+    <value>Warp</value>
+  </data>
+  <data name="LvPreResolve" xml:space="preserve">
+    <value>resolve کردن دامنه‌ی سرورها از قبل</value>
+  </data>
+  <data name="menuFreezeToThisColumn" xml:space="preserve">
+    <value>ثابت کردن ستون‌ها تا این ستون</value>
+  </data>
+  <data name="menuUnfreezeAllColumns" xml:space="preserve">
+    <value>آزاد کردن همه‌ی ستون‌ها</value>
+  </data>
+  <data name="menuCurrentlyFrozenColumns" xml:space="preserve">
+    <value>در حال حاضر {0} ستون اول ثابت شده‌اند</value>
+  </data>
+  <data name="menuHideThisColumn" xml:space="preserve">
+    <value>پنهان کردن این ستون</value>
   </data>
   <data name="XdriveProvider" xml:space="preserve">
     <value>ارائه‌دهنده پیش‌فرض</value>
@@ -1808,5 +1970,23 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="TransportPathTip6" xml:space="preserve">
     <value>پوشه ریموت XDRIVE</value>
+  </data>
+  <data name="TbSpeedtestSettings" xml:space="preserve">
+    <value>تنظیمات تست سرعت</value>
+  </data>
+  <data name="MsgCheckUpdateViaLatest" xml:space="preserve">
+    <value>در حال بررسی بروزرسانی {0} از طریق ریدایرکت انتشار...</value>
+  </data>
+  <data name="MsgCheckUpdateViaApi" xml:space="preserve">
+    <value>در حال بررسی بروزرسانی {0} از طریق GitHub API...</value>
+  </data>
+  <data name="MsgCheckUpdateViaApiFailed" xml:space="preserve">
+    <value>GitHub API برای {0} در دسترس نیست</value>
+  </data>
+  <data name="MsgCheckUpdateViaGitRefs" xml:space="preserve">
+    <value>در حال بررسی بروزرسانی {0} از طریق git references...</value>
+  </data>
+  <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
+    <value>git references برای {0} در دسترس نیست</value>
   </data>
 </root>

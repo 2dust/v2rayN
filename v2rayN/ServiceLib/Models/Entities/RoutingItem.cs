@@ -15,6 +15,12 @@ public class RoutingItem
     public string CustomRulesetPath4Singbox { get; set; }
     public string DomainStrategy { get; set; }
     public string DomainStrategy4Singbox { get; set; }
+
+    /// <summary>
+    /// Outbound used for traffic that matches no rule. Empty means the proxy outbound.
+    /// </summary>
+    public string FinalOutboundTag { get; set; }
+
     public int Sort { get; set; }
     public bool IsActive { get; set; }
 }
