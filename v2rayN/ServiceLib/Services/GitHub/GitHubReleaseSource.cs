@@ -9,29 +9,25 @@ public class GitHubReleaseSource(DownloadService downloadService, Func<GitHubRel
     {
         if (preRelease || coreInfo.LockedMaxVersion != null)
         {
+            await Report(coreInfo, EGitHubReleaseStage.GitRefs);
+
+            var tagName = await GetTagViaGitRefs(coreInfo, cancellationToken);
+            if (!string.IsNullOrEmpty(tagName))
+            {
+                return tagName;
+            }
+
+            await Report(coreInfo, EGitHubReleaseStage.GitRefsFailed);
             await Report(coreInfo, EGitHubReleaseStage.ReleasesApi);
 
-            var tagName = await GetTagViaReleasesApi(coreInfo, preRelease, cancellationToken);
+            tagName = await GetTagViaReleasesApi(coreInfo, preRelease, cancellationToken);
             if (!string.IsNullOrEmpty(tagName))
             {
                 return tagName;
             }
 
             await Report(coreInfo, EGitHubReleaseStage.ReleasesApiFailed);
-            if (!preRelease)
-            {
-                return null;
-            }
-
-            await Report(coreInfo, EGitHubReleaseStage.GitRefs);
-
-            tagName = await GetTagViaGitRefs(coreInfo, cancellationToken);
-            if (string.IsNullOrEmpty(tagName))
-            {
-                await Report(coreInfo, EGitHubReleaseStage.GitRefsFailed);
-                return null;
-            }
-            return tagName;
+            return null;
         }
 
         await Report(coreInfo, EGitHubReleaseStage.LatestRedirect);

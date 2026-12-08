@@ -342,7 +342,14 @@ public partial class CoreConfigV2rayService
         {
             AddDnsServers(plan.DirectDns, context.ProtectDomainList, true);
         }
-        AddDnsServers(["fakedns"], fakeIPMatchDomain, false, false);
+        if (fakeIPMatchDomain.Count > 0)
+        {
+            servers.Add(new()
+            {
+                address = "fakedns",
+                domains = fakeIPMatchDomain.ToList(),
+            });
+        }
 
         AddDnsServers(plan.RemoteDns, plan.ProxyDomainList);
         AddDnsServers(plan.DirectDns, plan.DirectDomainList, true);
