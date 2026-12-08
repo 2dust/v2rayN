@@ -1999,4 +1999,16 @@
   <data name="MsgFinalOutboundNodeError" xml:space="preserve">
     <value>最终出站的节点 {0} 错误：{1}。已回退为仅使用代理节点。</value>
   </data>
+  <data name="UnsupportedNode" xml:space="preserve">
+    <value>Xray 要求公网地址上的节点启用 TLS/REALITY 或加密：{0}</value>
+  </data>
+  <data name="LvFilterInvalid" xml:space="preserve">
+    <value>过滤错误配置</value>
+  </data>
+  <data name="SubFilterInvalidTip" xml:space="preserve">
+    <value>添加或更新该订阅时，自动排除当前内核无法加载的节点（例如公网地址上未启用 TLS 的 VLESS），并在日志中列出。</value>
+  </data>
+  <data name="MsgFilteredInvalidProfiles" xml:space="preserve">
+    <value>异常配置检查：已过滤 {0} 个（当前内核无法加载）</value>
+  </data>
 </root>

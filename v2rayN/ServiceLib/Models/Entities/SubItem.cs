@@ -38,4 +38,9 @@ public class SubItem
     public ECoreType? CustomCoreType { get; set; }
 
     public string? PreResolver { get; set; }
+
+    /// <summary>
+    /// Drop the profiles the current core cannot use when this subscription is added or updated.
+    /// </summary>
+    public bool FilterInvalid { get; set; } = true;
 }

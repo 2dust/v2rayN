@@ -745,6 +745,13 @@ public partial class CoreConfigV2rayService
         {
             if (context.AllProxiesMap.TryGetValue(nodeId, out var node))
             {
+                // A member the core rejects would make the whole config file fail to load, so a
+                // policy group simply leaves it out.
+                if (XrayProfileCompat.IsUnsupportedForCore(node, context.RunCoreType))
+                {
+                    Logging.SaveLog($"{_tag}: skipping unsupported policy group member '{node.Remarks}'.");
+                    continue;
+                }
                 nodes.Add(node);
             }
         }

@@ -5723,5 +5723,41 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("XdriveService", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   查找类似 Xray requires TLS/REALITY or encryption for this node on a public address: {0} 的本地化字符串。
+        /// </summary>
+        public static string UnsupportedNode {
+            get {
+                return ResourceManager.GetString("UnsupportedNode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Filter invalid profiles 的本地化字符串。
+        /// </summary>
+        public static string LvFilterInvalid {
+            get {
+                return ResourceManager.GetString("LvFilterInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 When the subscription is added or updated, profiles the current core cannot load (for example VLESS without TLS on a public address) are dropped and logged. 的本地化字符串。
+        /// </summary>
+        public static string SubFilterInvalidTip {
+            get {
+                return ResourceManager.GetString("SubFilterInvalidTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Invalid profile check: {0} filtered out (cannot be loaded by the current core) 的本地化字符串。
+        /// </summary>
+        public static string MsgFilteredInvalidProfiles {
+            get {
+                return ResourceManager.GetString("MsgFilteredInvalidProfiles", resourceCulture);
+            }
+        }
     }
 }

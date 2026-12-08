@@ -28,6 +28,14 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 return ret;
             }
 
+            // Report the unusable node explicitly instead of letting the core reject the whole config file.
+            if (XrayProfileCompat.TryDescribeUnsupported(_node, context.AllProxiesMap, context.RunCoreType, out var unsupportedRemarks))
+            {
+                Logging.SaveLog($"{_tag}: {context.RunCoreType} cannot use node '{unsupportedRemarks}'.");
+                ret.Msg = string.Format(ResUI.UnsupportedNode, unsupportedRemarks);
+                return ret;
+            }
+
             ret.Msg = ResUI.InitialConfiguration;
 
             var result = EmbedUtils.GetEmbedText(Global.V2raySampleClient);
@@ -116,8 +124,16 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
 
             var initPort = AppManager.Instance.GetLocalPort(EInboundProtocol.speedtest);
 
+            // A single profile the core rejects aborts the whole generated config, so drop them
+            // before any outbound is built.
+            var (ctx, unusableTestIds) = XrayProfileCompat.FilterUnusableTestItems(context, selecteds);
+
             foreach (var it in selecteds)
             {
+                if (unusableTestIds.Contains(it.IndexId ?? string.Empty))
+                {
+                    continue;
+                }
                 if (!(Global.XraySupportConfigType.Contains(it.ConfigType) || it.ConfigType.IsGroupType() || it.ConfigType is EConfigType.Outbound))
                 {
                     continue;
@@ -126,8 +142,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 {
                     continue;
                 }
-                var actIndexId = context.ServerTestItemMap.GetValueOrDefault(it.IndexId, it.IndexId);
-                var item = context.AllProxiesMap.GetValueOrDefault(actIndexId);
+                var actIndexId = ctx.ServerTestItemMap.GetValueOrDefault(it.IndexId, it.IndexId);
+                var item = ctx.AllProxiesMap.GetValueOrDefault(actIndexId);
                 if (item is null || item.ConfigType is EConfigType.Custom || !item.IsValid())
                 {
                     continue;
@@ -177,7 +193,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 var tag = Global.ProxyTag + inbound.port.ToString();
                 var isBalancer = false;
                 //outbound
-                var service = new CoreConfigV2rayService(context with { Node = item });
+                var service = new CoreConfigV2rayService(ctx with { Node = item });
                 var proxyOutbounds = service.BuildAllProxyOutbounds(tag);
                 _coreConfig.outbounds.AddRange(proxyOutbounds);
                 if (proxyOutbounds.Count(n => n.tag.StartsWith(tag)) > 1)
@@ -241,6 +257,14 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             if (_node.GetNetwork() is nameof(ETransport.quic))
             {
                 ret.Msg = ResUI.Incorrectconfiguration + $" - {_node.GetNetwork()}";
+                return ret;
+            }
+
+            // Report the unusable node explicitly instead of letting the core reject the whole config file.
+            if (XrayProfileCompat.TryDescribeUnsupported(_node, context.AllProxiesMap, context.RunCoreType, out var unsupportedRemarks))
+            {
+                Logging.SaveLog($"{_tag}: {context.RunCoreType} cannot use node '{unsupportedRemarks}'.");
+                ret.Msg = string.Format(ResUI.UnsupportedNode, unsupportedRemarks);
                 return ret;
             }
 

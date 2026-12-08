@@ -179,6 +179,16 @@
                         TextWrapping="Wrap" />
                 </DockPanel>
 
+                <CheckBox
+                    x:Name="chkFilterInvalid"
+                    Grid.Row="4"
+                    Grid.Column="1"
+                    Margin="{StaticResource Margin4}"
+                    HorizontalAlignment="Left"
+                    ToolTip="{x:Static resx:ResUI.SubFilterInvalidTip}">
+                    <TextBlock Style="{StaticResource ToolbarTextBlock}" Text="{x:Static resx:ResUI.LvFilterInvalid}" />
+                </CheckBox>
+
                 <TextBlock
                     Grid.Row="5"
                     Grid.Column="0"

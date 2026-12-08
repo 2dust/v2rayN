@@ -1372,7 +1372,7 @@ public static class ConfigDbHandler
     /// <param name="subid">Subscription ID to associate with the servers</param>
     /// <param name="isSub">Whether this is from a subscription</param>
     /// <returns>Number of successfully imported servers or -1 if failed</returns>
-    private static async Task<int> AddBatchServersCommon(string strData, string subid, bool isSub)
+    private static async Task<int> AddBatchServersCommon(string strData, string subid, bool isSub, BatchImportResult? importResult = null)
     {
         if (strData.IsNullOrEmpty())
         {
@@ -1381,10 +1381,17 @@ public static class ConfigDbHandler
 
         var subFilter = string.Empty;
         var preResolver = string.Empty;
+        var filterInvalid = false;
         if (isSub && subid.IsNotEmpty())
         {
-            subFilter = (await ConfigDbQuery.GetSubItem(subid))?.Filter ?? "";
-            preResolver = (await ConfigDbQuery.GetSubItem(subid))?.PreResolver ?? "";
+            var subItem = await ConfigDbQuery.GetSubItem(subid);
+            subFilter = subItem?.Filter ?? "";
+            preResolver = subItem?.PreResolver ?? "";
+            filterInvalid = subItem?.FilterInvalid == true;
+        }
+        if (filterInvalid && importResult is not null)
+        {
+            importResult.FilterEnabled = true;
         }
 
         var dnsClient = preResolver.IsNullOrEmpty() ? null : EndpointResolveManager.BuildDnsClient(preResolver);
@@ -1429,6 +1436,15 @@ public static class ConfigDbHandler
                     return;
                 }
 
+                // Drop the profiles the running core refuses to load, otherwise a single one of
+                // them breaks the whole speed test / core config.
+                if (filterInvalid && XrayProfileCompat.IsUnsupportedBeforeAdd(profileItem))
+                {
+                    importResult?.AddFiltered(str, profileItem.Remarks);
+                    Logging.SaveLog($"Filter invalid profile '{profileItem.Remarks}' ({profileItem.ConfigType}, {profileItem.Address}).");
+                    return;
+                }
+
                 //exist sub items //filter
                 if (isSub && subid.IsNotEmpty() && subFilter.IsNotEmpty())
                 {
@@ -1454,6 +1470,14 @@ public static class ConfigDbHandler
                     {
                         profileItem.Address = resolvedAddress;
                         KeepDomainForSniAndHost(profileItem, address);
+
+                        // Pre-resolving a hostname can turn a node the core accepts into a public address it rejects.
+                        if (filterInvalid && XrayProfileCompat.IsUnsupportedBeforeAdd(profileItem))
+                        {
+                            importResult?.AddFiltered(str, profileItem.Remarks);
+                            Logging.SaveLog($"Filter invalid profile '{profileItem.Remarks}' ({profileItem.ConfigType}, {profileItem.Address}) after pre-resolving.");
+                            return;
+                        }
                     }
                 }
 
@@ -1804,7 +1828,7 @@ public static class ConfigDbHandler
         return -1;
     }
 
-    private static async Task<int> AddBatchServers4InnerUri(string strData, string subid, bool isSub)
+    private static async Task<int> AddBatchServers4InnerUri(string strData, string subid, bool isSub, BatchImportResult? importResult = null)
     {
         if (strData.IsNullOrEmpty())
         {
@@ -1814,10 +1838,23 @@ public static class ConfigDbHandler
         var lstServer = InnerFmt.Resolve(strData, subid);
         if (lstServer?.Count > 0)
         {
+            var filterInvalid = isSub && subid.IsNotEmpty()
+                && (await ConfigDbQuery.GetSubItem(subid))?.FilterInvalid == true;
+            if (filterInvalid && importResult is not null)
+            {
+                importResult.FilterEnabled = true;
+            }
             var counter = 0;
             List<ProfileItem> lstAdd = [];
             foreach (var profileItem in lstServer)
             {
+                if (filterInvalid && XrayProfileCompat.IsUnsupportedBeforeAdd(profileItem))
+                {
+                    importResult?.AddFiltered($"{profileItem.Remarks}|{profileItem.Address}|{profileItem.Port}", profileItem.Remarks);
+                    Logging.SaveLog($"Filter invalid profile '{profileItem.Remarks}' ({profileItem.ConfigType}, {profileItem.Address}).");
+                    continue;
+                }
+
                 profileItem.Subid = subid;
                 profileItem.IsSub = isSub;
 
@@ -1865,7 +1902,7 @@ public static class ConfigDbHandler
     /// <param name="subid">Subscription ID to associate with the servers</param>
     /// <param name="isSub">Whether this is from a subscription</param>
     /// <returns>Number of successfully imported servers or -1 if failed</returns>
-    public static async Task<int> AddBatchServers(string strData, string subid, bool isSub)
+    public static async Task<int> AddBatchServers(string strData, string subid, bool isSub, BatchImportResult? importResult = null)
     {
         if (strData.IsNullOrEmpty())
         {
@@ -1882,15 +1919,15 @@ public static class ConfigDbHandler
         var counter = 0;
         if (Utils.IsBase64String(strData))
         {
-            counter = await AddBatchServersCommon(Utils.Base64Decode(strData), subid, isSub);
+            counter = await AddBatchServersCommon(Utils.Base64Decode(strData), subid, isSub, importResult);
         }
         if (counter < 1)
         {
-            counter = await AddBatchServersCommon(strData, subid, isSub);
+            counter = await AddBatchServersCommon(strData, subid, isSub, importResult);
         }
         if (counter < 1)
         {
-            counter = await AddBatchServersCommon(Utils.Base64Decode(strData), subid, isSub);
+            counter = await AddBatchServersCommon(Utils.Base64Decode(strData), subid, isSub, importResult);
         }
 
         if (counter < 1)
@@ -1908,15 +1945,15 @@ public static class ConfigDbHandler
         var innerUriCount = 0;
         if (Utils.IsBase64String(strData))
         {
-            innerUriCount = await AddBatchServers4InnerUri(Utils.Base64Decode(strData), subid, isSub);
+            innerUriCount = await AddBatchServers4InnerUri(Utils.Base64Decode(strData), subid, isSub, importResult);
         }
         if (innerUriCount < 1)
         {
-            innerUriCount = await AddBatchServers4InnerUri(strData, subid, isSub);
+            innerUriCount = await AddBatchServers4InnerUri(strData, subid, isSub, importResult);
         }
         if (innerUriCount < 1)
         {
-            innerUriCount = await AddBatchServers4InnerUri(Utils.Base64Decode(strData), subid, isSub);
+            innerUriCount = await AddBatchServers4InnerUri(Utils.Base64Decode(strData), subid, isSub, importResult);
         }
         if (innerUriCount > 0)
         {
@@ -2045,6 +2082,7 @@ public static class ConfigDbHandler
             item.Memo = subItem.Memo;
             item.CustomCoreType = subItem.CustomCoreType;
             item.PreResolver = subItem.PreResolver;
+            item.FilterInvalid = subItem.FilterInvalid;
         }
 
         if (item.Id.IsNullOrEmpty())

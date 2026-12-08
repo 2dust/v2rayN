@@ -1247,6 +1247,8 @@ public sealed partial class V2rayRuntime(
         CustomCoreType = input.CustomCoreType,
         // Omitted preResolver keeps the stored value; an explicit empty string clears it.
         PreResolver = input.PreResolver ?? existing?.PreResolver,
+        // Not part of the API contract yet: keep whatever the UI stored.
+        FilterInvalid = existing?.FilterInvalid ?? true,
     };
 
     internal static SubscriptionView ToSubscriptionView(SubItem item) => new(
