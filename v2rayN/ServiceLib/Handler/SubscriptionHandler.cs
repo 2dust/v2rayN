@@ -68,7 +68,7 @@ public class SubscriptionHandler(
         var id = item.Id.TrimEx();
         var url = item.Url.TrimEx();
 
-        if (id.IsNullOrEmpty() || url.IsNullOrEmpty())
+        if (!item.IsSubscription() || id.IsNullOrEmpty())
         {
             return false;
         }

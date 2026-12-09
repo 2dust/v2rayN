@@ -16,7 +16,8 @@ public sealed record SubscriptionInput(
     string? NextProfile = null,
     int? PreSocksPort = null,
     ECoreType? CustomCoreType = null,
-    string? PreResolver = null);
+    string? PreResolver = null,
+    ESubItemType? Type = null);
 
 public sealed record SubscriptionView(
     string Id,
@@ -36,7 +37,8 @@ public sealed record SubscriptionView(
     string? NextProfile,
     int? PreSocksPort,
     string? CustomCoreType,
-    string? PreResolver);
+    string? PreResolver,
+    ESubItemType Type);
 
 public sealed record SubscriptionMutationResult(bool Success, string Code, string MessageKey, SubscriptionView? Data);
 

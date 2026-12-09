@@ -1983,7 +1983,7 @@ public static class ConfigDbHandler
     public static async Task<int> AddSubItem(string url)
     {
         //already exists
-        var count = await SQLiteHelper.Instance.TableAsync<SubItem>().CountAsync(e => e.Url == url);
+        var count = await SQLiteHelper.Instance.TableAsync<SubItem>().CountAsync(e => e.SubItemType == ESubItemType.Subscription && e.Url == url);
         if (count > 0)
         {
             return 0;
@@ -1991,6 +1991,7 @@ public static class ConfigDbHandler
         SubItem subItem = new()
         {
             Id = string.Empty,
+            SubItemType = ESubItemType.Subscription,
             Url = url
         };
 
@@ -2029,6 +2030,7 @@ public static class ConfigDbHandler
         else
         {
             item.Remarks = subItem.Remarks;
+            item.SubItemType = subItem.SubItemType;
             item.Url = subItem.Url;
             item.MoreUrl = subItem.MoreUrl;
             item.Enabled = subItem.Enabled;
@@ -3151,6 +3153,19 @@ public static class ConfigDbHandler
         return true;
 
         //await ProfileGroupItemManager.Instance.ClearAll();
+    }
+
+    public static async Task MigrateSubItemTypes()
+    {
+        var items = await SQLiteHelper.Instance.QueryAsync<SubItem>("SELECT * FROM SubItem WHERE SubItemType IS NULL OR SubItemType = 0");
+        foreach (var item in items)
+        {
+            item.SubItemType = item.Url.IsNullOrEmpty() ? ESubItemType.Group : ESubItemType.Subscription;
+        }
+        if (items.Count > 0)
+        {
+            await SQLiteHelper.Instance.UpdateAllAsync(items);
+        }
     }
 
 #pragma warning restore CS0618

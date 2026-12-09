@@ -24,6 +24,37 @@ public class SubscriptionValidationTests
     }
 
     [Test]
+    public async Task ExplicitSubscriptionRequiresUrlAndUnknownTypesAreRejected()
+    {
+        var missingUrl = new SubscriptionInput("Subscription", " ", Type: ESubItemType.Subscription);
+        var unknownType = new SubscriptionInput("Group", "", Type: (ESubItemType)0);
+
+        await V2rayRuntime.TryValidateSubscription(missingUrl, out var urlCode, out _).Should().BeFalse();
+        await urlCode.Should().BeEqualTo("subscription_url_invalid");
+        await V2rayRuntime.TryValidateSubscription(unknownType, out var typeCode, out _).Should().BeFalse();
+        await typeCode.Should().BeEqualTo("subscription_type_invalid");
+    }
+
+    [Test]
+    public async Task TypeIsPreservedOrInferredForLegacyClientsAndCanBeSwitchedExplicitly()
+    {
+        var existing = new SubItem { Id = "group", Remarks = "Group", Url = "https://example.test/sub", SubItemType = ESubItemType.Group };
+        var unchanged = V2rayRuntime.ToSubItem(new SubscriptionInput("Group", existing.Url), existing);
+        var switched = V2rayRuntime.ToSubItem(new SubscriptionInput("Group", existing.Url, Type: ESubItemType.Subscription), existing);
+        var legacyChanged = V2rayRuntime.ToSubItem(new SubscriptionInput("Group", "https://example.test/new"), existing);
+        var legacyNewGroup = V2rayRuntime.ToSubItem(new SubscriptionInput("Group", ""), null);
+        var legacyNewSubscription = V2rayRuntime.ToSubItem(new SubscriptionInput("Group", existing.Url), null);
+
+        await unchanged.SubItemType.Should().BeEqualTo(ESubItemType.Group);
+        await switched.SubItemType.Should().BeEqualTo(ESubItemType.Subscription);
+        await switched.Url.Should().BeEqualTo(existing.Url);
+        await V2rayRuntime.ToSubscriptionView(switched).Type.Should().BeEqualTo(ESubItemType.Subscription);
+        await legacyChanged.SubItemType.Should().BeEqualTo(ESubItemType.Subscription);
+        await legacyNewGroup.SubItemType.Should().BeEqualTo(ESubItemType.Group);
+        await legacyNewSubscription.SubItemType.Should().BeEqualTo(ESubItemType.Subscription);
+    }
+
+    [Test]
     public async Task ValidAndEmptySubscriptionRequestHeadersAreAccepted()
     {
         foreach (var requestHeaders in new string?[] { "{\"X-Test\":\"value\"}", null, string.Empty, "  " })

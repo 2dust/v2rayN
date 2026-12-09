@@ -101,6 +101,8 @@ public sealed class AppManager
         _ = StatePort;
         _ = StatePort2;
 
+        Task.Run(async () => await ConfigDbHandler.MigrateSubItemTypes()).Wait();
+
         Task.Run(async () => await ConfigDbHandler.MigrateProfileExtra()).Wait();
 
         Task.Run(async () => await ConfigDbHandler.MigrateRoutingRuleFinal()).Wait();

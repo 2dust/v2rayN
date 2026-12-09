@@ -115,7 +115,7 @@ public sealed partial class V2rayRuntime
         await using (var operation = await _operations.EnterOperationAsync(cancellationToken))
         {
             subscriptions = (await ConfigDbQuery.SubItems() ?? [])
-                .Where(item => item.AutoUpdateInterval > 0
+                .Where(item => item.IsSubscriptionAutoUpdate()
                                && now - item.UpdateTime >= item.AutoUpdateInterval * 60L)
                 .ToArray();
         }

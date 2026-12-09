@@ -34,278 +34,315 @@
         </StackPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
 
-            <Grid ColumnDefinitions="Auto,400,Auto" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+            <StackPanel Grid.IsSharedSizeScope="True">
+                <Grid RowDefinitions="Auto,Auto,Auto">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="SubEditLabel" />
+                        <ColumnDefinition Width="400" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="SubEditAction" />
+                    </Grid.ColumnDefinitions>
 
-                <TextBlock
-                    Grid.Row="0"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    Text="{x:Static resx:ResUI.menuSubscription}" />
-
-                <TextBlock
-                    Grid.Row="1"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvRemarks}" />
-
-                <TextBox
-                    x:Name="txtRemarks"
-                    Grid.Row="1"
-                    Grid.Column="1"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    TextWrapping="Wrap" />
-
-                <TextBlock
-                    Grid.Row="2"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvUrl}" />
-                <TextBox
-                    x:Name="txtUrl"
-                    Grid.Row="2"
-                    Grid.Column="1"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
-                    TextWrapping="Wrap" />
-                <Button
-                    Grid.Row="2"
-                    Grid.Column="2"
-                    Margin="{StaticResource MarginLr8}"
-                    HorizontalAlignment="Left"
-                    Classes="IconButton">
-                    <Button.Content>
-                        <PathIcon Data="{StaticResource SemiIconMore}">
-                            <PathIcon.RenderTransform>
-                                <RotateTransform Angle="90" />
-                            </PathIcon.RenderTransform>
-                        </PathIcon>
-                    </Button.Content>
-                    <Button.Flyout>
-                        <Flyout>
-                            <StackPanel>
-                                <TextBlock
-                                    Margin="{StaticResource Margin4}"
-                                    VerticalAlignment="Center"
-                                    Text="{x:Static resx:ResUI.LvMoreUrl}" />
-                                <TextBox
-                                    x:Name="txtMoreUrl"
-                                    Width="400"
-                                    MinHeight="100"
-                                    Margin="{StaticResource Margin4}"
-                                    HorizontalAlignment="Stretch"
-                                    VerticalAlignment="Center"
-                                    Classes="TextArea"
-                                    MinLines="4"
-                                    PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
-                                    TextWrapping="Wrap" />
-                            </StackPanel>
-                        </Flyout>
-                    </Button.Flyout>
-                </Button>
-
-                <TextBlock
-                    Grid.Row="3"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvEnabled}" />
-
-                <DockPanel
-                    Grid.Row="3"
-                    Grid.Column="1"
-                    Margin="{StaticResource Margin4}">
-                    <ToggleSwitch
-                        x:Name="togEnable"
+                    <TextBlock
+                        Grid.Row="0"
+                        Grid.Column="0"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Center"
-                        DockPanel.Dock="Left" />
+                        Text="{x:Static resx:ResUI.menuSubscription}" />
 
-                    <TextBox
-                        x:Name="txtAutoUpdateInterval"
-                        Width="100"
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="0"
                         Margin="{StaticResource Margin4}"
                         VerticalAlignment="Center"
-                        DockPanel.Dock="Right"
+                        Text="{x:Static resx:ResUI.LvRemarks}" />
+
+                    <TextBox
+                        x:Name="txtRemarks"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock
+                        Grid.Row="2"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvServiceType}" />
+                    <ComboBox
+                        x:Name="cmbSubItemType"
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        Width="200"
+                        Margin="{StaticResource Margin4}" />
+                </Grid>
+
+                <Grid x:Name="gridSubscription" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="SubEditLabel" />
+                        <ColumnDefinition Width="400" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="SubEditAction" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock
+                        Grid.Row="3"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvUrl}" />
+                    <TextBox
+                        x:Name="txtUrl"
+                        Grid.Row="3"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
+                        TextWrapping="Wrap" />
+                    <Button
+                        Grid.Row="3"
+                        Grid.Column="2"
+                        Margin="{StaticResource MarginLr8}"
+                        HorizontalAlignment="Left"
+                        Classes="IconButton">
+                        <Button.Content>
+                            <PathIcon Data="{StaticResource SemiIconMore}">
+                                <PathIcon.RenderTransform>
+                                    <RotateTransform Angle="90" />
+                                </PathIcon.RenderTransform>
+                            </PathIcon>
+                        </Button.Content>
+                        <Button.Flyout>
+                            <Flyout>
+                                <StackPanel>
+                                    <TextBlock
+                                        Margin="{StaticResource Margin4}"
+                                        VerticalAlignment="Center"
+                                        Text="{x:Static resx:ResUI.LvMoreUrl}" />
+                                    <TextBox
+                                        x:Name="txtMoreUrl"
+                                        Width="400"
+                                        MinHeight="100"
+                                        Margin="{StaticResource Margin4}"
+                                        HorizontalAlignment="Stretch"
+                                        VerticalAlignment="Center"
+                                        Classes="TextArea"
+                                        MinLines="4"
+                                        PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+
+                    <TextBlock
+                        Grid.Row="4"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvEnabled}" />
+
+                    <DockPanel
+                        Grid.Row="4"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}">
+                        <ToggleSwitch
+                            x:Name="togEnable"
+                            Margin="{StaticResource Margin4}"
+                            HorizontalAlignment="Center"
+                            DockPanel.Dock="Left" />
+
+                        <TextBox
+                            x:Name="txtAutoUpdateInterval"
+                            Width="100"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Center"
+                            DockPanel.Dock="Right"
+                            PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
+
+                        <TextBlock
+                            Margin="{StaticResource Margin4}"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.LvAutoUpdateInterval}"
+                            TextWrapping="Wrap" />
+                    </DockPanel>
+
+                    <TextBlock
+                        Grid.Row="5"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvFilter}" />
+                    <TextBox
+                        x:Name="txtFilter"
+                        Grid.Row="5"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
                         PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
 
                     <TextBlock
+                        Grid.Row="6"
+                        Grid.Column="0"
                         Margin="{StaticResource Margin4}"
-                        HorizontalAlignment="Center"
                         VerticalAlignment="Center"
-                        Text="{x:Static resx:ResUI.LvAutoUpdateInterval}"
-                        TextWrapping="Wrap" />
-                </DockPanel>
-
-                <TextBlock
-                    Grid.Row="5"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvFilter}" />
-                <TextBox
-                    x:Name="txtFilter"
-                    Grid.Row="5"
-                    Grid.Column="1"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
-
-                <TextBlock
-                    Grid.Row="6"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvConvertTarget}" />
-                <ComboBox
-                    x:Name="cmbConvertTarget"
-                    Grid.Row="6"
-                    Grid.Column="1"
-                    Width="200"
-                    Margin="{StaticResource Margin4}"
-                    ToolTip.Tip="{x:Static resx:ResUI.LvConvertTargetTip}" />
-
-                <TextBlock
-                    Grid.Row="7"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvUserAgent}" />
-                <TextBox
-                    x:Name="txtUserAgent"
-                    Grid.Row="7"
-                    Grid.Column="1"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
-                    TextWrapping="Wrap" />
-
-                <TextBlock
-                    Grid.Row="8"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvPreResolve}" />
-                <ComboBox
-                    x:Name="cmbPreResolve"
-                    Grid.Row="8"
-                    Grid.Column="1"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    IsEditable="True"
-                    PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
-
-                <TextBlock
-                    Grid.Row="9"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Top"
-                    Text="{x:Static resx:ResUI.LvRequestHeaders}" />
-                <StackPanel Grid.Row="9" Grid.Column="1">
-                    <TextBox
-                        x:Name="txtRequestHeaders"
+                        Text="{x:Static resx:ResUI.LvConvertTarget}" />
+                    <ComboBox
+                        x:Name="cmbConvertTarget"
+                        Grid.Row="6"
+                        Grid.Column="1"
+                        Width="200"
                         Margin="{StaticResource Margin4}"
-                        AcceptsReturn="True"
-                        Classes="TextArea"
-                        MaxLines="8"
-                        MinLines="4"
-                        ScrollViewer.VerticalScrollBarVisibility="Auto"
-                        TextWrapping="Wrap" />
+                        ToolTip.Tip="{x:Static resx:ResUI.LvConvertTargetTip}" />
+
                     <TextBlock
+                        Grid.Row="7"
+                        Grid.Column="0"
                         Margin="{StaticResource Margin4}"
-                        Text="{x:Static resx:ResUI.SubRequestHeadersTips}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvUserAgent}" />
+                    <TextBox
+                        x:Name="txtUserAgent"
+                        Grid.Row="7"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        PlaceholderText="{x:Static resx:ResUI.SubUrlTips}"
                         TextWrapping="Wrap" />
-                </StackPanel>
 
-                <TextBlock
-                    Grid.Row="11"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvPrevProfile}" />
-                <TextBox
-                    x:Name="txtPrevProfile"
-                    Grid.Row="11"
-                    Grid.Column="1"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.LvPrevProfileTip}"
-                    ToolTip.Tip="{x:Static resx:ResUI.LvPrevProfileTip}" />
-                <Button
-                    x:Name="btnSelectPrevProfile"
-                    Grid.Row="11"
-                    Grid.Column="2"
-                    Margin="{StaticResource Margin4}"
-                    Content="{x:Static resx:ResUI.TbSelectProfile}" />
+                    <TextBlock
+                        Grid.Row="8"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvPreResolve}" />
+                    <ComboBox
+                        x:Name="cmbPreResolve"
+                        Grid.Row="8"
+                        Grid.Column="1"
+                        Width="200"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        IsEditable="True"
+                        PlaceholderText="{x:Static resx:ResUI.SubUrlTips}" />
 
-                <TextBlock
-                    Grid.Row="12"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvNextProfile}" />
-                <TextBox
-                    x:Name="txtNextProfile"
-                    Grid.Row="12"
-                    Grid.Column="1"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    PlaceholderText="{x:Static resx:ResUI.LvPrevProfileTip}"
-                    ToolTip.Tip="{x:Static resx:ResUI.LvPrevProfileTip}" />
-                <Button
-                    x:Name="btnSelectNextProfile"
-                    Grid.Row="12"
-                    Grid.Column="2"
-                    Margin="{StaticResource Margin4}"
-                    Content="{x:Static resx:ResUI.TbSelectProfile}" />
+                    <TextBlock
+                        Grid.Row="9"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Top"
+                        Text="{x:Static resx:ResUI.LvRequestHeaders}" />
+                    <StackPanel Grid.Row="9" Grid.Column="1">
+                        <TextBox
+                            x:Name="txtRequestHeaders"
+                            Margin="{StaticResource Margin4}"
+                            AcceptsReturn="True"
+                            Classes="TextArea"
+                            MaxLines="8"
+                            MinLines="4"
+                            ScrollViewer.VerticalScrollBarVisibility="Auto"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Margin="{StaticResource Margin4}"
+                            Text="{x:Static resx:ResUI.SubRequestHeadersTips}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
 
-                <TextBlock
-                    Grid.Row="13"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvCustomCoreType}" />
-                <ComboBox
-                    x:Name="cmbCustomCoreType"
-                    Grid.Row="13"
-                    Grid.Column="1"
-                    Width="200"
-                    Margin="{StaticResource Margin4}"
-                    HorizontalAlignment="Left" />
+                <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="SubEditLabel" />
+                        <ColumnDefinition Width="400" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="SubEditAction" />
+                    </Grid.ColumnDefinitions>
 
-                <TextBlock
-                    Grid.Row="14"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.TbPreSocksPort4Sub}" />
-                <TextBox
-                    x:Name="txtPreSocksPort"
-                    Grid.Row="14"
-                    Grid.Column="1"
-                    Width="200"
-                    Margin="{StaticResource Margin4}"
-                    HorizontalAlignment="Left"
-                    PlaceholderText="{x:Static resx:ResUI.TipPreSocksPort}"
-                    ToolTip.Tip="{x:Static resx:ResUI.TipPreSocksPort}" />
+                    <TextBlock
+                        Grid.Row="0"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvCustomCoreType}" />
+                    <ComboBox
+                        x:Name="cmbCustomCoreType"
+                        Grid.Row="0"
+                        Grid.Column="1"
+                        Width="200"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left" />
 
-                <TextBlock
-                    Grid.Row="15"
-                    Grid.Column="0"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.LvMemo}" />
-                <TextBox
-                    x:Name="txtMemo"
-                    Grid.Row="15"
-                    Grid.Column="1"
-                    Margin="{StaticResource Margin4}"
-                    VerticalAlignment="Center"
-                    TextWrapping="Wrap" />
-            </Grid>
+                    <TextBlock
+                        Grid.Row="1"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.TbPreSocksPort4Sub}" />
+                    <TextBox
+                        x:Name="txtPreSocksPort"
+                        Grid.Row="1"
+                        Grid.Column="1"
+                        Width="200"
+                        Margin="{StaticResource Margin4}"
+                        HorizontalAlignment="Left"
+                        PlaceholderText="{x:Static resx:ResUI.TipPreSocksPort}"
+                        ToolTip.Tip="{x:Static resx:ResUI.TipPreSocksPort}" />
+
+                    <TextBlock
+                        Grid.Row="2"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvPrevProfile}" />
+                    <TextBox
+                        x:Name="txtPrevProfile"
+                        Grid.Row="2"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        PlaceholderText="{x:Static resx:ResUI.LvPrevProfileTip}"
+                        ToolTip.Tip="{x:Static resx:ResUI.LvPrevProfileTip}" />
+                    <Button
+                        x:Name="btnSelectPrevProfile"
+                        Grid.Row="2"
+                        Grid.Column="2"
+                        Margin="{StaticResource Margin4}"
+                        Content="{x:Static resx:ResUI.TbSelectProfile}" />
+
+                    <TextBlock
+                        Grid.Row="3"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvNextProfile}" />
+                    <TextBox
+                        x:Name="txtNextProfile"
+                        Grid.Row="3"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        PlaceholderText="{x:Static resx:ResUI.LvPrevProfileTip}"
+                        ToolTip.Tip="{x:Static resx:ResUI.LvPrevProfileTip}" />
+                    <Button
+                        x:Name="btnSelectNextProfile"
+                        Grid.Row="3"
+                        Grid.Column="2"
+                        Margin="{StaticResource Margin4}"
+                        Content="{x:Static resx:ResUI.TbSelectProfile}" />
+
+                    <TextBlock
+                        Grid.Row="4"
+                        Grid.Column="0"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        Text="{x:Static resx:ResUI.LvMemo}" />
+                    <TextBox
+                        x:Name="txtMemo"
+                        Grid.Row="4"
+                        Grid.Column="1"
+                        Margin="{StaticResource Margin4}"
+                        VerticalAlignment="Center"
+                        TextWrapping="Wrap" />
+                </Grid>
+            </StackPanel>
         </ScrollViewer>
     </DockPanel>
 </Window>

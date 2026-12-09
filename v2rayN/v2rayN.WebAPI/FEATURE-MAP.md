@@ -54,3 +54,7 @@ without changing saved settings. These exclusions are not claims of full desktop
 JSON field names and enum/state codes are stable identifiers. Operation/error responses use
 `{ success, code, messageKey, data }`; SSE uses stable event/type codes plus data. User-provided
 names, URLs, remarks and log lines remain data. The API does not render HTML or translate responses.
+
+Subscription records expose `type` as `group` or `subscription`. Clients may provide `type` on
+create or update; a subscription requires a URL. For older clients that omit it, the existing type
+is preserved when the URL is unchanged, and otherwise inferred from whether the URL is empty.

@@ -14,9 +14,12 @@ public partial class SubEditWindow : WindowBase<SubEditViewModel>
         cmbConvertTarget.ItemsSource = Global.SubConvertTargets;
         cmbPreResolve.ItemsSource = Global.DomainDNS4PreResolveAddress;
         cmbCustomCoreType.ItemsSource = Utils.GetEnumNames<ECoreType>().Where(t => t != nameof(ECoreType.v2rayN)).ToList().AppendEmpty();
+        cmbSubItemType.ItemsSource = Enum.GetValues<ESubItemType>();
 
         this.WhenActivated(disposables =>
         {
+            this.Bind(ViewModel, vm => vm.SubItemType, v => v.cmbSubItemType.SelectedItem).DisposeWith(disposables);
+            this.OneWayBind(ViewModel, vm => vm.IsShowSubscription, v => v.gridSubscription.IsVisible).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.Remarks, v => v.txtRemarks.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.Url, v => v.txtUrl.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource.MoreUrl, v => v.txtMoreUrl.Text).DisposeWith(disposables);

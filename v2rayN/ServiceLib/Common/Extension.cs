@@ -86,6 +86,16 @@ public static class Extension
         return source.Concat(new[] { string.Empty }).ToList();
     }
 
+    public static bool IsSubscription(this SubItem item)
+    {
+        return item.SubItemType == ESubItemType.Subscription && item.Url.IsNotEmpty();
+    }
+
+    public static bool IsSubscriptionAutoUpdate(this SubItem item)
+    {
+        return item.IsSubscription() && item.AutoUpdateInterval > 0;
+    }
+
     public static bool IsGroupType(this EConfigType configType)
     {
         return configType is EConfigType.PolicyGroup or EConfigType.ProxyChain;
