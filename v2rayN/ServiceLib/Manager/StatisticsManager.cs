@@ -184,7 +184,7 @@ public class StatisticsManager
         }
 
         var (members, _) = await GroupProfileManager.GetChildProfileItems(active);
-        members = PolicyGroupProbeManager.Instance.FilterDegraded(members.Where(t => !t.ConfigType.IsGroupType()).ToList());
+        members = ProfileExManager.Instance.FilterUnusable(members.Where(t => !t.ConfigType.IsGroupType()).ToList());
         for (var i = 0; i < members.Count; i++)
         {
             _proxyTagMap[$"{Global.ProxyTag}-{i + 1}-{members[i].Remarks}"] = members[i].IndexId;

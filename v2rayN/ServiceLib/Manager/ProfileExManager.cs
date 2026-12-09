@@ -146,6 +146,25 @@ public class ProfileExManager
         IndexIdEnqueue(indexId);
     }
 
+    public int GetDelay(string indexId)
+    {
+        return _dicProfileEx.TryGetValue(indexId, out var profileEx) ? profileEx.Delay : 0;
+    }
+
+    /// <summary>
+    /// A failed probe (-1) demotes a member until the next successful probe refreshes its delay.
+    /// Never drops every member, so a group can never become empty.
+    /// </summary>
+    public List<ProfileItem> FilterUnusable(List<ProfileItem> nodes)
+    {
+        if (nodes.Count <= 1)
+        {
+            return nodes;
+        }
+        var usable = nodes.Where(t => GetDelay(t.IndexId) != -1).ToList();
+        return usable.Count > 0 ? usable : nodes;
+    }
+
     public void SetTestSpeed(string indexId, decimal speed)
     {
         var profileEx = GetProfileExItem(indexId);
