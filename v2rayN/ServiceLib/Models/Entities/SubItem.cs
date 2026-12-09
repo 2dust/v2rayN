@@ -41,6 +41,7 @@ public class SubItem
 
     /// <summary>
     /// Drop the profiles the current core cannot use when this subscription is added or updated.
+    /// Null (rows created before the column existed) counts as enabled.
     /// </summary>
-    public bool FilterInvalid { get; set; } = true;
+    public bool? FilterInvalid { get; set; } = true;
 }

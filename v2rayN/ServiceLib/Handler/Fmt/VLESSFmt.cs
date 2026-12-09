@@ -31,9 +31,6 @@ public class VLESSFmt : BaseFmt
         item.StreamSecurity = GetQueryValue(query, "security");
         ResolveUriQuery(query, ref item);
 
-        // Profiles the core cannot load are dropped by the subscription import, when the
-        // subscription enables it (SubItem.FilterInvalid); the core config generator reports
-        // them explicitly otherwise.
         return item;
     }
 

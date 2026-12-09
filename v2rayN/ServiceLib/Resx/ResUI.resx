@@ -2007,9 +2007,6 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgFinalOutboundNodeError" xml:space="preserve">
     <value>Final outbound node {0} error: {1}. Fallback to proxy node only.</value>
   </data>
-  <data name="UnsupportedNode" xml:space="preserve">
-    <value>Xray requires TLS/REALITY or encryption for this node on a public address: {0}</value>
-  </data>
   <data name="LvFilterInvalid" xml:space="preserve">
     <value>Filter invalid profiles</value>
   </data>

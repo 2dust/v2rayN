@@ -5725,15 +5725,6 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
-        ///   查找类似 Xray requires TLS/REALITY or encryption for this node on a public address: {0} 的本地化字符串。
-        /// </summary>
-        public static string UnsupportedNode {
-            get {
-                return ResourceManager.GetString("UnsupportedNode", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   查找类似 Filter invalid profiles 的本地化字符串。
         /// </summary>
         public static string LvFilterInvalid {

@@ -9,7 +9,13 @@ public class ConfigDbQuery
 
     public static async Task<SubItem?> GetSubItem(string? subid)
     {
-        return await SQLiteHelper.Instance.TableAsync<SubItem>().FirstOrDefaultAsync(t => t.Id == subid);
+        var item = await SQLiteHelper.Instance.TableAsync<SubItem>().FirstOrDefaultAsync(t => t.Id == subid);
+        if (item is not null)
+        {
+            // Rows created before the column existed read as null: filtering is on by default.
+            item.FilterInvalid ??= true;
+        }
+        return item;
     }
 
     public static async Task<List<ProfileItem>?> ProfileItems(string subid)

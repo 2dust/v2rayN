@@ -31,8 +31,6 @@ public class TrojanFmt : BaseFmt
         }
         ResolveUriQuery(query, ref item);
 
-        // Trojan defaults to TLS later, when the server is added (AddTrojanServer), so the
-        // transport-security check cannot be applied at parse time.
         return item;
     }
 

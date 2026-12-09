@@ -1387,11 +1387,11 @@ public static class ConfigDbHandler
             var subItem = await ConfigDbQuery.GetSubItem(subid);
             subFilter = subItem?.Filter ?? "";
             preResolver = subItem?.PreResolver ?? "";
-            filterInvalid = subItem?.FilterInvalid == true;
+            filterInvalid = subItem?.FilterInvalid ?? true;
         }
-        if (filterInvalid && importResult is not null)
+        if (importResult is not null)
         {
-            importResult.FilterEnabled = true;
+            importResult.FilterEnabled = filterInvalid;
         }
 
         var dnsClient = preResolver.IsNullOrEmpty() ? null : EndpointResolveManager.BuildDnsClient(preResolver);
@@ -1436,11 +1436,10 @@ public static class ConfigDbHandler
                     return;
                 }
 
-                // Drop the profiles the running core refuses to load, otherwise a single one of
-                // them breaks the whole speed test / core config.
+                // Drop the profiles the core refuses to load: one of them breaks the whole config.
                 if (filterInvalid && XrayProfileCompat.IsUnsupportedBeforeAdd(profileItem))
                 {
-                    importResult?.AddFiltered(str, profileItem.Remarks);
+                    importResult?.AddFiltered(str);
                     Logging.SaveLog($"Filter invalid profile '{profileItem.Remarks}' ({profileItem.ConfigType}, {profileItem.Address}).");
                     return;
                 }
@@ -1474,7 +1473,7 @@ public static class ConfigDbHandler
                         // Pre-resolving a hostname can turn a node the core accepts into a public address it rejects.
                         if (filterInvalid && XrayProfileCompat.IsUnsupportedBeforeAdd(profileItem))
                         {
-                            importResult?.AddFiltered(str, profileItem.Remarks);
+                            importResult?.AddFiltered(str);
                             Logging.SaveLog($"Filter invalid profile '{profileItem.Remarks}' ({profileItem.ConfigType}, {profileItem.Address}) after pre-resolving.");
                             return;
                         }
@@ -1838,19 +1837,15 @@ public static class ConfigDbHandler
         var lstServer = InnerFmt.Resolve(strData, subid);
         if (lstServer?.Count > 0)
         {
-            var filterInvalid = isSub && subid.IsNotEmpty()
-                && (await ConfigDbQuery.GetSubItem(subid))?.FilterInvalid == true;
-            if (filterInvalid && importResult is not null)
-            {
-                importResult.FilterEnabled = true;
-            }
+            // Set by AddBatchServersCommon, which always runs first.
+            var filterInvalid = isSub && importResult?.FilterEnabled == true;
             var counter = 0;
             List<ProfileItem> lstAdd = [];
             foreach (var profileItem in lstServer)
             {
                 if (filterInvalid && XrayProfileCompat.IsUnsupportedBeforeAdd(profileItem))
                 {
-                    importResult?.AddFiltered($"{profileItem.Remarks}|{profileItem.Address}|{profileItem.Port}", profileItem.Remarks);
+                    importResult?.AddFiltered($"{profileItem.Remarks}|{profileItem.Address}|{profileItem.Port}");
                     Logging.SaveLog($"Filter invalid profile '{profileItem.Remarks}' ({profileItem.ConfigType}, {profileItem.Address}).");
                     continue;
                 }

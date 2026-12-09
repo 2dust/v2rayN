@@ -1999,9 +1999,6 @@
   <data name="MsgFinalOutboundNodeError" xml:space="preserve">
     <value>最终出站的节点 {0} 错误：{1}。已回退为仅使用代理节点。</value>
   </data>
-  <data name="UnsupportedNode" xml:space="preserve">
-    <value>Xray 要求公网地址上的节点启用 TLS/REALITY 或加密：{0}</value>
-  </data>
   <data name="LvFilterInvalid" xml:space="preserve">
     <value>过滤错误配置</value>
   </data>

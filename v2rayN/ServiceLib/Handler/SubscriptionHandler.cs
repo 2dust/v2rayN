@@ -116,18 +116,8 @@ public class SubscriptionHandler(
 
         if (importResult.FilterEnabled)
         {
-            var filteredRemarks = string.Join(", ", importResult.FilteredRemarks.Take(10));
-            if (importResult.FilteredRemarks.Count > 10)
-            {
-                filteredRemarks += " ...";
-            }
-            Logging.SaveLog($"Subscription {id}: filtered {importResult.Filtered} invalid profile(s). {filteredRemarks}");
-            var filteredMsg = string.Format(ResUI.MsgFilteredInvalidProfiles, importResult.Filtered);
-            if (filteredRemarks.IsNotEmpty())
-            {
-                filteredMsg += $": {filteredRemarks}";
-            }
-            await updateFunc?.Invoke(false, $"{hashCode}{filteredMsg}");
+            Logging.SaveLog($"Subscription {id}: filtered {importResult.Filtered} invalid profile(s).");
+            await updateFunc?.Invoke(false, $"{hashCode}{string.Format(ResUI.MsgFilteredInvalidProfiles, importResult.Filtered)}");
         }
 
         // Update completion message
