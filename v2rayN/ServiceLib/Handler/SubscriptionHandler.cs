@@ -8,15 +8,24 @@ public class SubscriptionHandler(
     private readonly Config _config = config;
     private readonly bool _blProxy = blProxy;
 
-    public async Task UpdateProcess(string subId)
+    public async Task<bool> UpdateProcess(string subId)
+    {
+        return await UpdateProcess(new List<string> { subId });
+    }
+
+    public async Task<bool> UpdateProcess(List<string> subIds)
     {
         await updateFunc?.Invoke(false, ResUI.MsgUpdateSubscriptionStart);
         var subItem = await ConfigDbQuery.SubItems();
+        if (subIds is { Count: > 0 })
+        {
+            subItem = subItem?.Where(t => subIds.Contains(t.Id)).ToList();
+        }
 
         if (subItem is not { Count: > 0 })
         {
             await updateFunc?.Invoke(false, ResUI.MsgNoValidSubscription);
-            return;
+            return false;
         }
 
         await ConfigTextHandler.ResetDefaultServer();
@@ -25,7 +34,7 @@ public class SubscriptionHandler(
         {
             try
             {
-                if (!IsValidSubscription(item, subId))
+                if (!IsValidSubscription(item))
                 {
                     continue;
                 }
@@ -60,20 +69,17 @@ public class SubscriptionHandler(
             }
         }
 
-        await updateFunc?.Invoke(successCount > 0, $"{ResUI.MsgUpdateSubscriptionEnd}");
+        var success = successCount > 0;
+        await updateFunc?.Invoke(success, $"{ResUI.MsgUpdateSubscriptionEnd}");
+        return success;
     }
 
-    private bool IsValidSubscription(SubItem item, string subId)
+    private bool IsValidSubscription(SubItem item)
     {
         var id = item.Id.TrimEx();
         var url = item.Url.TrimEx();
 
         if (!item.IsSubscription() || id.IsNullOrEmpty())
-        {
-            return false;
-        }
-
-        if (subId.IsNotEmpty() && item.Id != subId)
         {
             return false;
         }
