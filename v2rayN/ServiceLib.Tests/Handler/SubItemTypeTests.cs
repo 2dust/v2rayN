@@ -79,19 +79,34 @@ public class SubItemTypeTests
     public async Task SubscriptionUpdateChecksTypeIdAndUrl()
     {
         var handler = new SubscriptionHandler(new Config(), false, (_, _) => Task.CompletedTask);
-        var validate = typeof(SubscriptionHandler).GetMethod("IsValidSubscription", BindingFlags.Instance | BindingFlags.NonPublic)!;
-        var item = new SubItem { Id = "group", Url = "https://example.test/sub", SubItemType = ESubItemType.Group };
+        var validate = typeof(SubscriptionHandler).GetMethod(
+            "IsValidSubscription", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var item = new SubItem
+        {
+            Id = "group",
+            Url = "https://example.test/sub",
+            SubItemType = ESubItemType.Group,
+        };
 
-        bool IsValid(string id) => (bool)validate.Invoke(handler, [item, id])!;
+        bool IsValid() => (bool)validate.Invoke(handler, [item])!;
 
-        await IsValid("").Should().BeFalse();
+        await IsValid().Should().BeFalse();
+
         item.SubItemType = ESubItemType.Subscription;
-        await IsValid("").Should().BeTrue();
-        await IsValid("other").Should().BeFalse();
+        await IsValid().Should().BeTrue();
+
+        item.Id = "";
+        await IsValid().Should().BeFalse();
+        item.Id = " \t ";
+        await IsValid().Should().BeFalse();
+
+        item.Id = "group";
         item.Url = "";
-        await IsValid("").Should().BeFalse();
+        await IsValid().Should().BeFalse();
         item.Url = "ftp://example.test/sub";
-        await IsValid("").Should().BeFalse();
+        await IsValid().Should().BeFalse();
+        item.Url = "http://example.test/sub";
+        await IsValid().Should().BeTrue();
     }
 
     [Test]
