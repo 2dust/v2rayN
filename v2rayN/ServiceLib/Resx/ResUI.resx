@@ -2007,4 +2007,34 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgFinalOutboundNodeError" xml:space="preserve">
     <value>Final outbound node {0} error: {1}. Fallback to proxy node only.</value>
   </data>
+  <data name="LvSubscriptionWorkflow" xml:space="preserve">
+    <value>Subscription Update Workflow</value>
+  </data>
+  <data name="LvSubscriptionWorkflowUpdateWithProxy" xml:space="preserve">
+    <value>Update with proxy</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoTest" xml:space="preserve">
+    <value>Test real delay after update</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoRemoveInvalid" xml:space="preserve">
+    <value>Remove invalid</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoSort" xml:space="preserve">
+    <value>Sort by delay</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRun" xml:space="preserve">
+    <value>Run Workflow</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRunTips" xml:space="preserve">
+    <value>The workflow is running in the background, please wait patiently</value>
+  </data>
+  <data name="LvSubscriptionWorkflowCompleted" xml:space="preserve">
+    <value>The workflow has been completed</value>
+  </data>
+  <data name="LvSubscriptionWorkflowSelectNone" xml:space="preserve">
+    <value>Please select a subscription</value>
+  </data>
+  <data name="LvSubscriptionWorkflowNoSubscriptions" xml:space="preserve">
+    <value>No enabled subscriptions</value>
+  </data>
 </root>

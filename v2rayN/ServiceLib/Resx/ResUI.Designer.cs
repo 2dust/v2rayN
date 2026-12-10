@@ -610,6 +610,96 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Subscription Update Workflow 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflow {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Remove invalid 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowAutoRemoveInvalid {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowAutoRemoveInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Sort by delay 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowAutoSort {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowAutoSort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Test real delay after update 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowAutoTest {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowAutoTest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 The workflow has been completed 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowCompleted {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 No enabled subscriptions 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowNoSubscriptions {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowNoSubscriptions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Run Workflow 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowRun {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowRun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 The workflow is running in the background, please wait patiently 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowRunTips {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowRunTips", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Please select a subscription 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowSelectNone {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowSelectNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Update with proxy 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowUpdateWithProxy {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowUpdateWithProxy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Delay (ms) 的本地化字符串。
         /// </summary>
         public static string LvTestDelay {

@@ -28,6 +28,7 @@ public class Config
     public RoutingBasicItem RoutingBasicItem { get; set; }
     public SimpleDNSItem SimpleDNSItem { get; set; }
     public SpeedTestItem SpeedTestItem { get; set; }
+    public SubscriptionWorkflowItem SubscriptionWorkflowItem { get; set; } = new();
     public SystemProxyItem SystemProxyItem { get; set; }
     public TunModeItem TunModeItem { get; set; }
     public UIItem UiItem { get; set; }

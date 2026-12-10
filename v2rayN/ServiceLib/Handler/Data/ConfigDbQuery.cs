@@ -7,6 +7,14 @@ public class ConfigDbQuery
         return await SQLiteHelper.Instance.TableAsync<SubItem>().OrderBy(t => t.Sort).ToListAsync();
     }
 
+    public static async Task<List<SubItem>?> SubscriptionSubItems()
+    {
+        return await SQLiteHelper.Instance.TableAsync<SubItem>()
+            .Where(t => t.SubItemType == ESubItemType.Subscription)
+            .OrderBy(t => t.Sort)
+            .ToListAsync();
+    }
+
     public static async Task<SubItem?> GetSubItem(string? subid)
     {
         return await SQLiteHelper.Instance.TableAsync<SubItem>().FirstOrDefaultAsync(t => t.Id == subid);

@@ -2008,4 +2008,34 @@
   <data name="MsgFinalOutboundNodeError" xml:space="preserve">
     <value>最終出站的節點 {0} 錯誤：{1}。已回退為僅使用代理節點。</value>
   </data>
+  <data name="LvSubscriptionWorkflow" xml:space="preserve">
+    <value>訂閱更新工作流程</value>
+  </data>
+  <data name="LvSubscriptionWorkflowUpdateWithProxy" xml:space="preserve">
+    <value>通过代理更新</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoTest" xml:space="preserve">
+    <value>更新後測試真連線延遲</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoRemoveInvalid" xml:space="preserve">
+    <value>按測試結果移除無效</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoSort" xml:space="preserve">
+    <value>按測試結果排序</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRun" xml:space="preserve">
+    <value>運行工作流程</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRunTips" xml:space="preserve">
+    <value>工作流程正在背景運行，請耐心等待</value>
+  </data>
+  <data name="LvSubscriptionWorkflowSelectNone" xml:space="preserve">
+    <value>請選擇一個訂閱</value>
+  </data>
+  <data name="LvSubscriptionWorkflowCompleted" xml:space="preserve">
+    <value>工作流程已完成</value>
+  </data>
+  <data name="LvSubscriptionWorkflowNoSubscriptions" xml:space="preserve">
+    <value>未啟用任何訂閱</value>
+  </data>
 </root>
