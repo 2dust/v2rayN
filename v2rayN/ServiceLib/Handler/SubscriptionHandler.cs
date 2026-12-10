@@ -16,7 +16,7 @@ public class SubscriptionHandler(
     public async Task<bool> UpdateProcess(List<string> subIds)
     {
         await updateFunc?.Invoke(false, ResUI.MsgUpdateSubscriptionStart);
-        var subItem = await ConfigDbQuery.SubItems();
+        var subItem = await ConfigDbQuery.SubscriptionSubItems();
         if (subIds is { Count: > 0 })
         {
             subItem = subItem?.Where(t => subIds.Contains(t.Id)).ToList();

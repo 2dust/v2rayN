@@ -87,7 +87,7 @@ public class TaskManager
     private async Task UpdateTaskRunSubscription()
     {
         var updateTime = ((DateTimeOffset)DateTime.Now).ToUnixTimeSeconds();
-        var lstSubs = (await ConfigDbQuery.SubItems())?
+        var lstSubs = (await ConfigDbQuery.SubscriptionSubItems())?
             .Where(t => t.IsSubscriptionAutoUpdate())
             .Where(t => updateTime - t.UpdateTime >= t.AutoUpdateInterval * 60)
             .ToList();
