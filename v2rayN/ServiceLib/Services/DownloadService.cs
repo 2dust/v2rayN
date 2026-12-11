@@ -7,7 +7,24 @@ public class DownloadService : IDisposable
 {
     private static readonly string _tag = "DownloadService";
 
-    public HttpMessageHandler Handler { get; init; } = HttpClientHelper.Instance.DirectHandler;
+    private HttpMessageHandler _handler;
+
+    public DownloadService()
+    {
+        UserAgent = BuildRandomUserAgent();
+        _handler = new UserAgentHandler(HttpClientHelper.Instance.DirectHandler, UserAgent);
+    }
+
+    /// <summary>
+    ///     User-Agent sent by every request of this instance.
+    /// </summary>
+    public string UserAgent { get; }
+
+    public HttpMessageHandler Handler
+    {
+        get => _handler;
+        init => _handler = new UserAgentHandler(value, UserAgent);
+    }
 
     public bool DisposeHandler { get; init; } = false;
 
@@ -455,13 +472,76 @@ public class DownloadService : IDisposable
         return Handler;
     }
 
+    private const string UaConsonants = "bcdfghjklmnpqrstvwxz";
+    private const string UaVowels = "aeiou";
+
+    private static string BuildRandomUserAgent()
+    {
+        var syllables = Random.Shared.Next(2, 4);
+        var name = new StringBuilder(16);
+        for (var i = 0; i < syllables; i++)
+        {
+            name.Append(UaConsonants[Random.Shared.Next(UaConsonants.Length)]);
+            name.Append(UaVowels[Random.Shared.Next(UaVowels.Length)]);
+            if (Random.Shared.Next(3) == 0)
+            {
+                name.Append(UaConsonants[Random.Shared.Next(UaConsonants.Length)]);
+            }
+        }
+        name[0] = char.ToUpperInvariant(name[0]);
+        return $"{name}/{Random.Shared.Next(1, 10)}.{Random.Shared.Next(0, 20)}.{Random.Shared.Next(0, 100)}";
+    }
+
+    /// <summary>
+    ///     Replaces the User-Agent of the outgoing request, independently of whatever the inner
+    ///     client or downloader set (e.g. Downloader puts its own UA into DefaultRequestHeaders).
+    /// </summary>
+    private sealed class UserAgentHandler : HttpMessageHandler
+    {
+        private readonly HttpMessageInvoker _innerInvoker;
+        private readonly string _userAgent;
+
+        public UserAgentHandler(HttpMessageHandler innerHandler, string userAgent)
+        {
+            _innerInvoker = new HttpMessageInvoker(innerHandler, disposeHandler: true);
+            _userAgent = userAgent;
+        }
+
+        protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            ApplyUserAgent(request);
+            return _innerInvoker.Send(request, cancellationToken);
+        }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            ApplyUserAgent(request);
+            return _innerInvoker.SendAsync(request, cancellationToken);
+        }
+
+        private void ApplyUserAgent(HttpRequestMessage request)
+        {
+            request.Headers.Remove("User-Agent");
+            request.Headers.TryAddWithoutValidation("User-Agent", _userAgent);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _innerInvoker.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+    }
+
     public void Dispose()
     {
         if (!DisposeHandler)
         {
             return;
         }
-        if (Handler is IDisposable disposableHandler)
+        if (_handler is IDisposable disposableHandler)
         {
             disposableHandler.Dispose();
         }
