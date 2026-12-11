@@ -264,7 +264,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void MenuSettingsSetUWP_Click(object? sender, RoutedEventArgs e)
     {
-        ProcUtils.ProcessStart(Utils.GetBinPath("EnableLoopback.exe"));
+        ProcUtils.StartUwpLoopbackTool();
     }
 
     public async Task AddServerViaClipboardAsync()

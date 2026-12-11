@@ -533,6 +533,13 @@ try {
         Download-OfficialCore $singRelease 'SagerNet/sing-box' $singAsset 'sing-box.exe' $singDest $map.Machine @('libcronet.dll') (Join-Path $coreScratch 'sing-box')
         $script:Stage = "Downloading $arch rule databases (non-executable assets)"
         Download-RuleAssets $binSource
+        $script:Stage = "Downloading $arch UWP loopback helper"
+        # The upstream x64 and ARM64 bundles ship the same AnyCPU helper.
+        $loopbackHelper = Join-Path $binSource 'EnableLoopback.exe'
+        Download-File 'https://raw.githubusercontent.com/2dust/v2rayN-core-bin/5bd497c8c4237ba735465072d63b2f2551accc1e/v2rayN-windows-64/bin/EnableLoopback.exe' $loopbackHelper
+        if ((Get-FileHash -LiteralPath $loopbackHelper -Algorithm SHA256).Hash -ine 'f8ed4cb272e52b7ef2b1c2672dbc6ace9f3ef752a38ce535265cfab891c9cbff') {
+            throw "EnableLoopback.exe SHA256 mismatch: $loopbackHelper"
+        }
         foreach ($flavor in $flavors) {
             $script:Stage = "Publishing $flavor $arch"
             $project = if ($flavor -eq 'wpf') { 'v2rayN/v2rayN.Windows/v2rayN.Windows.csproj' } else { 'v2rayN/v2rayN.Desktop/v2rayN.Desktop.csproj' }
