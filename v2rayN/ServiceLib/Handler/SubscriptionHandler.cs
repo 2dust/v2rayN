@@ -10,13 +10,14 @@ public class SubscriptionHandler(
 
     public async Task<bool> UpdateProcess(string subId)
     {
-        return await UpdateProcess(new List<string> { subId });
+        return await UpdateProcess(subId.IsNullOrEmpty() ? [] : [subId]);
     }
 
     public async Task<bool> UpdateProcess(List<string> subIds)
     {
         await updateFunc?.Invoke(false, ResUI.MsgUpdateSubscriptionStart);
         var subItem = await ConfigDbQuery.SubscriptionSubItems();
+        subIds = subIds?.Where(id => id.IsNotEmpty()).Distinct().ToList() ?? [];
         if (subIds is { Count: > 0 })
         {
             subItem = subItem?.Where(t => subIds.Contains(t.Id)).ToList();
