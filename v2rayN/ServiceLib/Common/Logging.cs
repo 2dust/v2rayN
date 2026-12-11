@@ -16,6 +16,8 @@ public class Logging
         config.AddTarget("file", fileTarget);
         fileTarget.Layout = "${longdate}-${level:uppercase=true} ${message}";
         fileTarget.FileName = Utils.GetLogPath("${shortdate}.txt");
+        fileTarget.ArchiveAboveSize = 20L * 1024 * 1024;
+        fileTarget.MaxArchiveFiles = 100;
         config.LoggingRules.Add(new LoggingRule("*", LogLevel.Debug, fileTarget));
         LogManager.Configuration = config;
     }
