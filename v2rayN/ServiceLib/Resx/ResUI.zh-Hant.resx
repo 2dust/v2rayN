@@ -1822,6 +1822,9 @@
   <data name="MsgInsecureConfiguration" xml:space="preserve">
     <value>偵測到不安全的設定：已啟用 AllowInsecure，但未提供憑證。這可能導致中間人攻擊（MITM）</value>
   </data>
+  <data name="MsgInsecureXrayNode" xml:space="preserve">
+    <value>偵測到不安全設定：存取公開位址的 VLESS 連線未使用 TLS、REALITY 或加密。</value>
+  </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
     <value>Realm URL</value>
   </data>
@@ -2037,5 +2040,11 @@
   </data>
   <data name="LvSubscriptionWorkflowNoSubscriptions" xml:space="preserve">
     <value>未啟用任何訂閱</value>
+  </data>
+  <data name="menuRemoveInsecureServer" xml:space="preserve">
+    <value>移除不安全的配置</value>
+  </data>
+  <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
+    <value>已移除 {0} 个不安全的配置</value>
   </data>
 </root>

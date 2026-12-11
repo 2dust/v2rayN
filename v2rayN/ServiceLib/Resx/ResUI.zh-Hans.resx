@@ -1813,6 +1813,9 @@
   <data name="MsgInsecureConfiguration" xml:space="preserve">
     <value>检测到不安全配置：AllowInsecure 已启用，但未提供证书。这可能会导致中间人攻击。</value>
   </data>
+  <data name="MsgInsecureXrayNode" xml:space="preserve">
+    <value>检测到不安全配置：访问公网地址的 VLESS 连接未使用 TLS、REALITY 或加密。</value>
+  </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
     <value>Realm URL</value>
   </data>
@@ -2028,5 +2031,11 @@
   </data>
   <data name="LvSubscriptionWorkflowNoSubscriptions" xml:space="preserve">
     <value>未发现启用任何订阅</value>
+  </data>
+  <data name="menuRemoveInsecureServer" xml:space="preserve">
+    <value>移除不安全的配置</value>
+  </data>
+  <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
+    <value>已移除 {0} 个不安全的配置</value>
   </data>
 </root>

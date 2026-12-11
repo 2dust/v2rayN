@@ -1708,6 +1708,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Remove insecure configs 的本地化字符串。
+        /// </summary>
+        public static string menuRemoveInsecureServer {
+            get {
+                return ResourceManager.GetString("menuRemoveInsecureServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Remove invalid by test results 的本地化字符串。
         /// </summary>
         public static string menuRemoveInvalidServerResult {
@@ -2374,6 +2383,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Insecure config detected: the VLESS connection to a public address does not use TLS, REALITY, or encryption. 的本地化字符串。
+        /// </summary>
+        public static string MsgInsecureXrayNode {
+            get {
+                return ResourceManager.GetString("MsgInsecureXrayNode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 The {0} property is invalid, please check 的本地化字符串。
         /// </summary>
         public static string MsgInvalidProperty {
@@ -2433,6 +2451,15 @@ namespace ServiceLib.Resx {
         public static string MsgParsingSuccessfully {
             get {
                 return ResourceManager.GetString("MsgParsingSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 {0} insecure configs have been removed 的本地化字符串。
+        /// </summary>
+        public static string MsgRemoveInsecureServerResult {
+            get {
+                return ResourceManager.GetString("MsgRemoveInsecureServerResult", resourceCulture);
             }
         }
         

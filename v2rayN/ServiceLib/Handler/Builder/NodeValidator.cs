@@ -76,6 +76,10 @@ public class NodeValidator
             {
                 v.Error(string.Format(ResUI.MsgCoreNotSupportProtocol, nameof(ECoreType.Xray), item.ConfigType));
             }
+            if (InsecureNodeChecker.IsInsecure(item, coreType))
+            {
+                v.Error(ResUI.MsgInsecureXrayNode);
+            }
         }
 
         // Protocol Specifics

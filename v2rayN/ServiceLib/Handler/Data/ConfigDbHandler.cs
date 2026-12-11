@@ -980,6 +980,30 @@ public static class ConfigDbHandler
     }
 
     /// <summary>
+    /// Remove insecure profiles in a group, or all groups when subId is empty.
+    /// </summary>
+    /// <returns>Number of removed profiles, or -1 if the operation fails.</returns>
+    public static async Task<int> RemoveInsecureServers(string subId)
+    {
+        var profiles = await ConfigDbQuery.ProfileItems(subId);
+        if (profiles is null)
+        {
+            return -1;
+        }
+
+        var matches = profiles
+            .Where(item => InsecureNodeChecker.IsInsecure(
+                item, AppManager.Instance.GetCoreType(item, item.ConfigType)))
+            .ToList();
+
+        if (matches.Count > 0 && await RemoveServers(matches) != 0)
+        {
+            return -1;
+        }
+        return matches.Count;
+    }
+
+    /// <summary>
     /// Common server addition logic used by all server types
     /// Sets common properties and handles sorting and persistence
     /// </summary>

@@ -1821,6 +1821,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgInsecureConfiguration" xml:space="preserve">
     <value>Insecure configuration detected: AllowInsecure is enabled but no certificate is provided. This may cause MITM attacks.</value>
   </data>
+  <data name="MsgInsecureXrayNode" xml:space="preserve">
+    <value>Insecure config detected: the VLESS connection to a public address does not use TLS, REALITY, or encryption.</value>
+  </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
     <value>Realm URL</value>
   </data>
@@ -2036,5 +2039,11 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="LvSubscriptionWorkflowNoSubscriptions" xml:space="preserve">
     <value>No enabled subscriptions</value>
+  </data>
+  <data name="menuRemoveInsecureServer" xml:space="preserve">
+    <value>Remove insecure configs</value>
+  </data>
+  <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
+    <value>{0} insecure configs have been removed</value>
   </data>
 </root>
