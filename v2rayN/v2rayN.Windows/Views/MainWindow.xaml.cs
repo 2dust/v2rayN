@@ -345,7 +345,16 @@ public partial class MainWindow
 
     private void StorageUI()
     {
-        ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height);
+        // While minimized, WPF sets Width/Height to the minimized window's size; RestoreBounds keeps the normal size.
+        var restoreBounds = RestoreBounds;
+        if (WindowState != WindowState.Normal && !restoreBounds.IsEmpty)
+        {
+            ConfigTextHandler.SaveWindowSizeItem(GetType().Name, restoreBounds.Width, restoreBounds.Height);
+        }
+        else
+        {
+            ConfigTextHandler.SaveWindowSizeItem(GetType().Name, Width, Height);
+        }
 
         if (_config.UiItem.MainGirdOrientation == EGirdOrientation.Horizontal)
         {
