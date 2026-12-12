@@ -3,6 +3,105 @@ namespace ServiceLib.Tests.CoreConfig.Singbox;
 public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
 {
     [Test]
+    public async Task GenerateClientConfigContent_RoutingRule_ShouldCombineDomainIpAndProcessIntoLogicalAnd()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-combine-1",
+                Remarks = "combine-conditions",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Port = "443",
+                        Domain = ["full:combined.example.com"],
+                        Ip = ["geoip:cn"],
+                        Process = ["browser"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+
+        var combinedRules = cfg.route.rules
+            .Where(r => r.type == "logical" && r.mode == "and" && r.outbound == Global.DirectTag)
+            .ToList();
+        await combinedRules.Count.Should().BeEqualTo(1);
+
+        var subRules = combinedRules[0].rules!;
+        await subRules.Should().Contain(r => r.domain != null && r.domain.Contains("combined.example.com"));
+        await subRules.Should().Contain(r => r.geoip != null && r.geoip.Contains("cn"));
+        await subRules.Should().Contain(r => r.process_name != null && r.process_name.Contains(Utils.GetExeName("browser")));
+        await subRules.Should().Contain(r => r.port != null && r.port.Contains(443));
+
+        // the conditions must not be emitted as separate top-level rules (that would be OR semantics)
+        await cfg.route.rules.Any(r => r.domain != null && r.domain.Contains("combined.example.com")).Should().BeFalse();
+        await cfg.route.rules.Any(r => r.geoip != null).Should().BeFalse();
+        await cfg.route.rules.Any(r => r.process_name != null).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_RoutingRule_ShouldKeepNegatedIpInsideLogicalAnd()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-combine-2",
+                Remarks = "combine-negated-ip",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Domain = ["full:negated.example.com"],
+                        Ip = ["geoip:cn", "!1.1.1.1"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+
+        var combined = cfg.route.rules
+            .Single(r => r.type == "logical" && r.mode == "and" && r.outbound == Global.DirectTag);
+        var subRules = combined.rules!;
+
+        await subRules.Should().Contain(r => r.domain != null && r.domain.Contains("negated.example.com"));
+
+        var ipRule = subRules.Single(r => r.type == "logical" && r.mode == "or");
+        var ipSubRules = ipRule.rules!;
+        await ipSubRules.Should().Contain(r => r.geoip != null && r.geoip.Contains("cn"));
+        await ipSubRules.Should().Contain(r => r.invert == true && r.ip_cidr != null && r.ip_cidr.Contains("1.1.1.1"));
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_RoutingSplit_DirectAndBlock_ShouldApplyRules()
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
