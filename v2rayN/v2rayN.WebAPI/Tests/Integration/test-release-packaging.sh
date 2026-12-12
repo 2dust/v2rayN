@@ -181,14 +181,14 @@ if python3 "$web_root/Scripts/web-update-manifest.py" verify \
   exit 1
 fi
 
-python3 - "$temporary/dist/WebAPI-update.json" "$update_x64" "$update_arm64" "$update_riscv64" "$update_loong64" "$update_windows" "$update_windows_arm64" <<'PY'
+python3 - "$temporary/dist/WebAPI-update.json" "$update_x64" "$update_arm64" "$update_windows" "$update_windows_arm64" <<'PY'
 import hashlib
 import json
 import sys
 from pathlib import Path
 
 manifest_path = Path(sys.argv[1])
-asset_x64, asset_arm64, asset_riscv64, asset_loong64, asset_windows, asset_windows_arm64 = sys.argv[2:]
+asset_x64, asset_arm64, asset_windows, asset_windows_arm64 = sys.argv[2:]
 manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 assert manifest["product"] == "v2rayN.WebAPI", manifest
 assert manifest["version"] == "7.25.3", manifest
@@ -197,8 +197,6 @@ assert manifest["buildDate"] == "2026-09-28T00:00:00Z", manifest
 expected = {
     "linux-x64": asset_x64,
     "linux-arm64": asset_arm64,
-    "linux-riscv64": asset_riscv64,
-    "linux-loongarch64": asset_loong64,
     "win-x64": asset_windows,
     "win-arm64": asset_windows_arm64,
 }

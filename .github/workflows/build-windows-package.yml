@@ -1,4 +1,4 @@
-name: release Windows Package
+name: release Windows Package (x64 & arm64)
 
 on:
   workflow_dispatch:
@@ -14,11 +14,15 @@ permissions:
 
 jobs:
   build:
-    name: build Windows all architectures
+    name: build Windows ${{ matrix.arch }}
     runs-on: windows-latest
     permissions:
       contents: read
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
 
     steps:
       - name: Checkout source
@@ -48,17 +52,18 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Build and package all Windows installers
+      - name: Build and package Windows ${{ matrix.arch }} installers
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag }}
+          TARGET_ARCH: ${{ matrix.arch }}
           DOTNET_CLI_TELEMETRY_OPTOUT: '1'
           DOTNET_NOLOGO: '1'
         run: |
           $ErrorActionPreference = 'Stop'
           $options = @{
-            Arch = 'all'
+            Arch = $env:TARGET_ARCH
             Flavor = 'all'
           }
           if ($env:RELEASE_TAG) {
@@ -75,18 +80,18 @@ jobs:
           & $scriptPath @options
           if (-not $?) { throw 'v2rayN installer packaging failed.' }
 
-      - name: Verify all EXE installers
+      - name: Verify ${{ matrix.arch }} EXE installers
         shell: pwsh
+        env:
+          ARCH_SUFFIX: ${{ matrix.arch == 'x64' && '64' || 'arm64' }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $expected = foreach ($arch in @('86', '64', 'arm64')) {
-            foreach ($flavor in @('', '-desktop')) {
-              "v2rayN-windows-${arch}${flavor}.exe"
-            }
+          $expected = foreach ($flavor in @('', '-desktop')) {
+            "v2rayN-windows-$($env:ARCH_SUFFIX)${flavor}.exe"
           }
           $all = @(Get-ChildItem -LiteralPath dist -File -Filter 'v2rayN-windows-*.exe')
-          if ($all.Count -ne 6) {
-            throw "Expected 6 installers, found $($all.Count)."
+          if ($all.Count -ne 2) {
+            throw "Expected 2 installers, found $($all.Count)."
           }
           foreach ($pattern in $expected) {
             $files = @(Get-ChildItem -LiteralPath dist -File -Filter $pattern)
@@ -99,10 +104,10 @@ jobs:
             Get-FileHash -LiteralPath $files[0].FullName -Algorithm SHA256 | Format-List
           }
 
-      - name: Upload all Windows installers
+      - name: Upload Windows ${{ matrix.arch }} installers
         uses: actions/upload-artifact@v7
         with:
-          name: release-windows-installers
+          name: release-windows-installers-${{ matrix.arch }}
           path: dist/v2rayN-windows-*.exe
           if-no-files-found: error
           compression-level: 0
@@ -114,12 +119,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [x86, x64, arm64]
+        arch: [x64, arm64]
         flavor: [wpf, desktop]
     uses: ./.github/workflows/upload-sign.yml
     with:
       release_tag: ${{ inputs.release_tag }}
-      artifact_name: release-windows-installers
-      file_pattern: "v2rayN-windows-${{ matrix.arch == 'x86' && '86' || matrix.arch == 'x64' && '64' || 'arm64' }}${{ matrix.flavor == 'desktop' && '-desktop' || '' }}.exe"
+      artifact_name: release-windows-installers-${{ matrix.arch }}
+      file_pattern: "v2rayN-windows-${{ matrix.arch == 'x64' && '64' || 'arm64' }}${{ matrix.flavor == 'desktop' && '-desktop' || '' }}.exe"
     secrets:
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
