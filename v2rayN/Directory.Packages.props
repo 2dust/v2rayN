@@ -26,7 +26,7 @@
     <PackageVersion Include="NLog" Version="6.2.2" />
     <PackageVersion Include="sqlite-net-e" Version="1.11.285" />
     <PackageVersion Include="SQLite" Version="3.54.1" />
-    <PackageVersion Include="TUnit" Version="1.91.0" />
+    <PackageVersion Include="TUnit" Version="1.91.1" />
     <PackageVersion Include="TUnit.Assertions.Should" Version="1.72.16-beta" />
     <PackageVersion Include="WebDav.Client" Version="2.9.0" />
     <PackageVersion Include="YamlDotNet" Version="18.1.1" />
