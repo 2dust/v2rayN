@@ -2,6 +2,30 @@ namespace ServiceLib.Services.CoreConfig;
 
 public partial class CoreConfigV2rayService
 {
+    private static readonly IPNetwork2[] DarwinProtectedDefaultIPv4Routes =
+    [
+        IPNetwork2.Parse("1.0.0.0/8"),
+        IPNetwork2.Parse("2.0.0.0/7"),
+        IPNetwork2.Parse("4.0.0.0/6"),
+        IPNetwork2.Parse("8.0.0.0/5"),
+        IPNetwork2.Parse("16.0.0.0/4"),
+        IPNetwork2.Parse("32.0.0.0/3"),
+        IPNetwork2.Parse("64.0.0.0/2"),
+        IPNetwork2.Parse("128.0.0.0/1"),
+    ];
+
+    private static readonly IPNetwork2[] DarwinProtectedDefaultIPv6Routes =
+    [
+        IPNetwork2.Parse("100::/8"),
+        IPNetwork2.Parse("200::/7"),
+        IPNetwork2.Parse("400::/6"),
+        IPNetwork2.Parse("800::/5"),
+        IPNetwork2.Parse("1000::/4"),
+        IPNetwork2.Parse("2000::/3"),
+        IPNetwork2.Parse("4000::/2"),
+        IPNetwork2.Parse("8000::/1"),
+    ];
+
     private void GenInbounds()
     {
         try
@@ -99,16 +123,20 @@ public partial class CoreConfigV2rayService
 
                 if (_config.TunModeItem.RouteExcludeAddress is { Count: > 0 })
                 {
-                    var wholeInternet = IPNetwork2.Parse("0.0.0.0/0");
-                    var wholeInternetV6 = IPNetwork2.Parse("::/0");
-
                     var excludeList = _config.TunModeItem.RouteExcludeAddress.Select(IPNetwork2.Parse)
                         .Where(x => x != null).ToList();
 
-                    var includeList = new List<IPNetwork2> { wholeInternet };
-                    var includeListV6 = routeIPv6
-                        ? new List<IPNetwork2> { wholeInternetV6 }
-                        : new List<IPNetwork2>();
+                    // Xray on Darwin only expands /0 into protected non-zero prefixes. Subtracting
+                    // exclusions from those prefixes prevents non-/0 zero-destination routes (such as
+                    // 0.0.0.0/1 or ::/1) that break IP_BOUND_IF/IPV6_BOUND_IF lookups without a scoped default.
+                    List<IPNetwork2> includeList = context.IsMacOS
+                        ? [.. DarwinProtectedDefaultIPv4Routes]
+                        : [IPNetwork2.Parse("0.0.0.0/0")];
+                    List<IPNetwork2> includeListV6 = !routeIPv6
+                        ? []
+                        : context.IsMacOS
+                            ? [.. DarwinProtectedDefaultIPv6Routes]
+                            : [IPNetwork2.Parse("::/0")];
 
                     foreach (var exclude in excludeList)
                     {
