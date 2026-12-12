@@ -27,7 +27,6 @@ public partial class CoreConfigV2rayService
                 _coreConfig.dns = dnsObj;
                 _coreConfig.routing.rules.Add(new RulesItem4Ray
                 {
-                    type = "field",
                     inboundTag = [Global.DnsTag],
                     outboundTag = Global.ProxyTag,
                 });
@@ -98,7 +97,6 @@ public partial class CoreConfigV2rayService
             // DNS routing
             _coreConfig.routing.rules.Insert(0, new()
             {
-                type = "field",
                 inboundTag = [Global.DirectDnsTag],
                 outboundTag = Global.DirectTag,
             });
@@ -107,7 +105,6 @@ public partial class CoreConfigV2rayService
             dnsItem.tag = Global.DnsTag;
             _coreConfig.routing.rules.Add(new()
             {
-                type = "field",
                 inboundTag = [Global.DnsTag],
                 outboundTag = finalRule.outboundTag,
                 balancerTag = finalRule.balancerTag,

@@ -197,7 +197,6 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 {
                     inboundTag = [inbound.tag],
                     outboundTag = tag,
-                    type = "field"
                 };
                 if (isBalancer)
                 {

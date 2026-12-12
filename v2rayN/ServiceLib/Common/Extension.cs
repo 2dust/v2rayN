@@ -20,6 +20,11 @@ public static class Extension
         return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
+    public static List<T>? NullIfEmpty<T>(this List<T>? list)
+    {
+        return list?.Count > 0 ? list : null;
+    }
+
     public static bool BeginWithAny(this string s, IEnumerable<char> chars)
     {
         if (s.IsNullOrEmpty())

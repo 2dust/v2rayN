@@ -49,7 +49,6 @@ public class RoutingParityTests
         var original = new RulesItem
         {
             Id = "rule-id",
-            Type = "field",
             Port = "80,443",
             Network = "tcp,udp",
             InboundTag = ["socks", "tun"],
