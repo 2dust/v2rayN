@@ -519,6 +519,11 @@ ExclusiveArch:  aarch64 x86_64
 Source0:        __PKGROOT__.tar.gz
 
 Requires:       cairo, pango, openssl, mesa-libEGL, mesa-libGL
+# .NET runtime dependencies not covered by ELF dependency scanning.
+# krb5-libs pulls the matching OpenSSL libraries and certificate bundle.
+Requires:       krb5-libs%{?_isa}, libicu%{?_isa}, tzdata
+# Avalonia loads X11 dynamically; libSM also requires the matching libICE.
+Requires:       libX11%{?_isa}, libSM%{?_isa}
 Requires:       glibc >= 2.28
 Requires:       fontconfig >= 2.15.0
 Requires:       desktop-file-utils >= 0.26
