@@ -4186,7 +4186,7 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
-        ///   查找类似 (Domain or IP or Proc Name) and Port and Protocol and Inbound Tag =&gt; Outbound Tag 的本地化字符串。
+        ///   查找类似 Domain + IP + Proc Name + Port + Protocol + Inbound Tag =&gt; Outbound 的本地化字符串。
         /// </summary>
         public static string TbRuleMatchingTips {
             get {

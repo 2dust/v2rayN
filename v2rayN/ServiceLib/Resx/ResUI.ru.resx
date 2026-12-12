@@ -1104,9 +1104,6 @@
   <data name="TbPath7" xml:space="preserve">
     <value>Пароль obfs</value>
   </data>
-  <data name="TbRuleMatchingTips" xml:space="preserve">
-    <value>(Домен или IP или имя процесса) и порт, и протокол, и InboundTag =&gt; OutboundTag</value>
-  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>Автоматическая прокрутка в конец</value>
   </data>

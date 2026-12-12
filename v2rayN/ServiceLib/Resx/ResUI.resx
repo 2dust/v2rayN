@@ -1105,7 +1105,7 @@
     <value>obfs password</value>
   </data>
   <data name="TbRuleMatchingTips" xml:space="preserve">
-    <value>(Domain or IP or Proc Name) and Port and Protocol and Inbound Tag =&gt; Outbound Tag</value>
+    <value>Domain + IP + Proc Name + Port + Protocol + Inbound Tag =&gt; Outbound</value>
   </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>Auto scroll to end</value>

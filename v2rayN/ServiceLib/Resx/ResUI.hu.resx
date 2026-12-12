@@ -1083,9 +1083,6 @@
   <data name="TbPath7" xml:space="preserve">
     <value>obfs jelszó</value>
   </data>
-  <data name="TbRuleMatchingTips" xml:space="preserve">
-    <value>(Tartomány vagy IP vagy folyamatnév) és port és protokoll és bejövő címke =&gt; kimenő címke</value>
-  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>Automatikus görgetés a végére</value>
   </data>

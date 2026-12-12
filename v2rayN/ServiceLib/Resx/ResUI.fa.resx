@@ -1104,9 +1104,6 @@
   <data name="TbPath7" xml:space="preserve">
     <value>پسورد obfs</value>
   </data>
-  <data name="TbRuleMatchingTips" xml:space="preserve">
-    <value>(Domain or IP or ProcName) and Port and Protocol and InboundTag =&gt; OutboundTag</value>
-  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>خودکار ScrollToEnd</value>
   </data>

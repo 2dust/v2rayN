@@ -1101,9 +1101,6 @@
   <data name="TbPath7" xml:space="preserve">
     <value>obfs şifrəsi</value>
   </data>
-  <data name="TbRuleMatchingTips" xml:space="preserve">
-    <value>(Domen və ya IP və ya proses adı) və port və protokol və giriş etiketi =&gt; çıxış etiketi</value>
-  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>Avtomatik sona sürüşdür</value>
   </data>

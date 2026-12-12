@@ -100,50 +100,39 @@ public partial class CoreConfigV2rayService
             userRule.inboundTag = userRule.inboundTag.NullIfEmpty();
             userRule.process = userRule.process.NullIfEmpty();
 
-            var hasDomainIp = false;
-            if (userRule.domain?.Count > 0)
+            var hasDomainIpOrProcess = userRule.domain?.Count > 0
+                || userRule.ip?.Count > 0
+                || userRule.process?.Count > 0;
+            if (hasDomainIpOrProcess)
             {
                 var it = JsonUtils.DeepCopy(userRule);
-                it.ip = null;
-                it.process = null;
-                for (var k = it.domain.Count - 1; k >= 0; k--)
+                if (it.domain?.Count > 0)
                 {
-                    if (it.domain[k].StartsWith('#'))
+                    for (var k = it.domain.Count - 1; k >= 0; k--)
                     {
-                        it.domain.RemoveAt(k);
+                        if (it.domain[k].StartsWith('#'))
+                        {
+                            it.domain.RemoveAt(k);
+                            continue;
+                        }
+                        it.domain[k] = it.domain[k].Replace(Global.RoutingRuleComma, ",");
                     }
-                    it.domain[k] = it.domain[k].Replace(Global.RoutingRuleComma, ",");
+                    if (it.domain.Count == 0)
+                    {
+                        it.domain = null;
+                    }
                 }
                 _coreConfig.routing.rules.Add(it);
-                hasDomainIp = true;
             }
-            if (userRule.ip?.Count > 0)
+            else if (userRule.port.IsNotEmpty()
+                || userRule.protocol?.Count > 0
+                || userRule.inboundTag?.Count > 0
+                || userRule.network != null
+                )
             {
                 var it = JsonUtils.DeepCopy(userRule);
-                it.domain = null;
-                it.process = null;
+
                 _coreConfig.routing.rules.Add(it);
-                hasDomainIp = true;
-            }
-            if (userRule.process?.Count > 0)
-            {
-                var it = JsonUtils.DeepCopy(userRule);
-                it.domain = null;
-                it.ip = null;
-                _coreConfig.routing.rules.Add(it);
-                hasDomainIp = true;
-            }
-            if (!hasDomainIp)
-            {
-                if (userRule.port.IsNotEmpty()
-                    || userRule.protocol?.Count > 0
-                    || userRule.inboundTag?.Count > 0
-                    || userRule.network != null
-                    )
-                {
-                    var it = JsonUtils.DeepCopy(userRule);
-                    _coreConfig.routing.rules.Add(it);
-                }
             }
         }
         catch (Exception ex)

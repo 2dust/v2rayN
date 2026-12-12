@@ -1104,9 +1104,6 @@
   <data name="TbPath7" xml:space="preserve">
     <value>كلمة مرور obfs</value>
   </data>
-  <data name="TbRuleMatchingTips" xml:space="preserve">
-    <value>(النطاق أو IP أو اسم العملية) و المنفذ و البروتوكول و وسم الوارد =&gt; وسم الصادر</value>
-  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>التمرير التلقائي إلى الأسفل</value>
   </data>

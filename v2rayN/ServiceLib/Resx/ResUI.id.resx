@@ -1083,9 +1083,6 @@
   <data name="TbPath7" xml:space="preserve">
     <value>Kata sandi obfs</value>
   </data>
-  <data name="TbRuleMatchingTips" xml:space="preserve">
-    <value>(Domain atau IP atau Nama Proses) dan Port dan Protokol dan Tag Inbound =&gt; Tag Outbound</value>
-  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>Gulir otomatis ke akhir</value>
   </data>
