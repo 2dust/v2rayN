@@ -1021,10 +1021,16 @@
     <value>sing-box Mux 多路復用協定</value>
   </data>
   <data name="TbSettingsMux4RayConcurrency" xml:space="preserve">
-    <value>Xray Mux 並行數</value>
+    <value>Xray Mux 最大內部連線數</value>
+  </data>
+  <data name="TbSettingsMux4RayMaxReuseTimes" xml:space="preserve">
+    <value>Xray Mux 最大復用次數</value>
   </data>
   <data name="TbSettingsMux4RayXudpConcurrency" xml:space="preserve">
-    <value>Xray Mux XUDP 並行數</value>
+    <value>Xray Mux XUDP 最大內部連線數</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpMaxReuseTimes" xml:space="preserve">
+    <value>Xray Mux XUDP 最大復用次數</value>
   </data>
   <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
     <value>Xray Mux XUDP proxy UDP443</value>
@@ -2046,5 +2052,35 @@
   </data>
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>已移除 {0} 个不安全的配置</value>
+  </data>
+  <data name="TbSettingsMux4Sbox" xml:space="preserve">
+    <value>sing-box Mux 設定</value>
+  </data>
+  <data name="TbSettingsMux4SboxMaxConnections" xml:space="preserve">
+    <value>最大連線數</value>
+  </data>
+  <data name="TbSettingsMux4SboxMinStreams" xml:space="preserve">
+    <value>最小串流數量</value>
+  </data>
+  <data name="TbSettingsMux4SboxMaxStreams" xml:space="preserve">
+    <value>最大串流數量</value>
+  </data>
+  <data name="TbSettingsMux4SboxPadding" xml:space="preserve">
+    <value>填充</value>
+  </data>
+  <data name="MsgMuxNotSupport4Ray" xml:space="preserve">
+    <value>{0} 在 Xray 下不支援 Mux，將回退為一般連線</value>
+  </data>
+  <data name="MsgMuxNotSupport4Sbox" xml:space="preserve">
+    <value>{0} 在 sing-box 下不支援 Mux，將回退為一般連線</value>
+  </data>
+  <data name="MsgMuxMaxStreamsIgnored" xml:space="preserve">
+    <value>Mux 使用最大連線數模式，最大串流數量 ({0}) 將被忽略</value>
+  </data>
+  <data name="MsgMuxMinStreamsRequiresMaxConnections" xml:space="preserve">
+    <value>Mux 的最小串流數量 ({0}) 需要最大連線數大於 0，將被忽略</value>
+  </data>
+  <data name="MsgMuxMinStreamsIgnored" xml:space="preserve">
+    <value>Mux 使用最大串流數量模式，最小串流數量 ({0}) 將被忽略</value>
   </data>
 </root>
