@@ -4,6 +4,13 @@ public static class ProcUtils
 {
     private static readonly string _tag = "ProcUtils";
 
+    public static void StartUwpLoopbackTool()
+    {
+        const string fileName = "EnableLoopback.exe";
+        var bundledPath = Utils.GetBaseDirectory(Path.Combine("bin", fileName));
+        ProcessStart(File.Exists(bundledPath) ? bundledPath : Utils.GetBinPath(fileName));
+    }
+
     public static void ProcessStart(string? fileName, string arguments = "")
     {
         _ = ProcessStart(fileName, arguments, null);
