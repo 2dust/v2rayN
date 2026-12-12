@@ -1024,10 +1024,16 @@
     <value>sing-box Mux Protocol</value>
   </data>
   <data name="TbSettingsMux4RayConcurrency" xml:space="preserve">
-    <value>Xray Mux concurrency</value>
+    <value>Xray Mux maxInnerConns</value>
+  </data>
+  <data name="TbSettingsMux4RayMaxReuseTimes" xml:space="preserve">
+    <value>Xray Mux maxReuseTimes</value>
   </data>
   <data name="TbSettingsMux4RayXudpConcurrency" xml:space="preserve">
-    <value>Xray Mux XUDP concurrency</value>
+    <value>Xray Mux XUDP maxInnerConns</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpMaxReuseTimes" xml:space="preserve">
+    <value>Xray Mux XUDP maxReuseTimes</value>
   </data>
   <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
     <value>Xray Mux XUDP proxy UDP443</value>
@@ -2045,5 +2051,35 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>{0} insecure configs have been removed</value>
+  </data>
+  <data name="TbSettingsMux4Sbox" xml:space="preserve">
+    <value>sing-box Mux setting</value>
+  </data>
+  <data name="TbSettingsMux4SboxMaxConnections" xml:space="preserve">
+    <value>Max connections</value>
+  </data>
+  <data name="TbSettingsMux4SboxMinStreams" xml:space="preserve">
+    <value>Min streams</value>
+  </data>
+  <data name="TbSettingsMux4SboxMaxStreams" xml:space="preserve">
+    <value>Max streams</value>
+  </data>
+  <data name="TbSettingsMux4SboxPadding" xml:space="preserve">
+    <value>Padding</value>
+  </data>
+  <data name="MsgMuxNotSupport4Ray" xml:space="preserve">
+    <value>{0} does not support MUX in Xray, fallback to using ordinary connections</value>
+  </data>
+  <data name="MsgMuxNotSupport4Sbox" xml:space="preserve">
+    <value>{0} does not support MUX in sing-box, fallback to using ordinary connections</value>
+  </data>
+  <data name="MsgMuxMaxStreamsIgnored" xml:space="preserve">
+    <value>MUX uses max_connections mode, max_streams ({0}) will be ignored</value>
+  </data>
+  <data name="MsgMuxMinStreamsRequiresMaxConnections" xml:space="preserve">
+    <value>MUX min_streams ({0}) requires max_connections &gt; 0, it will be ignored</value>
+  </data>
+  <data name="MsgMuxMinStreamsIgnored" xml:space="preserve">
+    <value>MUX uses max_streams mode, min_streams ({0}) will be ignored</value>
   </data>
 </root>

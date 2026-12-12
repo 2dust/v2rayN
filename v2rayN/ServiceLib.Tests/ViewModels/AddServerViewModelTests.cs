@@ -151,11 +151,11 @@ public class AddServerViewModelTests
         };
 
         var vm = new AddServerViewModel(profile);
-        await vm.MuxEnabled.Should().BeTrue();
+        await vm.MuxEnabled4Ray.Should().BeTrue();
 
         vm.Network = nameof(ETransport.raw);
 
-        await vm.MuxEnabled.Should().BeFalse();
+        await vm.MuxEnabled4Ray.Should().BeFalse();
     }
 
     [Test]
@@ -170,14 +170,14 @@ public class AddServerViewModelTests
             Address = "example.com",
             Port = 443,
             Network = nameof(ETransport.raw),
-            MuxEnabled = true,
         };
+        profile.SetMuxExtra(new MuxExtraItem { Xray = new() { Enabled = true } });
 
         var vm = new AddServerViewModel(profile);
-        await vm.MuxEnabled.Should().BeTrue();
+        await vm.MuxEnabled4Ray.Should().BeTrue();
 
         vm.Network = nameof(ETransport.ws);
 
-        await vm.MuxEnabled.Should().BeTrue();
+        await vm.MuxEnabled4Ray.Should().BeTrue();
     }
 }

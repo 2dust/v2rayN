@@ -73,8 +73,6 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -310,31 +308,16 @@
                             Margin="{StaticResource Margin8}"
                             VerticalAlignment="Center"
                             Style="{StaticResource ToolbarTextBlock}"
-                            Text="{x:Static resx:ResUI.TbSettingsMux4SboxProtocol}" />
-                        <ComboBox
-                            x:Name="cmbmux4SboxProtocol"
-                            Grid.Row="17"
-                            Grid.Column="1"
-                            Width="200"
-                            Margin="{StaticResource Margin8}"
-                            Style="{StaticResource DefComboBox}" />
-
-                        <TextBlock
-                            Grid.Row="18"
-                            Grid.Column="0"
-                            Margin="{StaticResource Margin8}"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbSettingsEnableCacheFile4Sbox}" />
                         <ToggleButton
                             x:Name="togenableCacheFile4Sbox"
-                            Grid.Row="18"
+                            Grid.Row="17"
                             Grid.Column="1"
                             Margin="{StaticResource Margin8}"
                             HorizontalAlignment="Left" />
 
                         <TextBlock
-                            Grid.Row="19"
+                            Grid.Row="18"
                             Grid.Column="0"
                             Margin="{StaticResource Margin8}"
                             VerticalAlignment="Center"
@@ -342,7 +325,7 @@
                             Text="{x:Static resx:ResUI.TbSettingsHysteriaBandwidth}" />
 
                         <StackPanel
-                            Grid.Row="19"
+                            Grid.Row="18"
                             Grid.Column="1"
                             Orientation="Horizontal">
 
@@ -361,7 +344,7 @@
                         </StackPanel>
 
                         <TextBlock
-                            Grid.Row="20"
+                            Grid.Row="19"
                             Grid.Column="0"
                             Margin="{StaticResource Margin8}"
                             VerticalAlignment="Center"
@@ -369,13 +352,13 @@
                             Text="{x:Static resx:ResUI.TbSettingsEnableFragment}" />
                         <ToggleButton
                             x:Name="togenableFragment"
-                            Grid.Row="20"
+                            Grid.Row="19"
                             Grid.Column="1"
                             Margin="{StaticResource Margin8}"
                             HorizontalAlignment="Left" />
 
                         <materialDesign:PopupBox
-                            Grid.Row="20"
+                            Grid.Row="19"
                             Grid.Column="2"
                             HorizontalAlignment="Left"
                             StaysOpen="True"
@@ -469,7 +452,7 @@
                         </materialDesign:PopupBox>
 
                         <TextBlock
-                            Grid.Row="21"
+                            Grid.Row="20"
                             Grid.Column="0"
                             Margin="{StaticResource Margin8}"
                             VerticalAlignment="Center"
@@ -477,12 +460,12 @@
                             Text="{x:Static resx:ResUI.TbEnableFinalFragment}" />
                         <ToggleButton
                             x:Name="togenableFinalFragment"
-                            Grid.Row="21"
+                            Grid.Row="20"
                             Grid.Column="1"
                             Margin="{StaticResource Margin8}"
                             HorizontalAlignment="Left" />
                         <TextBlock
-                            Grid.Row="21"
+                            Grid.Row="20"
                             Grid.Column="2"
                             Margin="{StaticResource Margin8}"
                             VerticalAlignment="Center"
@@ -491,7 +474,7 @@
                             TextWrapping="Wrap" />
 
                         <TextBlock
-                            Grid.Row="22"
+                            Grid.Row="21"
                             Grid.Column="0"
                             Margin="{StaticResource Margin8}"
                             VerticalAlignment="Center"
@@ -499,14 +482,14 @@
                             Text="{x:Static resx:ResUI.TbSettingsBindInterface}" />
                         <ComboBox
                             x:Name="txtbindInterface"
-                            Grid.Row="22"
+                            Grid.Row="21"
                             Grid.Column="1"
                             Width="200"
                             Margin="{StaticResource Margin8}"
                             IsEditable="True"
                             Style="{StaticResource DefComboBox}" />
                         <TextBlock
-                            Grid.Row="22"
+                            Grid.Row="21"
                             Grid.Column="2"
                             Margin="{StaticResource Margin8}"
                             VerticalAlignment="Center"
@@ -515,7 +498,7 @@
                             TextWrapping="Wrap" />
 
                         <TextBlock
-                            Grid.Row="23"
+                            Grid.Row="22"
                             Grid.Column="0"
                             Margin="{StaticResource Margin8}"
                             VerticalAlignment="Center"
@@ -523,96 +506,20 @@
                             Text="{x:Static resx:ResUI.TbSettingsSendThrough}" />
                         <TextBox
                             x:Name="txtsendThrough"
-                            Grid.Row="23"
+                            Grid.Row="22"
                             Grid.Column="1"
                             Width="200"
                             Margin="{StaticResource Margin8}"
                             materialDesign:HintAssist.Hint="0.0.0.0"
                             Style="{StaticResource DefTextBox}" />
                         <TextBlock
-                            Grid.Row="23"
+                            Grid.Row="22"
                             Grid.Column="2"
                             Margin="{StaticResource Margin8}"
                             VerticalAlignment="Center"
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbSettingsSendThroughTip}"
                             TextWrapping="Wrap" />
-
-                        <TextBlock
-                            Grid.Row="24"
-                            Grid.Column="0"
-                            Margin="{StaticResource Margin8}"
-                            VerticalAlignment="Center"
-                            Style="{StaticResource ToolbarTextBlock}"
-                            Text="{x:Static resx:ResUI.TbSettingsMux4Ray}" />
-                        <materialDesign:PopupBox
-                            Grid.Row="24"
-                            Grid.Column="1"
-                            HorizontalAlignment="Left"
-                            StaysOpen="True"
-                            Style="{StaticResource MaterialDesignToolForegroundPopupBox}">
-                            <StackPanel Margin="{StaticResource Margin8}">
-                                <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="200" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <TextBlock
-                                        Grid.Row="0"
-                                        Grid.Column="0"
-                                        Margin="{StaticResource Margin8}"
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource ToolbarTextBlock}"
-                                        Text="{x:Static resx:ResUI.TbSettingsMux4RayConcurrency}"
-                                        TextWrapping="Wrap" />
-                                    <TextBox
-                                        x:Name="txtmux4RayConcurrency"
-                                        Grid.Row="0"
-                                        Grid.Column="1"
-                                        Width="200"
-                                        Margin="{StaticResource Margin8}"
-                                        Style="{StaticResource DefTextBox}" />
-
-                                    <TextBlock
-                                        Grid.Row="1"
-                                        Grid.Column="0"
-                                        Margin="{StaticResource Margin8}"
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource ToolbarTextBlock}"
-                                        Text="{x:Static resx:ResUI.TbSettingsMux4RayXudpConcurrency}"
-                                        TextWrapping="Wrap" />
-                                    <TextBox
-                                        x:Name="txtmux4RayXudpConcurrency"
-                                        Grid.Row="1"
-                                        Grid.Column="1"
-                                        Width="200"
-                                        Margin="{StaticResource Margin8}"
-                                        Style="{StaticResource DefTextBox}" />
-
-                                    <TextBlock
-                                        Grid.Row="2"
-                                        Grid.Column="0"
-                                        Margin="{StaticResource Margin8}"
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource ToolbarTextBlock}"
-                                        Text="{x:Static resx:ResUI.TbSettingsMux4RayXudpProxyUDP443}"
-                                        TextWrapping="Wrap" />
-                                    <ComboBox
-                                        x:Name="cmbmux4RayXudpProxyUDP443"
-                                        Grid.Row="2"
-                                        Grid.Column="1"
-                                        Width="200"
-                                        Margin="{StaticResource Margin8}"
-                                        Style="{StaticResource DefComboBox}" />
-                                </Grid>
-                            </StackPanel>
-                        </materialDesign:PopupBox>
                     </Grid>
                 </ScrollViewer>
             </TabItem>

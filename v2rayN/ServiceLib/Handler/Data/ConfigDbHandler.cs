@@ -49,7 +49,6 @@ public static class ConfigDbHandler
             item.ShortId = profileItem.ShortId;
             item.SpiderX = profileItem.SpiderX;
             item.Mldsa65Verify = profileItem.Mldsa65Verify;
-            item.MuxEnabled = profileItem.MuxEnabled;
             item.Cert = profileItem.Cert;
             item.CertSha = profileItem.CertSha;
             item.EchConfigList = profileItem.EchConfigList;
@@ -57,6 +56,7 @@ public static class ConfigDbHandler
             item.Finalmask = profileItem.Finalmask;
             item.ProtoExtra = profileItem.ProtoExtra;
             item.TransportExtra = profileItem.TransportExtra;
+            item.MuxExtra = profileItem.MuxExtra;
         }
 
         var ret = item.ConfigType switch
@@ -2836,6 +2836,8 @@ public static class ConfigDbHandler
         await MigrateProfileExtraV2ToV3();
 
         await MigrateProfileTransportV3ToV4();
+
+        await MigrateProfileMuxExtra();
     }
 
     /// <summary>
@@ -2885,7 +2887,7 @@ public static class ConfigDbHandler
                 $"AND ConfigType NOT IN ({(int)EConfigType.PolicyGroup}, {(int)EConfigType.ProxyChain}) " +
                 $"LIMIT {pageSize} OFFSET {offset}";
             var batch = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(sql);
-            if (batch is null || batch.Count == 0)
+            if (batch is not { Count: > 0 })
             {
                 break;
             }
@@ -3189,6 +3191,93 @@ public static class ConfigDbHandler
         if (items.Count > 0)
         {
             await SQLiteHelper.Instance.UpdateAllAsync(items);
+        }
+    }
+
+    private static async Task MigrateProfileMuxExtra()
+    {
+        const int pageSize = 100;
+        var offset = 0;
+
+        while (true)
+        {
+            var sql = $"SELECT * FROM ProfileItem " +
+                      $"WHERE MuxEnabled = 1 " +
+                      $"LIMIT {pageSize} OFFSET {offset}";
+            var batch = await SQLiteHelper.Instance.QueryAsync<ProfileItem>(sql);
+            if (batch is not { Count: > 0 })
+            {
+                break;
+            }
+
+            var batchSuccessCount = await MigrateProfileMuxExtraSub(batch);
+
+            offset += batch.Count - batchSuccessCount;
+        }
+    }
+
+    private static async Task<int> MigrateProfileMuxExtraSub(List<ProfileItem> batch)
+    {
+        var config = CurrentConfig;
+        var updateProfileItems = new List<ProfileItem>();
+        foreach (var item in batch)
+        {
+            try
+            {
+                if (item.MuxEnabled != true)
+                {
+                    continue;
+                }
+                var xray = Global.XrayMuxSupportConfigType.Contains(item.ConfigType)
+                    ? new MuxExtraItem.XrayMuxItem
+                    {
+                        Enabled = true,
+                        MaxInnerConns = config.Mux4RayUIItem.MaxInnerConns,
+                        XudpMaxInnerConns = config.Mux4RayUIItem.XudpMaxInnerConns,
+                        XudpProxyUDP443 = config.Mux4RayUIItem.XudpProxyUDP443,
+                        MaxReuseTimes = config.Mux4RayUIItem.MaxReuseTimes,
+                        XudpMaxReuseTimes = config.Mux4RayUIItem.XudpMaxReuseTimes,
+                    }
+                    : null;
+                var singBox = Global.SingboxMuxSupportConfigType.Contains(item.ConfigType)
+                    ? new MuxExtraItem.SingBoxMuxItem
+                    {
+                        Enabled = true,
+                        Protocol = config.Mux4SboxUIItem.Protocol,
+                        MaxConnections = config.Mux4SboxUIItem.MaxConnections,
+                        MinStreams = config.Mux4SboxUIItem.MinStreams,
+                        MaxStreams = config.Mux4SboxUIItem.MaxStreams,
+                        Padding = config.Mux4SboxUIItem.Padding,
+                    }
+                    : null;
+                if (xray != null || singBox != null)
+                {
+                    item.SetMuxExtra(new MuxExtraItem { Xray = xray, SingBox = singBox });
+                }
+                item.MuxEnabled = null;
+                updateProfileItems.Add(item);
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog($"MigrateProfileMuxExtra Error: {ex}");
+            }
+        }
+        if (updateProfileItems.Count > 0)
+        {
+            try
+            {
+                var count = await SQLiteHelper.Instance.UpdateAllAsync(updateProfileItems);
+                return count;
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog($"MigrateProfileMuxExtra update error: {ex}");
+                return 0;
+            }
+        }
+        else
+        {
+            return 0;
         }
     }
 
