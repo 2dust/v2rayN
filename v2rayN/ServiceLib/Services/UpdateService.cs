@@ -164,6 +164,11 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private async Task<UpdateResult> CheckUpdateAsync(ECoreType type, bool preRelease, CancellationToken cancellationToken = default)
     {
+        if (type == ECoreType.v2rayN && !CoreInfoManager.Instance.IsCheckUpdateSupported(type))
+        {
+            return new UpdateResult(false, ResUI.MsgNotSupport);
+        }
+
         try
         {
             var result = await GetRemoteVersion(type, preRelease, cancellationToken);
@@ -342,14 +347,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         }
         else if (Utils.IsLinux())
         {
-            return RuntimeInformation.ProcessArchitecture switch
-            {
-                Architecture.Arm64 => coreInfo?.DownloadUrlLinuxArm64,
-                Architecture.RiscV64 => coreInfo?.DownloadUrlLinuxRiscV64,
-                Architecture.LoongArch64 => coreInfo?.DownloadUrlLinuxLoong64,
-                Architecture.X64 => coreInfo?.DownloadUrlLinux64,
-                _ => null,
-            };
+            return coreInfo?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture);
         }
         else if (Utils.IsMacOS())
         {

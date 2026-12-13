@@ -28,7 +28,7 @@ public sealed partial class V2rayRuntime
             build.Rid,
             ToDeploymentName(deployment.Kind),
             supportedRid,
-            deployment.CanCheck,
+            supportedRid && deployment.CanCheck,
             canInstall,
             supportedRid && (selected?.Contains(WebUpdateTarget, StringComparer.Ordinal) ?? true),
             !supportedRid ? "maintenance.webUpdateUnsupported" : deployment.InstallReasonKey ?? runtimeInstallReason,
@@ -193,6 +193,12 @@ public sealed partial class V2rayRuntime
         bool useProxy,
         CancellationToken cancellationToken)
     {
+        var currentRid = WebBuildIdentity.Current.Rid;
+        if (!WebUpdatePackageStager.IsSupportedRid(currentRid))
+        {
+            return WebUpdateReleaseCheck.Failed($"The Web release does not support self-updates for runtime identifier {currentRid}.");
+        }
+
         try
         {
             var repository = WebBuildIdentity.Current.Repository;
@@ -233,7 +239,6 @@ public sealed partial class V2rayRuntime
                 return WebUpdateReleaseCheck.Failed("The Web release manifest version does not match its release tag.");
             }
 
-            var currentRid = WebBuildIdentity.Current.Rid;
             var package = manifest.Packages.FirstOrDefault(item => item.Rid == currentRid);
             if (package is null)
             {

@@ -31,8 +31,6 @@ BUILD_IDENTITY_NAME = "v2rayN.WebAPI.build.json"
 APP_EXECUTABLE_NAMES = {
     "linux-x64": "v2rayN.WebAPI",
     "linux-arm64": "v2rayN.WebAPI",
-    "linux-riscv64": "v2rayN.WebAPI",
-    "linux-loongarch64": "v2rayN.WebAPI",
     "win-x64": "v2rayN.WebAPI.exe",
     "win-arm64": "v2rayN.WebAPI.exe",
 }

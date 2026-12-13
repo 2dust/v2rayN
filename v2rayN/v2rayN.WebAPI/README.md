@@ -140,7 +140,7 @@ the Windows smoke: `Test-Windows.ps1 -Mode startup|update`). The independent `bu
 workflow runs these checks, Windows x64/ARM64 build/startup smoke (the self-update
 replacement/rollback smoke stays on win-x64), native Linux builds, and Linux container builds on
 relevant PRs and pushes to `master`; it can also be dispatched manually or called by a release
-workflow. Releases include Linux x64/ARM64/RISC-V 64/LoongArch 64 and Windows x64/ARM64 packages;
+workflow. The standard WebAPI release packages cover Linux x64/ARM64 and Windows x64/ARM64.
 Linux containers are built for amd64 and arm64.
 
 `Tests/Integration/test-native-update-identity.py <previous-publish-dir> <candidate-publish-dir>`
@@ -167,7 +167,8 @@ worker cleanup, and is included in `Scripts/verify.sh`.
 old helper cannot gain this fix from the candidate package. Stop the instance, back up the
 executable, build identity, data and `.env`, and install the corrected API package. For a failed
 legacy update, retain the previous-application backup and verify the restored application's
-health before discarding it. Systemd/container deployments remain check-only and use redeploy.
+health before discarding it. On platforms listed in the update manifest, systemd and container
+deployments can check for updates. Apply updates by redeploying.
 
 ## Pre-merge product rename and update migration
 
@@ -187,7 +188,7 @@ Do not run the two executables against the same data directory. There is no cros
 helper, executable alias or silent in-place migration. Old-product manifests/packages are not
 accepted by the new updater; new `WebAPI → WebAPI` updates preserve the transactional helper,
 health/PID/lock checks, atomic replacement/rollback and executable/Core/data boundaries.
-Package staging checks Linux ELF64 headers/program tables (x86-64, AArch64, RISC-V, LoongArch) or
+Package staging checks Linux ELF64 headers/program tables (x86-64, AArch64) or
 Windows PE32+ headers (AMD64, ARM64) against the declared RID before replacement; a script,
 truncated image, or wrong-architecture candidate cannot reach shutdown/swap merely by carrying
 the correct JSON identity.
@@ -213,27 +214,29 @@ WebAPI assets, then sign and upload them through the existing `upload-sign.yml` 
 uses the repository GPG key, so a fork that runs this flow publishes with its own
 `GPG_PRIVATE_KEY` secret. `build-WebAPI.yml` can also be dispatched with a tag for package-only
 verification. Web release orchestration and artifact names are RID-based, separately from
-containers and Desktop workflows. riscv64 builds on RISC-V runners with the community .NET SDK;
-loongarch64 builds inside the QEMU loong64 VM with the official Loongson SDK; both run a native
-smoke before packaging. Windows x64/ARM64 have full-install and app-only update ZIPs; Windows
-containers are not built.
+containers and Desktop workflows. Windows x64/ARM64 have full-install and app-only update ZIPs;
+Windows containers are not built.
 
 The API release provides architecture-specific full-install and app-only update ZIPs plus
 `WebAPI-update.json`:
 
-- `v2rayN-linux-64-WebAPI.zip` / `v2rayN-linux-arm64-WebAPI.zip` / `v2rayN-linux-riscv64-WebAPI.zip`
-  / `v2rayN-linux-loong64-WebAPI.zip` — API, runtime files, `.env.example`, and Core bundle.
-- `v2rayN-linux-64-WebAPI-update.zip` / `v2rayN-linux-arm64-WebAPI-update.zip` /
-  `v2rayN-linux-riscv64-WebAPI-update.zip` / `v2rayN-linux-loong64-WebAPI-update.zip` — API
-  executable and build identity only; user data, Core files, credentials, and unrelated files are
-  excluded.
+- `v2rayN-linux-64-WebAPI.zip` / `v2rayN-linux-arm64-WebAPI.zip` — API, runtime files, `.env.example`,
+  and Core bundle.
+- `v2rayN-linux-64-WebAPI-update.zip` / `v2rayN-linux-arm64-WebAPI-update.zip` — API executable and
+  build identity only. The archives exclude user data, Core files, credentials, and unrelated files.
 - `v2rayN-windows-64-WebAPI.zip` / `v2rayN-windows-arm64-WebAPI.zip` — Windows API, runtime/Core
   files, and `.env.example`.
 - `v2rayN-windows-64-WebAPI-update.zip` / `v2rayN-windows-arm64-WebAPI-update.zip` — Windows API
   executable and build identity only; user data, Core files, credentials, and unrelated files are
   excluded.
-- `WebAPI-update.json` — version, commit, per-RID asset names, sizes, and SHA-256 digests. A RID
-  entry a build does not recognize is ignored instead of rejecting the manifest.
+- `WebAPI-update.json` — version, commit, asset names, sizes, and SHA-256 digests for self-update on
+  Linux x64/ARM64 and Windows x64/ARM64. Manifest readers skip unrecognized runtime identifiers.
+
+The separate `build-WebAPI-extra.yml` workflow adds Linux RISC-V 64 and LoongArch 64 ZIPs when
+dispatched manually for a release tag. The `v2rayN-linux-riscv64-WebAPI.zip` and
+`v2rayN-linux-loong64-WebAPI.zip` assets are for manual installation. Their `-update.zip` variants
+are for manual app-only updates. RISC-V 64 builds on RISC-V runners with the community .NET SDK.
+LoongArch 64 builds in a QEMU VM with the Loongson SDK. Both build jobs run smoke tests.
 
 For Docker/Podman, the included `Containerfile` builds only the API and Core runtime.
 The Compose example requires a non-empty Management Key.

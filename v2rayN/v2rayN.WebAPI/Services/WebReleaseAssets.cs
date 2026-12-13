@@ -18,10 +18,14 @@ internal static class WebReleaseAssets
 
     public static string? UpdateAssetName(string? rid) => Find(rid)?.Update;
 
+    public static bool IsKnownRid(string? rid) => Find(rid) is not null;
+
+    public static bool IncludesInManifest(string? rid) => Find(rid)?.IncludeInManifest == true;
+
     private static Entry? Find(string? rid) =>
         rid is not null && Map.TryGetValue(rid, out var entry) ? entry : null;
 
-    private sealed record Entry(string Arch, string Full, string Update);
+    private sealed record Entry(string Arch, string Full, string Update, bool IncludeInManifest);
 
     private static IReadOnlyDictionary<string, Entry> Load()
     {
@@ -35,11 +39,12 @@ internal static class WebReleaseAssets
             var arch = element.GetProperty("arch").GetString();
             var full = element.GetProperty("full").GetString();
             var update = element.GetProperty("update").GetString();
+            var includeInManifest = !element.TryGetProperty("manifest", out var manifest) || manifest.GetBoolean();
             if (string.IsNullOrWhiteSpace(rid)
                 || string.IsNullOrWhiteSpace(arch)
                 || string.IsNullOrWhiteSpace(full)
                 || string.IsNullOrWhiteSpace(update)
-                || !map.TryAdd(rid, new Entry(arch, full, update)))
+                || !map.TryAdd(rid, new Entry(arch, full, update, includeInManifest)))
             {
                 throw new InvalidDataException("The embedded Web release asset map is invalid.");
             }
