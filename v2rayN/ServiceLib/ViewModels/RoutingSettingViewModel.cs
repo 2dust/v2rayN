@@ -144,6 +144,7 @@ public partial class RoutingSettingViewModel : MyReactiveObject
             item = new()
             {
                 Sort = (RoutingItems.Count + 1) * 10,
+                RuleVersion = RoutingItem.CurrentRuleVersion,
             };
         }
         else

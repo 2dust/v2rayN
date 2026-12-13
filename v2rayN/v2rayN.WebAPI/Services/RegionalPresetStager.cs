@@ -228,6 +228,7 @@ internal sealed class RegionalPresetStager(
             {
                 Remarks = $"V4-{entry.Name}",
                 Url = string.Empty,
+                RuleVersion = RoutingItem.CurrentRuleVersion,
                 RuleNum = rules.Count,
                 RuleSet = JsonUtils.Serialize(rules, false),
                 Enabled = true,

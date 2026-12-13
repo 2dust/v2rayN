@@ -107,6 +107,8 @@ public sealed class AppManager
 
         Task.Run(async () => await ConfigDbHandler.MigrateRoutingRuleFinal()).Wait();
 
+        Task.Run(async () => await ConfigDbHandler.MigrateRoutingRuleConditions()).Wait();
+
         Task.Run(async () => await ConfigTextHandler.MigrateConfigText()).Wait();
 
         return true;
