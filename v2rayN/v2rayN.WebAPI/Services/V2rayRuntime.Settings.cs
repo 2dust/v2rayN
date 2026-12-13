@@ -674,7 +674,6 @@ public sealed partial class V2rayRuntime
                 changed = item.Remarks != input.Remarks
                     || item.Url != input.Url
                     || item.Enabled != input.Enabled
-                    || item.Locked != input.Locked
                     || item.CustomIcon != input.CustomIcon
                     || item.CustomRulesetPath4Singbox != input.CustomRulesetPath4Singbox
                     || item.DomainStrategy != input.DomainStrategy
@@ -684,7 +683,6 @@ public sealed partial class V2rayRuntime
                 item.Remarks = input.Remarks;
                 item.Url = input.Url;
                 item.Enabled = input.Enabled;
-                item.Locked = input.Locked;
                 item.CustomIcon = input.CustomIcon;
                 item.CustomRulesetPath4Singbox = input.CustomRulesetPath4Singbox;
                 item.DomainStrategy = input.DomainStrategy;
@@ -745,11 +743,6 @@ public sealed partial class V2rayRuntime
                     {
                         throw new IOException("ServiceLib could not select the fallback routing profile.");
                     }
-                }
-                else
-                {
-                    Config.RoutingBasicItem.RoutingIndexId = string.Empty;
-                    await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
                 }
             }
             return (Removed: true, AffectsCore: item.IsActive);
@@ -1106,8 +1099,7 @@ public sealed partial class V2rayRuntime
                     existingDnsItems,
                     existingRoutingItems,
                     proxy,
-                    token,
-                    Config.RoutingBasicItem.RoutingIndexId),
+                    token),
                 ApplyStagedRegionalPresetAsync,
                 cancellationToken);
         }
@@ -1190,20 +1182,6 @@ public sealed partial class V2rayRuntime
                                     }
                                 }
 
-                                foreach (var itemId in stage.Routing.RemoveItemIds ?? [])
-                                {
-                                    var item = await ConfigDbQuery.GetRoutingItem(itemId);
-                                    if (item is not null)
-                                    {
-                                        await ConfigDbHandler.RemoveRoutingItem(item);
-                                    }
-                                }
-
-                                if (stage.Routing.ClearLegacyRoutingIndex)
-                                {
-                                    Config.RoutingBasicItem.RoutingIndexId = string.Empty;
-                                }
-
                                 var currentRoutes = await ConfigDbQuery.RoutingItems() ?? [];
                                 var hasVersion = stage.Routing.TemplateVersion is { Length: > 0 } version
                                     && currentRoutes.Any(item => item.Remarks?.StartsWith(version, StringComparison.Ordinal) == true);
@@ -1226,16 +1204,6 @@ public sealed partial class V2rayRuntime
                                     if (defaultItem is not null && await ConfigDbHandler.SetDefaultRouting(defaultItem) != 0)
                                     {
                                         throw new IOException("The first staged routing profile could not be activated.");
-                                    }
-                                }
-
-                                if (stage.Routing.ExistingDefaultItemId is { } existingDefaultId)
-                                {
-                                    var existingDefault = currentRoutes.FirstOrDefault(item => item.Id == existingDefaultId);
-                                    if (existingDefault is not null && !existingDefault.IsActive
-                                        && await ConfigDbHandler.SetDefaultRouting(existingDefault) != 0)
-                                    {
-                                        throw new IOException("The migrated default routing profile could not be activated.");
                                     }
                                 }
                             }

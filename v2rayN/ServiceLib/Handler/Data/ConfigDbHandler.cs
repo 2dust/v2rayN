@@ -2472,28 +2472,8 @@ public static class ConfigDbHandler
         var ver = "V4-";
         var items = await ConfigDbQuery.RoutingItems();
 
-        //TODO Temporary code to be removed later
-        var lockItem = items?.FirstOrDefault(t => t.Locked == true);
-        if (lockItem != null)
-        {
-            await ConfigDbHandler.RemoveRoutingItem(lockItem);
-            items = await ConfigDbQuery.RoutingItems();
-        }
-
         if (!blImportAdvancedRules && items.Count() > 0) // items.Count(u => u.Remarks.StartsWith(ver)) > 0)
         {
-            //migrate
-            //TODO Temporary code to be removed later
-            if (CurrentConfig.RoutingBasicItem.RoutingIndexId.IsNotEmpty())
-            {
-                var item = items.FirstOrDefault(t => t.Id == CurrentConfig.RoutingBasicItem.RoutingIndexId);
-                if (item != null)
-                {
-                    await SetDefaultRouting(item);
-                }
-                CurrentConfig.RoutingBasicItem.RoutingIndexId = string.Empty;
-            }
-
             return 0;
         }
 

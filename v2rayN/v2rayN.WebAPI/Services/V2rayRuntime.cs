@@ -252,9 +252,8 @@ public sealed partial class V2rayRuntime(
             async () => await ConfigDbQuery.DNSItems() ?? [],
             ConfigDbHandler.SaveDNSItems);
         await ConfigDbHandler.InitBuiltinFullConfigTemplate();
-        // Keep startup aligned with Desktop's StatusBarViewModel. In particular,
-        // InitBuiltinRouting owns the RoutingIndexId -> IsActive migration and must
-        // run even when a restored Desktop database already has routing rows.
+        // Keep startup aligned with Desktop's StatusBarViewModel, including when a
+        // restored Desktop database already has routing rows.
         await ConfigDbHandler.InitBuiltinRouting();
         _ = await ConfigDbHandler.GetDefaultRouting();
         var restoredSubscriptions = await ConfigDbQuery.SubItems() ?? [];

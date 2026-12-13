@@ -21,7 +21,6 @@ internal static class CoreConfigTestFactory
                 {
                     DomainStrategy = Global.AsIs,
                     DomainStrategy4Singbox = string.Empty,
-                    RoutingIndexId = string.Empty,
                 },
             GuiItem = new GUIItem { EnableStatistics = false, DisplayRealTimeSpeed = false, EnableLog = false },
             MsgUIItem = new MsgUIItem(),

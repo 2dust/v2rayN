@@ -582,7 +582,6 @@ public class RegionalPresetStagingTests
         await staged.Routing.Items[0].Remarks.Should().BeEqualTo("V4-绕过大陆(Whitelist)");
         await staged.Routing.DefaultRemarks.Should().BeEqualTo(staged.Routing.Items[0].Remarks);
         await staged.Routing.Items.All(item => item.RuleNum > 0).Should().BeTrue();
-        await staged.Routing.ExistingDefaultItemId.Should().BeNull();
     }
 
     [Test]
@@ -598,7 +597,6 @@ public class RegionalPresetStagingTests
         await staged.Routing.IsBuiltinFallback.Should().BeTrue();
         await staged.Routing.Items.Count.Should().BeEqualTo(0);
         await staged.Routing.DefaultRemarks.Should().BeNull();
-        await staged.Routing.ExistingDefaultItemId.Should().BeNull();
     }
 
     [Test]

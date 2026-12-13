@@ -15,7 +15,6 @@ public class RoutingParityTests
             RuleSet = "[]",
             RuleNum = 0,
             Enabled = false,
-            Locked = true,
             CustomIcon = "custom-icon",
             CustomRulesetPath4Singbox = "/srv/rules/custom.srs",
             DomainStrategy = "UseIP",
@@ -33,7 +32,6 @@ public class RoutingParityTests
         await reloaded.RuleSet.Should().BeEqualTo(original.RuleSet);
         await reloaded.RuleNum.Should().BeEqualTo(original.RuleNum);
         await reloaded.Enabled.Should().BeEqualTo(original.Enabled);
-        await reloaded.Locked.Should().BeEqualTo(original.Locked);
         await reloaded.CustomIcon.Should().BeEqualTo(original.CustomIcon);
         await reloaded.CustomRulesetPath4Singbox.Should().BeEqualTo(original.CustomRulesetPath4Singbox);
         await reloaded.DomainStrategy.Should().BeEqualTo(original.DomainStrategy);
