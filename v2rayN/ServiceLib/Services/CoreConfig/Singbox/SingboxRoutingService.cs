@@ -363,170 +363,243 @@ public partial class CoreConfigSingboxService
             item.OutboundTag = GenRoutingUserRuleOutbound(item.OutboundTag ?? Global.ProxyTag);
             var rules = _coreConfig.route.rules;
 
-            var rule = new Rule4Sbox();
-            if (item.OutboundTag == "block")
-            {
-                rule.action = "reject";
-            }
-            else
-            {
-                rule.outbound = item.OutboundTag;
-            }
-
-            if (item.Port.IsNotEmpty())
+            var baseRule = new Rule4Sbox();
+            if (!item.Port.IsNullOrEmpty())
             {
                 var portRanges = item.Port.Split(',').Where(it => it.Contains('-')).Select(it => it.Replace("-", ":")).ToList();
                 var ports = item.Port.Split(',').Where(it => !it.Contains('-')).Select(it => it.ToInt()).ToList();
 
-                rule.port_range = portRanges.Count > 0 ? portRanges : null;
-                rule.port = ports.Count > 0 ? ports : null;
+                baseRule.port_range = portRanges.Count > 0 ? portRanges : null;
+                baseRule.port = ports.Count > 0 ? ports : null;
             }
-            if (item.Network.IsNotEmpty())
+            if (!item.Network.IsNullOrEmpty())
             {
-                rule.network = Utils.String2List(item.Network);
+                baseRule.network = Utils.String2List(item.Network);
             }
-            if (item.Protocol?.Count > 0)
+            baseRule.protocol = item.Protocol.NullIfEmpty();
+            baseRule.inbound = item.InboundTag.NullIfEmpty();
+
+            var conditions = new List<Rule4Sbox>();
+            var domainRule = BuildDomainRule(item.Domain);
+            if (domainRule != null)
             {
-                rule.protocol = item.Protocol;
+                conditions.Add(domainRule);
             }
-            if (item.InboundTag?.Count >= 0)
+            var ipRule = BuildIpRule(item.Ip);
+            if (ipRule != null)
             {
-                rule.inbound = item.InboundTag;
+                conditions.Add(ipRule);
             }
-            var rule1 = JsonUtils.DeepCopy(rule);
-            var rule2 = JsonUtils.DeepCopy(rule);
-            var rule3 = JsonUtils.DeepCopy(rule);
-
-            var hasDomainIp = false;
-            if (item.Domain?.Count > 0)
+            var processRules = BuildProcessRules(item.Process);
+            if (processRules.Count == 1)
             {
-                var countDomain = 0;
-                foreach (var it in item.Domain)
-                {
-                    if (ParseV2Domain(it, rule1))
-                    {
-                        countDomain++;
-                    }
-                }
-                if (countDomain > 0)
-                {
-                    rules.Add(rule1);
-                    hasDomainIp = true;
-                }
+                conditions.Add(processRules[0]);
             }
-
-            if (item.Ip?.Count > 0)
+            else if (processRules.Count > 1)
             {
-                var countIp = 0;
-                var negativeIpList = item.Ip.Where(it => it.StartsWith('!')).ToList();
-                if (negativeIpList.Count > 0)
+                conditions.Add(new Rule4Sbox
                 {
-                    var positiveIpList = item.Ip.Except(negativeIpList).ToList();
-                    var positiveRule = rule2;
-                    positiveRule = JsonUtils.DeepCopy(rule2);
-                    positiveRule.outbound = null;
-                    positiveRule.action = null;
-                    foreach (var it in positiveIpList)
-                    {
-                        if (ParseV2Address(it, positiveRule))
-                        {
-                            countIp++;
-                        }
-                    }
-                    var negativeRule = new Rule4Sbox();
-                    foreach (var it in negativeIpList)
-                    {
-                        // Remove first '!' and trim spaces
-                        var ip = it[1..].Trim();
-                        if (ParseV2Address(ip, negativeRule))
-                        {
-                            countIp++;
-                        }
-                    }
-                    negativeRule.invert = true;
-                    rule2 = new Rule4Sbox()
-                    {
-                        outbound = rule2.outbound,
-                        action = rule2.action,
-                        type = "logical",
-                        mode = "or",
-                        rules = [
-                            positiveRule,
-                            negativeRule
-                        ]
-                    };
-                }
-                else
-                {
-                    foreach (var it in item.Ip)
-                    {
-                        if (ParseV2Address(it, rule2))
-                        {
-                            countIp++;
-                        }
-                    }
-                }
-                if (countIp > 0)
-                {
-                    rules.Add(rule2);
-                    hasDomainIp = true;
-                }
+                    type = "logical",
+                    mode = "or",
+                    rules = processRules,
+                });
             }
 
-            if (item.Process?.Count > 0)
+            var hasBaseCondition = baseRule.port != null
+                || baseRule.port_range != null
+                || baseRule.network != null
+                || baseRule.protocol != null
+                || baseRule.inbound != null;
+
+            if (conditions.Count == 0)
             {
-                var ruleProcName = JsonUtils.DeepCopy(rule3);
-                ruleProcName.process_name ??= [];
-                var ruleProcPath = JsonUtils.DeepCopy(rule3);
-                ruleProcPath.process_path ??= [];
-                foreach (var process in item.Process)
+                if (hasBaseCondition)
                 {
-                    // sing-box doesn't support this, fall back to process name match
-                    if (process is "self/" or "xray/")
-                    {
-                        ruleProcName.process_name.Add(Utils.GetExeName("sing-box"));
-                        continue;
-                    }
-
-                    if (process.Contains('/') || process.Contains('\\'))
-                    {
-                        var procPath = process;
-                        if (Utils.IsWindows())
-                        {
-                            procPath = procPath.Replace('/', '\\');
-                        }
-                        ruleProcPath.process_path.Add(procPath);
-                        continue;
-                    }
-
-                    // sing-box strictly matches the exe suffix on Windows
-                    var procName = Utils.GetExeName(process);
-
-                    ruleProcName.process_name.Add(procName);
+                    ApplyOutbound(baseRule, item.OutboundTag);
+                    rules.Add(baseRule);
                 }
-
-                if (ruleProcName.process_name.Count > 0)
-                {
-                    rules.Add(ruleProcName);
-                    hasDomainIp = true;
-                }
-
-                if (ruleProcPath.process_path.Count > 0)
-                {
-                    rules.Add(ruleProcPath);
-                    hasDomainIp = true;
-                }
+                return;
             }
 
-            if (!hasDomainIp
-                && (rule.port != null || rule.port_range != null || rule.protocol != null || rule.inbound != null || rule.network != null))
+            if (conditions.Count == 1)
             {
-                rules.Add(rule);
+                var condition = conditions[0];
+                if (condition.type != "logical")
+                {
+                    MergeBaseCondition(condition, baseRule);
+                    ApplyOutbound(condition, item.OutboundTag);
+                    rules.Add(condition);
+                    return;
+                }
+                if (!hasBaseCondition)
+                {
+                    ApplyOutbound(condition, item.OutboundTag);
+                    rules.Add(condition);
+                    return;
+                }
             }
+
+            // sing-box ORs domain and IP within a single default rule, so an AND
+            // between them (and the process match) needs a logical rule.
+            var subRules = new List<Rule4Sbox>(conditions.Count + 1);
+            if (hasBaseCondition)
+            {
+                subRules.Add(baseRule);
+            }
+            subRules.AddRange(conditions);
+
+            var logicalRule = new Rule4Sbox
+            {
+                type = "logical",
+                mode = "and",
+                rules = subRules,
+            };
+            ApplyOutbound(logicalRule, item.OutboundTag);
+            rules.Add(logicalRule);
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+        }
+    }
+
+    private static Rule4Sbox? BuildDomainRule(List<string>? domains)
+    {
+        if (domains is not { Count: > 0 })
+        {
+            return null;
+        }
+        var rule = new Rule4Sbox();
+        var count = 0;
+        foreach (var domain in domains)
+        {
+            if (ParseV2Domain(domain, rule))
+            {
+                count++;
+            }
+        }
+        if (count > 0)
+        {
+            return rule;
+        }
+        return null;
+    }
+
+    private static Rule4Sbox? BuildIpRule(List<string>? ips)
+    {
+        if (ips is not { Count: > 0 })
+        {
+            return null;
+        }
+
+        var negativeIps = ips.Where(it => it.StartsWith('!')).ToList();
+        var positiveRule = new Rule4Sbox();
+        var positiveCount = 0;
+        foreach (var ip in ips.Except(negativeIps))
+        {
+            if (ParseV2Address(ip, positiveRule))
+            {
+                positiveCount++;
+            }
+        }
+
+        var negativeRule = new Rule4Sbox();
+        var negativeCount = 0;
+        foreach (var it in negativeIps)
+        {
+            // Remove first '!' and trim spaces
+            var ip = it[1..].Trim();
+            if (ParseV2Address(ip, negativeRule))
+            {
+                negativeCount++;
+            }
+        }
+
+        if (positiveCount == 0 && negativeCount == 0)
+        {
+            return null;
+        }
+        if (negativeCount == 0)
+        {
+            return positiveRule;
+        }
+
+        negativeRule.invert = true;
+        if (positiveCount == 0)
+        {
+            return negativeRule;
+        }
+
+        return new Rule4Sbox
+        {
+            type = "logical",
+            mode = "or",
+            rules = [positiveRule, negativeRule],
+        };
+    }
+
+    private static List<Rule4Sbox> BuildProcessRules(List<string>? processes)
+    {
+        var result = new List<Rule4Sbox>();
+        if (processes is not { Count: > 0 })
+        {
+            return result;
+        }
+        var nameRule = new Rule4Sbox();
+        var pathRule = new Rule4Sbox();
+        foreach (var process in processes)
+        {
+            // sing-box doesn't support this, fall back to process name match
+            if (process is "self/" or "xray/")
+            {
+                (nameRule.process_name ??= []).Add(Utils.GetExeName("sing-box"));
+                continue;
+            }
+
+            if (process.Contains('/') || process.Contains('\\'))
+            {
+                var procPath = process;
+                if (Utils.IsWindows())
+                {
+                    procPath = procPath.Replace('/', '\\');
+                }
+                (pathRule.process_path ??= []).Add(procPath);
+                continue;
+            }
+
+            // sing-box strictly matches the exe suffix on Windows
+            (nameRule.process_name ??= []).Add(Utils.GetExeName(process));
+        }
+
+        if (nameRule.process_name?.Count > 0)
+        {
+            result.Add(nameRule);
+        }
+        if (pathRule.process_path?.Count > 0)
+        {
+            result.Add(pathRule);
+        }
+        return result;
+    }
+
+    private static void MergeBaseCondition(Rule4Sbox condition, Rule4Sbox baseRule)
+    {
+        condition.port = baseRule.port;
+        condition.port_range = baseRule.port_range;
+        condition.network = baseRule.network;
+        condition.protocol = baseRule.protocol;
+        condition.inbound = baseRule.inbound;
+    }
+
+    private static void ApplyOutbound(Rule4Sbox rule, string? outboundTag)
+    {
+        if (outboundTag == Global.BlockTag)
+        {
+            rule.action = "reject";
+        }
+        else
+        {
+            rule.outbound = outboundTag;
         }
     }
 
