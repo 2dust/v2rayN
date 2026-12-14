@@ -23,7 +23,7 @@ jobs:
 
       - name: Update Certificate
         run: |
-          dotnet run .github/scripts/UpdateCert.cs
+          dotnet run scripts/UpdateCert.cs
 
       - name: Create Pull Request
         uses: peter-evans/create-pull-request@v8

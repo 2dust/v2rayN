@@ -1020,14 +1020,7 @@ public sealed partial class V2rayRuntime
                 _ => null,
             }
             : Utils.IsLinux()
-                ? RuntimeInformation.ProcessArchitecture switch
-                {
-                    Architecture.Arm64 => coreInfo.DownloadUrlLinuxArm64,
-                    Architecture.RiscV64 => coreInfo.DownloadUrlLinuxRiscV64,
-                    Architecture.LoongArch64 => coreInfo.DownloadUrlLinuxLoong64,
-                    Architecture.X64 => coreInfo.DownloadUrlLinux64,
-                    _ => null,
-                }
+                ? coreInfo.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture)
                 : Utils.IsMacOS()
                     ? RuntimeInformation.ProcessArchitecture switch
                     {
@@ -1331,7 +1324,7 @@ public sealed partial class V2rayRuntime
             Path.Combine(binDirectory, "geosite.dat"),
             Path.Combine(binDirectory, "geoip.dat"),
         };
-        if (string.IsNullOrEmpty(Config.ConstItem.GeoSourceUrl))
+        if (string.IsNullOrEmpty(Config.RoutingBasicItem.GeoSourceUrl))
         {
             required.AddRange(Global.OtherGeoUrls.Select(url => Path.Combine(binDirectory, Path.GetFileName(url))));
         }

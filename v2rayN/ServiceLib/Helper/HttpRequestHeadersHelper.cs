@@ -80,6 +80,8 @@ public static class HttpRequestHeadersHelper
         IReadOnlyDictionary<string, string> headers)
         : DelegatingHandler(innerHandler)
     {
+        private bool _disposed;
+
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
@@ -106,6 +108,20 @@ public static class HttpRequestHeadersHelper
             }
 
             return base.SendAsync(request, cancellationToken);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (!disposing || _disposed)
+            {
+                return;
+            }
+            _disposed = true;
+            // DelegatingHandler skips disposing InnerHandler once a request has been sent,
+            // so the wrapped download handlers would never be released. base.Dispose is not
+            // called on purpose: it would release InnerHandler a second time when no request
+            // has started yet.
+            InnerHandler?.Dispose();
         }
     }
 }

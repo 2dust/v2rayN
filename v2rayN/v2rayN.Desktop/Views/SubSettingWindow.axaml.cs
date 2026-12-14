@@ -7,6 +7,7 @@ namespace v2rayN.Desktop.Views;
 public partial class SubSettingWindow : WindowBase<SubSettingViewModel>
 {
     private bool _manualClose = false;
+    private bool _isDndRegistered = false;
 
     public SubSettingWindow()
     {
@@ -33,6 +34,16 @@ public partial class SubSettingWindow : WindowBase<SubSettingViewModel>
             this.BindCommand(ViewModel, vm => vm.SubDeleteCmd, v => v.menuSubDelete2).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.SubEditCmd, v => v.menuSubEdit2).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.SubShareCmd, v => v.menuSubShare2).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.MoveTopCmd, v => v.menuMoveTop).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.MoveUpCmd, v => v.menuMoveUp).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.MoveDownCmd, v => v.menuMoveDown).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.MoveBottomCmd, v => v.menuMoveBottom).DisposeWith(disposables);
+
+            if (ConfigTextHandler.Config.UiItem.EnableDragDropSort && !_isDndRegistered)
+            {
+                DataGridDragSort.Attach(lstSubscription, new SubItemRowDropHandler(ViewModel));
+                _isDndRegistered = true;
+            }
 
             ViewModel.ShowYesNoInteraction.RegisterHandler(async interaction =>
             {
@@ -106,5 +117,29 @@ public partial class SubSettingWindow : WindowBase<SubSettingViewModel>
     private void Window_Loaded(object? sender, RoutedEventArgs e)
     {
         lstSubscription.Focus();
+    }
+
+    private sealed class SubItemRowDropHandler(SubSettingViewModel viewModel) : IDataGridRowDropHandler
+    {
+        private readonly DataGridRowReorderHandler _reorderHandler = new();
+
+        public bool Validate(DataGridRowDropEventArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            return _reorderHandler.Validate(args);
+        }
+
+        public bool Execute(DataGridRowDropEventArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+
+            if (!_reorderHandler.Execute(args))
+            {
+                return false;
+            }
+
+            _ = viewModel.SaveSortAsync();
+            return true;
+        }
     }
 }

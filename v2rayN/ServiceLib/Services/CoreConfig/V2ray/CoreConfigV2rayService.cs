@@ -66,7 +66,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             }
 
             var finalRule = BuildFinalRule();
-            if (!string.IsNullOrEmpty(finalRule?.balancerTag))
+            if (!string.IsNullOrEmpty(finalRule?.balancerTag)
+                || finalRule?.outboundTag != Global.ProxyTag)
             {
                 _coreConfig.routing.rules.Add(finalRule);
             }
@@ -122,6 +123,10 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                     continue;
                 }
                 if (!it.ConfigType.IsComplexType() && it.Port <= 0)
+                {
+                    continue;
+                }
+                if (InsecureNodeChecker.IsInsecure(it.Profile, context.RunCoreType))
                 {
                     continue;
                 }
@@ -192,7 +197,6 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 {
                     inboundTag = [inbound.tag],
                     outboundTag = tag,
-                    type = "field"
                 };
                 if (isBalancer)
                 {
@@ -276,7 +280,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 },
             });
 
-            _coreConfig.routing.rules.Add(BuildFinalRule());
+            _coreConfig.routing.rules.Add(BuildFinalRule(false));
 
             if (_config.CoreBasicItem.EnableFragment)
             {

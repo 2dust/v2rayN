@@ -31,8 +31,6 @@ BUILD_IDENTITY_NAME = "v2rayN.WebAPI.build.json"
 APP_EXECUTABLE_NAMES = {
     "linux-x64": "v2rayN.WebAPI",
     "linux-arm64": "v2rayN.WebAPI",
-    "linux-riscv64": "v2rayN.WebAPI",
-    "linux-loongarch64": "v2rayN.WebAPI",
     "win-x64": "v2rayN.WebAPI.exe",
     "win-arm64": "v2rayN.WebAPI.exe",
 }
@@ -69,6 +67,8 @@ def load_assets() -> dict[str, dict[str, str]]:
         values = (entry.get("rid"), entry.get("arch"), entry.get("full"), entry.get("update"))
         if not all(isinstance(value, str) and value for value in values) or values[0] in assets:
             fail(f"{ASSET_MAP_PATH} contains an invalid or duplicate asset entry")
+        if entry.get("manifest", True) is False:
+            continue
         assets[values[0]] = {"arch": values[1], "full": values[2], "update": values[3]}
     if not assets:
         fail(f"{ASSET_MAP_PATH} contains no assets")

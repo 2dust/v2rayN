@@ -1080,9 +1080,6 @@
   <data name="TbPath7" xml:space="preserve">
     <value>Mot de passe d’obfuscation (obfs password)</value>
   </data>
-  <data name="TbRuleMatchingTips" xml:space="preserve">
-    <value>(Domaine ou IP ou nom de processus) avec Port et Protocole et InboundTag =&gt; OutboundTag</value>
-  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>Défilement automatique vers la fin</value>
   </data>

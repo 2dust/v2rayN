@@ -116,6 +116,7 @@ public static class ConfigTextHandler
             config.GuiItem.RootCertProvider = Global.RootCertProviders.First();
         }
         config.MsgUIItem ??= new();
+        config.SubscriptionWorkflowItem ??= new();
 
         config.UiItem ??= new();
         config.UiItem.MainColumnItem ??= [];
@@ -142,8 +143,6 @@ public static class ConfigTextHandler
                 ? Global.Languages.First()
                 : Global.Languages[2];
         }
-
-        config.ConstItem ??= new ConstItem();
 
         config.SimpleDNSItem ??= ConfigDbHandler.InitBuiltinSimpleDNS();
         config.SimpleDNSItem.BlockAAAAQuery ??= false;
@@ -377,4 +376,36 @@ public static class ConfigTextHandler
     }
 
     #endregion DefaultServer
+
+    #region Migrate
+
+    public static async Task MigrateConfigText()
+    {
+        if (Config?.ConstItem != null)
+        {
+            Config.GuiItem ??= new GUIItem();
+            Config.RoutingBasicItem ??= new RoutingBasicItem();
+
+            Config.GuiItem.SubConvertUrl ??= Config.ConstItem.SubConvertUrl;
+
+            Config.RoutingBasicItem.GeoSourceUrl ??= Config.ConstItem.GeoSourceUrl;
+            Config.RoutingBasicItem.SrsSourceUrl ??= Config.ConstItem.SrsSourceUrl;
+            Config.RoutingBasicItem.RouteRulesTemplateSourceUrl ??= Config.ConstItem.RouteRulesTemplateSourceUrl;
+
+            Config?.ConstItem = null;
+
+            await SaveConfig();
+        }
+
+        if ((Config?.GuiItem?.AutoUpdateInterval ?? 0) != 0)
+        {
+            Config?.RoutingBasicItem?.AutoUpdateInterval = Config.GuiItem.AutoUpdateInterval;
+
+            Config.GuiItem.AutoUpdateInterval = 0;
+
+            await SaveConfig();
+        }
+    }
+
+    #endregion Migrate
 }

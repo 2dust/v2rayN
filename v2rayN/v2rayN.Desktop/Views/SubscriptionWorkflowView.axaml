@@ -1,0 +1,124 @@
+
+<UserControl
+    x:Class="v2rayN.Desktop.Views.SubscriptionWorkflowView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
+    xmlns:dto="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
+    xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
+    MinWidth="600"
+    d:DesignHeight="600"
+    d:DesignWidth="800"
+    x:DataType="vms:SubscriptionWorkflowViewModel"
+    Design.DataContext="{x:Static dd:DesignData.SubscriptionWorkflow}"
+    mc:Ignorable="d">
+    <Border
+        Margin="{StaticResource Margin4}"
+        VerticalAlignment="Center"
+        Theme="{DynamicResource CardBorder}">
+        <DockPanel Margin="16">
+            <StackPanel
+                Margin="0,16,0,0"
+                HorizontalAlignment="Right"
+                DockPanel.Dock="Bottom"
+                Orientation="Horizontal"
+                Spacing="8">
+
+                <Button
+                    x:Name="btnRun"
+                    MinWidth="100"
+                    Content="{x:Static resx:ResUI.LvSubscriptionWorkflowRun}"
+                    IsDefault="True" />
+                <Button
+                    x:Name="btnClose"
+                    MinWidth="100"
+                    Margin="{StaticResource MarginLr8}"
+                    Content="{x:Static resx:ResUI.menuClose}"
+                    IsCancel="True" />
+            </StackPanel>
+            <StackPanel Spacing="12">
+                <TextBlock
+                    FontSize="18"
+                    FontWeight="Bold"
+                    Text="{x:Static resx:ResUI.LvSubscriptionWorkflow}" />
+                <Border
+                    Padding="8"
+                    BorderBrush="Gray"
+                    BorderThickness="1">
+                    <ScrollViewer Height="200" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl x:Name="subscriptionList">
+                            <ItemsControl.Styles>
+                                <Style Selector="ContentPresenter">
+                                    <Setter Property="Margin" Value="0,4" />
+                                </Style>
+                            </ItemsControl.Styles>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="dto:SubscriptionWorkflowModel">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <ToggleSwitch
+                                            VerticalAlignment="Center"
+                                            IsChecked="{Binding IsSelected}"
+                                            OffContent=""
+                                            OnContent="" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Text="{Binding Remarks}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Border>
+                <StackPanel x:Name="subscriptionOptions" Spacing="14">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <ToggleSwitch
+                            x:Name="chkUseProxy"
+                            OffContent=""
+                            OnContent="" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.LvSubscriptionWorkflowUpdateWithProxy}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <ToggleSwitch
+                            x:Name="chkAutoTest"
+                            IsChecked="True"
+                            OffContent=""
+                            OnContent="" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.LvSubscriptionWorkflowAutoTest}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <ToggleSwitch
+                            x:Name="chkAutoRemove"
+                            OffContent=""
+                            OnContent="" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.LvSubscriptionWorkflowAutoRemoveInvalid}" />
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                        <ToggleSwitch
+                            x:Name="chkAutoSort"
+                            IsChecked="True"
+                            OffContent=""
+                            OnContent="" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{x:Static resx:ResUI.LvSubscriptionWorkflowAutoSort}" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+        </DockPanel>
+    </Border>
+</UserControl>

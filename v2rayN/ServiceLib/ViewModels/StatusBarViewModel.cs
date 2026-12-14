@@ -220,6 +220,16 @@ public partial class StatusBarViewModel : MyReactiveObject
         sb.AppendLine($"{cmd} HTTPS_PROXY={Global.HttpProtocol}{address}");
         sb.AppendLine($"{cmd} ALL_PROXY={Global.Socks5Protocol}{address}");
 
+        if (Utils.IsWindows())
+        {
+            // The CMD "set" lines above are harmless in PowerShell, so both shells can use the same clipboard text.
+            // Environment variable names are case-insensitive on Windows, so the lowercase names are enough.
+            sb.AppendLine("");
+            sb.AppendLine($"$env:http_proxy=\"{Global.HttpProtocol}{address}\"");
+            sb.AppendLine($"$env:https_proxy=\"{Global.HttpProtocol}{address}\"");
+            sb.AppendLine($"$env:all_proxy=\"{Global.Socks5Protocol}{address}\"");
+        }
+
         await SetClipboardDataInteraction.HandleSafe(sb.ToString());
     }
 

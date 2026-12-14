@@ -28,7 +28,7 @@ public sealed partial class V2rayRuntime
             build.Rid,
             ToDeploymentName(deployment.Kind),
             supportedRid,
-            deployment.CanCheck,
+            supportedRid && deployment.CanCheck,
             canInstall,
             supportedRid && (selected?.Contains(WebUpdateTarget, StringComparer.Ordinal) ?? true),
             !supportedRid ? "maintenance.webUpdateUnsupported" : deployment.InstallReasonKey ?? runtimeInstallReason,
@@ -193,6 +193,12 @@ public sealed partial class V2rayRuntime
         bool useProxy,
         CancellationToken cancellationToken)
     {
+        var currentRid = WebBuildIdentity.Current.Rid;
+        if (!WebUpdatePackageStager.IsSupportedRid(currentRid))
+        {
+            return WebUpdateReleaseCheck.Failed($"The Web release does not support self-updates for runtime identifier {currentRid}.");
+        }
+
         try
         {
             var repository = WebBuildIdentity.Current.Repository;
@@ -211,8 +217,8 @@ public sealed partial class V2rayRuntime
                 return WebUpdateReleaseCheck.Failed("No v2rayN releases with Web update packages were found for this channel.");
             }
 
-            candidates.Sort((left, right) => new ServiceLib.Models.Dto.SemanticVersion(right.Version)
-                .CompareTo(new ServiceLib.Models.Dto.SemanticVersion(left.Version)));
+            candidates.Sort((left, right) => ServiceLib.Models.Dto.SemanticVersion.ParseOrZero(right.Version)
+                .CompareTo(ServiceLib.Models.Dto.SemanticVersion.ParseOrZero(left.Version)));
             var selected = candidates[0];
             if (!WebReleaseChannel.IsTrustedAssetUrl(selected.ManifestUrl, repository, selected.Tag, WebReleaseChannel.ManifestAssetName))
             {
@@ -233,7 +239,6 @@ public sealed partial class V2rayRuntime
                 return WebUpdateReleaseCheck.Failed("The Web release manifest version does not match its release tag.");
             }
 
-            var currentRid = WebBuildIdentity.Current.Rid;
             var package = manifest.Packages.FirstOrDefault(item => item.Rid == currentRid);
             if (package is null)
             {
@@ -257,8 +262,8 @@ public sealed partial class V2rayRuntime
                 currentVersion, manifest.Version, allowPrerelease, WebBuildIdentity.Current.Commit, manifest.Commit);
             var detail = updateAvailable
                 ? "A newer v2rayN.WebAPI release is available."
-                : new ServiceLib.Models.Dto.SemanticVersion(currentVersion)
-                    .CompareTo(new ServiceLib.Models.Dto.SemanticVersion(manifest.Version)) > 0
+                : ServiceLib.Models.Dto.SemanticVersion.ParseOrZero(currentVersion)
+                    .CompareTo(ServiceLib.Models.Dto.SemanticVersion.ParseOrZero(manifest.Version)) > 0
                     ? "This Web build is newer than the latest release in the selected channel."
                     : "The v2rayN.WebAPI build is up to date.";
             return new WebUpdateReleaseCheck(updateAvailable, manifest.Version, manifest.Commit, manifest, package, null, detail);

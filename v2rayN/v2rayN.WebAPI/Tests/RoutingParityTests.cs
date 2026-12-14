@@ -15,11 +15,11 @@ public class RoutingParityTests
             RuleSet = "[]",
             RuleNum = 0,
             Enabled = false,
-            Locked = true,
             CustomIcon = "custom-icon",
             CustomRulesetPath4Singbox = "/srv/rules/custom.srs",
             DomainStrategy = "UseIP",
             DomainStrategy4Singbox = "prefer_ipv4",
+            FinalOutboundTag = "direct",
             Sort = 19,
             IsActive = true,
         };
@@ -32,11 +32,11 @@ public class RoutingParityTests
         await reloaded.RuleSet.Should().BeEqualTo(original.RuleSet);
         await reloaded.RuleNum.Should().BeEqualTo(original.RuleNum);
         await reloaded.Enabled.Should().BeEqualTo(original.Enabled);
-        await reloaded.Locked.Should().BeEqualTo(original.Locked);
         await reloaded.CustomIcon.Should().BeEqualTo(original.CustomIcon);
         await reloaded.CustomRulesetPath4Singbox.Should().BeEqualTo(original.CustomRulesetPath4Singbox);
         await reloaded.DomainStrategy.Should().BeEqualTo(original.DomainStrategy);
         await reloaded.DomainStrategy4Singbox.Should().BeEqualTo(original.DomainStrategy4Singbox);
+        await reloaded.FinalOutboundTag.Should().BeEqualTo(original.FinalOutboundTag);
         await reloaded.Sort.Should().BeEqualTo(original.Sort);
         await reloaded.IsActive.Should().BeEqualTo(original.IsActive);
     }
@@ -47,7 +47,6 @@ public class RoutingParityTests
         var original = new RulesItem
         {
             Id = "rule-id",
-            Type = "field",
             Port = "80,443",
             Network = "tcp,udp",
             InboundTag = ["socks", "tun"],

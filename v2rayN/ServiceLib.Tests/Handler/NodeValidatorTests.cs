@@ -32,7 +32,7 @@ public class NodeValidatorTests
             IndexId = $"vless-{network}",
             ConfigType = EConfigType.VLESS,
             Remarks = network,
-            Address = "example.com",
+            Address = "127.0.0.1",
             Port = 443,
             Password = "01234567-89ab-cdef-0123-456789abcdef",
             Network = network,

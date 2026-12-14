@@ -16,9 +16,6 @@ RPM_TOPDIR="${HOME}/rpmbuild"
 
 NUGET_CACHE_DIR=""
 DOTNET_NUPKG_BASE="${DOTNET_NUPKG_BASE:-https://github.com/autorepobot/dotnet-nupkg-prebuild/releases/download}"
-SKIASHARP_BASE="${SKIASHARP_BASE:-https://github.com/autorepobot/SkiaSharp-ppc64le/releases/download}"
-SkiaSharp_VERSION="${SkiaSharp_VERSION:-3.119.4}"
-HarfBuzzSharp_VERSION="${HarfBuzzSharp_VERSION:-8.3.1.5}"
 
 DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-10.0.115}"
 
@@ -26,11 +23,6 @@ DOTNET_RISCV_VERSION="${DOTNET_RISCV_VERSION:-10.0.115}"
 DOTNET_RISCV_BASE="${DOTNET_RISCV_BASE:-https://github.com/autorepobot/dotnet-riscv/releases/download}"
 DOTNET_RISCV_FILE="dotnet-sdk-${DOTNET_RISCV_VERSION}-linux-riscv64.tar.gz"
 DOTNET_RISCV_SDK_URL="${DOTNET_RISCV_SDK_URL:-${DOTNET_RISCV_BASE}/${DOTNET_RISCV_VERSION}/${DOTNET_RISCV_FILE}}"
-
-DOTNET_PPC64LE_VERSION="${DOTNET_PPC64LE_VERSION:-10.0.115}"
-DOTNET_PPC64LE_BASE="${DOTNET_PPC64LE_BASE:-https://github.com/IBM/dotnet-s390x/releases/download}"
-DOTNET_PPC64LE_FILE="dotnet-sdk-${DOTNET_PPC64LE_VERSION}-linux-ppc64le.tar.gz"
-DOTNET_PPC64LE_SDK_URL="${DOTNET_PPC64LE_SDK_URL:-${DOTNET_PPC64LE_BASE}/v${DOTNET_PPC64LE_VERSION}/${DOTNET_PPC64LE_FILE}}"
 
 DOTNET_LOONGARCH_VERSION="${DOTNET_LOONGARCH_VERSION:-10.0.115}"
 DOTNET_LOONGARCH_TAG="${DOTNET_LOONGARCH_TAG:-v10.0.115-loongarch64}"
@@ -115,8 +107,8 @@ This script only supports: RHEL / Rocky / AlmaLinux / Fedora / CentOS."
   esac
 
   case "$HOST_ARCH" in
-    x86_64|aarch64|riscv64|ppc64le|loongarch64) ;;
-    *) die "Only supports x86_64 / aarch64 / riscv64 / ppc64le / loongarch64" ;;
+    x86_64|aarch64|riscv64|loongarch64) ;;
+    *) die "Only supports x86_64 / aarch64 / riscv64 / loongarch64 hosts" ;;
   esac
 
   current_kernel="$(uname -r)"
@@ -148,11 +140,11 @@ install_dependencies() {
 
         dotnet --info >/dev/null 2>&1 && install_ok=1
         ;;
-      riscv64|ppc64le|loongarch64)
+      riscv64|loongarch64)
         install_ok=1
         ;;
       *)
-        die "Only supports x86_64 / aarch64 / riscv64 / ppc64le / loongarch64"
+        die "Only supports x86_64 / aarch64 / riscv64 / loongarch64 hosts"
         ;;
     esac
   fi
@@ -171,11 +163,6 @@ prepare_cross_rpm_tools() {
   local objdump_tool=""
 
   case "$HOST_ARCH:$target" in
-    x86_64:ppc64le|aarch64:ppc64le)
-      package="gcc-powerpc64le-linux-gnu"
-      strip_tool="powerpc64le-linux-gnu-strip"
-      objdump_tool="powerpc64le-linux-gnu-objdump"
-      ;;
     x86_64:riscv64|aarch64:riscv64)
       package="gcc-riscv64-linux-gnu"
       strip_tool="riscv64-linux-gnu-strip"
@@ -208,7 +195,8 @@ prepare_cross_rpm_tools() {
 
 prepare_workspace() {
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-  cd "$SCRIPT_DIR"
+  REPO_ROOT="$(dirname -- "$SCRIPT_DIR")"
+  cd "$REPO_ROOT"
 
   if [[ -f .gitmodules ]]; then
     git submodule sync --recursive || true
@@ -339,26 +327,34 @@ resolve_version() {
 }
 
 download_nuget_packages() {
+  local -a requested=("$@")
+  local -a urls=()
+  local arch=""
+  local riscv_rt=""
+  local loong_rt=""
+
   NUGET_CACHE_DIR="$(mktemp -d)"
 
-  local riscv_rt ppc64le_rt loong_rt
-  riscv_rt="$(get_runtime_version "$DOTNET_RISCV_VERSION")"
-  ppc64le_rt="$(get_runtime_version "$DOTNET_PPC64LE_VERSION")"
-  loong_rt="$(get_runtime_version "$DOTNET_LOONGARCH_VERSION")"
-
-  local urls=(
-    "${DOTNET_NUPKG_BASE}/${loong_rt}/Microsoft.AspNetCore.App.Runtime.linux-loongarch64.${loong_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${ppc64le_rt}/Microsoft.AspNetCore.App.Runtime.linux-ppc64le.${ppc64le_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${riscv_rt}/Microsoft.AspNetCore.App.Runtime.linux-riscv64.${riscv_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${loong_rt}/Microsoft.NETCore.App.Host.linux-loongarch64.${loong_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${ppc64le_rt}/Microsoft.NETCore.App.Host.linux-ppc64le.${ppc64le_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${riscv_rt}/Microsoft.NETCore.App.Host.linux-riscv64.${riscv_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${loong_rt}/Microsoft.NETCore.App.Runtime.linux-loongarch64.${loong_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${ppc64le_rt}/Microsoft.NETCore.App.Runtime.linux-ppc64le.${ppc64le_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${riscv_rt}/Microsoft.NETCore.App.Runtime.linux-riscv64.${riscv_rt}.nupkg"
-    "${SKIASHARP_BASE}/v${SkiaSharp_VERSION}/SkiaSharp.NativeAssets.Linux.${SkiaSharp_VERSION}.nupkg"
-    "${SKIASHARP_BASE}/v${SkiaSharp_VERSION}/HarfBuzzSharp.NativeAssets.Linux.${HarfBuzzSharp_VERSION}.nupkg"
-  )
+  for arch in "${requested[@]}"; do
+    case "$arch" in
+      riscv64)
+        riscv_rt="$(get_runtime_version "$DOTNET_RISCV_VERSION")"
+        urls+=(
+          "${DOTNET_NUPKG_BASE}/${riscv_rt}/Microsoft.AspNetCore.App.Runtime.linux-riscv64.${riscv_rt}.nupkg"
+          "${DOTNET_NUPKG_BASE}/${riscv_rt}/Microsoft.NETCore.App.Host.linux-riscv64.${riscv_rt}.nupkg"
+          "${DOTNET_NUPKG_BASE}/${riscv_rt}/Microsoft.NETCore.App.Runtime.linux-riscv64.${riscv_rt}.nupkg"
+        )
+        ;;
+      loong64)
+        loong_rt="$(get_runtime_version "$DOTNET_LOONGARCH_VERSION")"
+        urls+=(
+          "${DOTNET_NUPKG_BASE}/${loong_rt}/Microsoft.AspNetCore.App.Runtime.linux-loongarch64.${loong_rt}.nupkg"
+          "${DOTNET_NUPKG_BASE}/${loong_rt}/Microsoft.NETCore.App.Host.linux-loongarch64.${loong_rt}.nupkg"
+          "${DOTNET_NUPKG_BASE}/${loong_rt}/Microsoft.NETCore.App.Runtime.linux-loongarch64.${loong_rt}.nupkg"
+        )
+        ;;
+    esac
+  done
 
   echo "[+] Downloading prebuilt NuGet packages to: $NUGET_CACHE_DIR"
   local u pkg_name
@@ -384,16 +380,9 @@ prepare_dotnet_sdk() {
   local tmp=""
 
   case "$HOST_ARCH:$short" in
-    x86_64:x64|aarch64:arm64)
-      return 0
-      ;;
     riscv64:riscv64)
       sdk_url="$DOTNET_RISCV_SDK_URL"
       sdk_file="$DOTNET_RISCV_FILE"
-      ;;
-    ppc64le:ppc64le)
-      sdk_url="$DOTNET_PPC64LE_SDK_URL"
-      sdk_file="$DOTNET_PPC64LE_FILE"
       ;;
     loongarch64:loong64)
       sdk_url="$DOTNET_LOONGARCH_SDK_URL"
@@ -441,10 +430,7 @@ xray_url_for_rid() {
   local ver="$2"
 
   case "$rid" in
-    linux-x64)         echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-64.zip" ;;
-    linux-arm64)       echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-arm64-v8a.zip" ;;
     linux-riscv64)     echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-riscv64.zip" ;;
-    linux-ppc64le)     echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-ppc64le.zip" ;;
     linux-loongarch64) echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-loong64.zip" ;;
     *)                 return 1 ;;
   esac
@@ -455,10 +441,7 @@ singbox_url_for_rid() {
   local ver="$2"
 
   case "$rid" in
-    linux-x64)         echo "https://github.com/SagerNet/sing-box/releases/download/v${ver}/sing-box-${ver}-linux-amd64.tar.gz" ;;
-    linux-arm64)       echo "https://github.com/SagerNet/sing-box/releases/download/v${ver}/sing-box-${ver}-linux-arm64.tar.gz" ;;
     linux-riscv64)     echo "https://github.com/SagerNet/sing-box/releases/download/v${ver}/sing-box-${ver}-linux-riscv64.tar.gz" ;;
-    linux-ppc64le)     echo "https://github.com/SagerNet/sing-box/releases/download/v${ver}/sing-box-${ver}-linux-ppc64le.tar.gz" ;;
     linux-loongarch64) echo "https://github.com/SagerNet/sing-box/releases/download/v${ver}/sing-box-${ver}-linux-loong64.tar.gz" ;;
     *)                 return 1 ;;
   esac
@@ -468,10 +451,7 @@ bundle_url_for_rid() {
   local rid="$1"
 
   case "$rid" in
-    linux-x64)         echo "https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/v2rayN-linux-64.zip" ;;
-    linux-arm64)       echo "https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/v2rayN-linux-arm64.zip" ;;
     linux-riscv64)     echo "https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/v2rayN-linux-riscv64.zip" ;;
-    linux-ppc64le)     echo "https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/v2rayN-linux-ppc64le.zip" ;;
     linux-loongarch64) echo "https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/v2rayN-linux-loong64.zip" ;;
     *)                 return 1 ;;
   esac
@@ -669,13 +649,20 @@ describe_target() {
   local short="$1"
 
   case "$short" in
-    x64)     printf '%s\n%s\n%s\n' "linux-x64" "x86_64" "x86_64" ;;
-    arm64)   printf '%s\n%s\n%s\n' "linux-arm64" "aarch64" "aarch64" ;;
     riscv64) printf '%s\n%s\n%s\n' "linux-riscv64" "riscv64" "riscv64" ;;
-    ppc64le) printf '%s\n%s\n%s\n' "linux-ppc64le" "ppc64le" "ppc64le" ;;
     loong64) printf '%s\n%s\n%s\n' "linux-loongarch64" "loongarch64" "loongarch64" ;;
-    *)       echo "Unknown arch '$short' (use x64|arm64|riscv64|ppc64le|loong64)" >&2; return 1 ;;
+    *)       echo "Unknown arch '$short' (use riscv64|loong64)" >&2; return 1 ;;
   esac
+}
+
+stage_sqlite_loongarch64() {
+  local rid="$1"
+  local dest="$2"
+
+  [[ "$rid" == "linux-loongarch64" ]] || return 0
+
+  echo "[+] Staging the self-built e_sqlite3 for $rid"
+  bash "$SCRIPT_DIR/package-sqlite-loongarch64.sh" "$dest"
 }
 
 publish_binary() {
@@ -713,10 +700,15 @@ Summary:        v2rayN (Avalonia) GUI client for Linux
 License:        GPL-3.0-only
 URL:            https://github.com/2dust/v2rayN
 BugURL:         https://github.com/2dust/v2rayN/issues
-ExclusiveArch:  aarch64 x86_64 riscv64 ppc64le loongarch64
+ExclusiveArch:  riscv64 loongarch64
 Source0:        __PKGROOT__.tar.gz
 
 Requires:       cairo, pango, openssl, mesa-libEGL, mesa-libGL
+# .NET runtime dependencies not covered by ELF dependency scanning.
+# krb5-libs pulls the matching OpenSSL libraries and certificate bundle.
+Requires:       krb5-libs%{?_isa}, libicu%{?_isa}, tzdata
+# Avalonia loads X11 dynamically; libSM also requires the matching libICE.
+Requires:       libX11%{?_isa}, libSM%{?_isa}
 Requires:       glibc >= 2.39
 Requires:       fontconfig >= 2.15.0
 Requires:       desktop-file-utils >= 0.26
@@ -813,6 +805,8 @@ package_binary() {
   pubdir="$(dirname "$PROJECT")/bin/Release/net10.0/${rid}/publish"
   [[ -d "$pubdir" ]] || { echo "Publish directory not found: $pubdir"; return 1; }
 
+  stage_sqlite_loongarch64 "$rid" "$pubdir"
+
   workdir="$(mktemp -d)"
   trap '[[ -n "${workdir:-}" ]] && rm -rf "$workdir"' RETURN
 
@@ -855,21 +849,19 @@ package_binary() {
 
 select_targets() {
   case "${ARCH_OVERRIDE:-}" in
-    all)                 printf '%s\n' x64 arm64 riscv64 ppc64le loong64 ;;
-    x64|amd64)           printf '%s\n' x64 ;;
-    arm64|aarch64)       printf '%s\n' arm64 ;;
+    all)                 printf '%s\n' riscv64 loong64 ;;
     riscv64)             printf '%s\n' riscv64 ;;
-    ppc64le|ppc64el)     printf '%s\n' ppc64le ;;
     loong64|loongarch64) printf '%s\n' loong64 ;;
     "")
       case "$HOST_ARCH" in
-        x86_64)  printf '%s\n' x64 ;;
-        aarch64) printf '%s\n' arm64 ;;
-        *)       return 1 ;;
+        riscv64)        printf '%s\n' riscv64 ;;
+        loongarch64)    printf '%s\n' loong64 ;;
+        x86_64|aarch64) printf '%s\n' riscv64 loong64 ;;
+        *)              return 1 ;;
       esac
       ;;
     *)
-      echo "Unknown --arch '${ARCH_OVERRIDE}'. Use x64|arm64|riscv64|ppc64le|loong64|all." >&2
+      echo "Unknown --arch '${ARCH_OVERRIDE}'. Use riscv64|loong64|all." >&2
       return 1
       ;;
   esac
@@ -920,10 +912,10 @@ main() {
   prepare_workspace
   resolve_version
 
-  download_nuget_packages || die "Failed to download prebuilt NuGet packages."
-
   mapfile -t targets < <(select_targets)
   [[ "${ARCH_OVERRIDE:-}" == "all" ]] && BUILT_ALL=1 || BUILT_ALL=0
+
+  download_nuget_packages "${targets[@]}" || die "Failed to download prebuilt NuGet packages."
 
   for arch in "${targets[@]}"; do
     build_one_target "$arch"

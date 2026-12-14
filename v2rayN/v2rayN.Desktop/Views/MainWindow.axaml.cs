@@ -14,6 +14,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     private readonly WindowNotificationManager? _manager;
     private CheckUpdateView? _checkUpdateView;
     private BackupAndRestoreView? _backupAndRestoreView;
+    private SubscriptionWorkflowView? _subscriptionWorkflowView;
     private bool _blCloseByUser = false;
 
     private MsgView? _msgView;
@@ -34,6 +35,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         menuCheckUpdate.Click += MenuCheckUpdate_Click;
         btnNewUpdate.Click += MenuCheckUpdate_Click;
         menuBackupAndRestore.Click += MenuBackupAndRestore_Click;
+        menuSubscriptionWorkflow.Click += MenuSubscriptionWorkflow_Click;
         menuClose.Click += MenuClose_Click;
 
         conTheme.Content ??= new ThemeSettingView();
@@ -205,18 +207,27 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             return;
         }
 
-        Logging.SaveLog("OnClosing -> " + e.CloseReason.ToString());
-
-        switch (e.CloseReason)
+        try
         {
-            case WindowCloseReason.OwnerWindowClosing or WindowCloseReason.WindowClosing:
-                e.Cancel = true;
-                ShowHideWindow(false);
-                break;
+            Logging.SaveLog("OnClosing -> " + e.CloseReason.ToString());
 
-            case WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown:
-                await AppManager.Instance.AppExitAsync(false);
-                break;
+            switch (e.CloseReason)
+            {
+                case WindowCloseReason.OwnerWindowClosing or WindowCloseReason.WindowClosing:
+                    e.Cancel = true;
+                    ShowHideWindow(false);
+                    break;
+
+                case WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown:
+                    await AppManager.Instance.AppExitAsync(false);
+                    break;
+            }
+        }
+        catch (Exception ex)
+        {
+            // Never let the async void closing handler take the process down
+            // (an unhandled exception here aborts the app with SIGABRT on macOS).
+            Logging.SaveLog("OnClosing", ex);
         }
 
         base.OnClosing(e);
@@ -253,7 +264,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
 
     private void MenuSettingsSetUWP_Click(object? sender, RoutedEventArgs e)
     {
-        ProcUtils.ProcessStart(Utils.GetBinPath("EnableLoopback.exe"));
+        ProcUtils.StartUwpLoopbackTool();
     }
 
     public async Task AddServerViaClipboardAsync()
@@ -294,6 +305,13 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         _backupAndRestoreView ??= new BackupAndRestoreView();
         _backupAndRestoreView.ViewModel = ViewModel?.BackupAndRestoreViewModel;
         DialogHost.Show(_backupAndRestoreView);
+    }
+
+    private void MenuSubscriptionWorkflow_Click(object? sender, RoutedEventArgs e)
+    {
+        _subscriptionWorkflowView ??= new SubscriptionWorkflowView();
+        _subscriptionWorkflowView.ViewModel = ViewModel?.SubscriptionWorkflowViewModel;
+        DialogHost.Show(_subscriptionWorkflowView);
     }
 
     private async void MenuClose_Click(object? sender, RoutedEventArgs e)

@@ -610,6 +610,96 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Subscription Update Workflow 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflow {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Remove invalid 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowAutoRemoveInvalid {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowAutoRemoveInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Sort by delay 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowAutoSort {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowAutoSort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Test real delay after update 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowAutoTest {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowAutoTest", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 The workflow has been completed 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowCompleted {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowCompleted", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 No enabled subscriptions 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowNoSubscriptions {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowNoSubscriptions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Run Workflow 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowRun {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowRun", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 The workflow is running in the background, please wait patiently 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowRunTips {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowRunTips", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Please select a subscription 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowSelectNone {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowSelectNone", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Update with proxy 的本地化字符串。
+        /// </summary>
+        public static string LvSubscriptionWorkflowUpdateWithProxy {
+            get {
+                return ResourceManager.GetString("LvSubscriptionWorkflowUpdateWithProxy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Delay (ms) 的本地化字符串。
         /// </summary>
         public static string LvTestDelay {
@@ -1618,6 +1708,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Remove insecure configs 的本地化字符串。
+        /// </summary>
+        public static string menuRemoveInsecureServer {
+            get {
+                return ResourceManager.GetString("menuRemoveInsecureServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Remove invalid by test results 的本地化字符串。
         /// </summary>
         public static string menuRemoveInvalidServerResult {
@@ -2176,6 +2275,33 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Final outbound node {0} error: {1}. Fallback to proxy node only. 的本地化字符串。
+        /// </summary>
+        public static string MsgFinalOutboundNodeError {
+            get {
+                return ResourceManager.GetString("MsgFinalOutboundNodeError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Final outbound node {0} not found. Fallback to proxy node only. 的本地化字符串。
+        /// </summary>
+        public static string MsgFinalOutboundNodeNotFound {
+            get {
+                return ResourceManager.GetString("MsgFinalOutboundNodeNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Final outbound node {0} warning: {1} 的本地化字符串。
+        /// </summary>
+        public static string MsgFinalOutboundNodeWarning {
+            get {
+                return ResourceManager.GetString("MsgFinalOutboundNodeWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Got subscription content successfully 的本地化字符串。
         /// </summary>
         public static string MsgGetSubscriptionSuccessfully {
@@ -2257,6 +2383,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Insecure config detected: the VLESS connection to a public address does not use TLS, REALITY, or encryption. 的本地化字符串。
+        /// </summary>
+        public static string MsgInsecureXrayNode {
+            get {
+                return ResourceManager.GetString("MsgInsecureXrayNode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 The {0} property is invalid, please check 的本地化字符串。
         /// </summary>
         public static string MsgInvalidProperty {
@@ -2316,6 +2451,15 @@ namespace ServiceLib.Resx {
         public static string MsgParsingSuccessfully {
             get {
                 return ResourceManager.GetString("MsgParsingSuccessfully", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 {0} insecure configs have been removed 的本地化字符串。
+        /// </summary>
+        public static string MsgRemoveInsecureServerResult {
+            get {
+                return ResourceManager.GetString("MsgRemoveInsecureServerResult", resourceCulture);
             }
         }
         
@@ -2649,6 +2793,24 @@ namespace ServiceLib.Resx {
         public static string RemoveServer {
             get {
                 return ResourceManager.GetString("RemoveServer", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 The catch-all rule was converted to the final outbound. 的本地化字符串。
+        /// </summary>
+        public static string RoutingRuleCatchAllMigrated {
+            get {
+                return ResourceManager.GetString("RoutingRuleCatchAllMigrated", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 A rule without any condition is not allowed. Set the outbound as the final outbound instead. 的本地化字符串。
+        /// </summary>
+        public static string RoutingRuleCatchAllNotAllowed {
+            get {
+                return ResourceManager.GetString("RoutingRuleCatchAllNotAllowed", resourceCulture);
             }
         }
         
@@ -3385,6 +3547,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Final outbound 的本地化字符串。
+        /// </summary>
+        public static string TbFinalOutboundTag {
+            get {
+                return ResourceManager.GetString("TbFinalOutboundTag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Fingerprint 的本地化字符串。
         /// </summary>
         public static string TbFingerprint {
@@ -4015,7 +4186,7 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
-        ///   查找类似 (Domain or IP or Proc Name) and Port and Protocol and Inbound Tag =&gt; Outbound Tag 的本地化字符串。
+        ///   查找类似 Domain + IP + Proc Name + Port + Protocol + Inbound Tag =&gt; Outbound 的本地化字符串。
         /// </summary>
         public static string TbRuleMatchingTips {
             get {

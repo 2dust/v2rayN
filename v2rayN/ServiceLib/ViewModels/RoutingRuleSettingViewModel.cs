@@ -19,6 +19,12 @@ public partial class RoutingRuleSettingViewModel : MyReactiveObject, ICloseable
     [Reactive]
     public partial RulesItemModel SelectedSource { get; set; }
 
+    /// <summary>
+    /// Outbound used for traffic that matches no rule. Empty means the proxy outbound.
+    /// </summary>
+    [Reactive]
+    public partial string FinalOutboundTag { get; set; }
+
     public IList<RulesItemModel> SelectedSources { get; set; }
 
     public ReactiveCommand<RxVoid, RxVoid> RuleAddCmd { get; }
@@ -93,6 +99,7 @@ public partial class RoutingRuleSettingViewModel : MyReactiveObject, ICloseable
 
         SelectedSource = new();
         SelectedRouting = routingItem;
+        FinalOutboundTag = RoutingRuleUtils.GetFinalOutboundTag(routingItem);
         _rules = routingItem.Id.IsNullOrEmpty() ? [] : JsonUtils.Deserialize<List<RulesItem>>(SelectedRouting.RuleSet);
 
         RefreshRulesItems();
@@ -215,6 +222,21 @@ public partial class RoutingRuleSettingViewModel : MyReactiveObject, ICloseable
         }
     }
 
+    /// <summary>
+    /// Reorder the backing rule list to match the grid order after a drag sort.
+    /// </summary>
+    public void ApplyRulesOrder()
+    {
+        var ordered = RulesItems
+            .Select(m => _rules.FirstOrDefault(r => r.Id == m.Id))
+            .Where(r => r != null)
+            .ToList();
+        if (ordered.Count == _rules.Count)
+        {
+            _rules = ordered;
+        }
+    }
+
     private async Task SaveRoutingAsync()
     {
         var remarks = SelectedRouting.Remarks;
@@ -223,7 +245,9 @@ public partial class RoutingRuleSettingViewModel : MyReactiveObject, ICloseable
             NoticeManager.Instance.Enqueue(ResUI.PleaseFillRemarks);
             return;
         }
+        NormalizeRules();
         var item = SelectedRouting;
+        item.FinalOutboundTag = FinalOutboundTag.NullIfEmpty() ?? Global.ProxyTag;
         foreach (var it in _rules)
         {
             it.Id = Utils.GetGuid(false);
@@ -333,7 +357,24 @@ public partial class RoutingRuleSettingViewModel : MyReactiveObject, ICloseable
         {
             _rules.AddRange(lstRules);
         }
+        NormalizeRules();
         return 0;
+    }
+
+    /// <summary>
+    /// Convert the legacy catch-all rule into the final outbound so only real rules remain.
+    /// </summary>
+    private void NormalizeRules()
+    {
+        var normalized = RoutingRuleUtils.Normalize(_rules, FinalOutboundTag);
+        if (!normalized.Changed)
+        {
+            return;
+        }
+        _rules = normalized.Rules;
+        FinalOutboundTag = normalized.FinalOutboundTag.NullIfEmpty() ?? Global.ProxyTag;
+        RefreshRulesItems();
+        NoticeManager.Instance.Enqueue(ResUI.RoutingRuleCatchAllMigrated);
     }
 
     #endregion Import rules

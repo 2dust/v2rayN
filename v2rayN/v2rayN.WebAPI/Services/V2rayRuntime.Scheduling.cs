@@ -78,7 +78,7 @@ public sealed partial class V2rayRuntime
                 }, cancellationToken);
 
                 var elapsedHours = elapsedMinutes / 60;
-                if (Config.GuiItem.AutoUpdateInterval > 0 && elapsedHours % Config.GuiItem.AutoUpdateInterval == 0)
+                if (Config.RoutingBasicItem.AutoUpdateInterval > 0 && elapsedHours % Config.RoutingBasicItem.AutoUpdateInterval == 0)
                 {
                     await RunScheduledStepAsync("geo-update", RunScheduledGeoUpdateAsync, cancellationToken);
                 }
@@ -114,8 +114,8 @@ public sealed partial class V2rayRuntime
         IReadOnlyList<SubItem> subscriptions;
         await using (var operation = await _operations.EnterOperationAsync(cancellationToken))
         {
-            subscriptions = (await ConfigDbQuery.SubItems() ?? [])
-                .Where(item => item.AutoUpdateInterval > 0
+            subscriptions = (await ConfigDbQuery.SubscriptionSubItems() ?? [])
+                .Where(item => item.IsSubscriptionAutoUpdate()
                                && now - item.UpdateTime >= item.AutoUpdateInterval * 60L)
                 .ToArray();
         }

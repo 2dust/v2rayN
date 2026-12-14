@@ -7,6 +7,8 @@ public class SubItem
 
     public string Remarks { get; set; }
 
+    public ESubItemType SubItemType { get; set; }
+
     public string Url { get; set; }
 
     public string MoreUrl { get; set; }

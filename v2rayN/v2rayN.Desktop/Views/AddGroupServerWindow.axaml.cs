@@ -1,9 +1,12 @@
 using v2rayN.Desktop.Base;
+using v2rayN.Desktop.Common;
 
 namespace v2rayN.Desktop.Views;
 
 public partial class AddGroupServerWindow : WindowBase<AddGroupServerViewModel>
 {
+    private bool _isDndRegistered = false;
+
     public AddGroupServerWindow()
     {
         InitializeComponent();
@@ -48,6 +51,12 @@ public partial class AddGroupServerWindow : WindowBase<AddGroupServerViewModel>
             this.BindCommand(ViewModel, vm => vm.MoveBottomCmd, v => v.menuMoveBottom).DisposeWith(disposables);
 
             this.BindCommand(ViewModel, vm => vm.SaveCmd, v => v.btnSave).DisposeWith(disposables);
+
+            if (ConfigTextHandler.Config.UiItem.EnableDragDropSort && !_isDndRegistered)
+            {
+                DataGridDragSort.Attach(lstChild, new DataGridRowReorderHandler());
+                _isDndRegistered = true;
+            }
         });
 
         // Context menu actions that require custom logic (Add, SelectAll)

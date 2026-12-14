@@ -50,9 +50,4 @@
         <Setter Property="dialogHost:DialogHostStyle.BoxShadow" Value="{DynamicResource SemiShadowElevated}" />
         <Setter Property="dialogHost:DialogHostStyle.CornerRadius" Value="6" />
     </Style>
-
-    <Style Selector="TextBlock, TextBox, SelectableTextBlock, Button, ToggleButton, ListBoxItem, MenuItem, ComboBoxItem, TabItem, TabStripItem, DataGridCell, HeaderedContentControl, avaloniaEdit|TextEditor">
-        <Setter Property="TextElement.FontFamily" Value="{DynamicResource AppFontFamily}" />
-        <Setter Property="TextElement.FontSize" Value="{DynamicResource AppFontSize}" />
-    </Style>
 </Styles>

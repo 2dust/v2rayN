@@ -184,7 +184,7 @@ public class SniffingSettingsIntegrationTests
         TunModeItem = new TunModeItem { EnableTun = false, IcmpRouting = "default" },
         KcpItem = new KcpItem(),
         GrpcItem = new GrpcItem(),
-        RoutingBasicItem = new RoutingBasicItem { DomainStrategy = Global.AsIs, DomainStrategy4Singbox = string.Empty, RoutingIndexId = string.Empty },
+        RoutingBasicItem = new RoutingBasicItem { DomainStrategy = Global.AsIs, DomainStrategy4Singbox = string.Empty },
         GuiItem = new GUIItem { EnableStatistics = false, DisplayRealTimeSpeed = false, EnableLog = false },
         MsgUIItem = new MsgUIItem(),
         UiItem = new UIItem { CurrentLanguage = "en", CurrentFontFamily = "sans", MainColumnItem = [], WindowSizeItem = [] },

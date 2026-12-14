@@ -252,9 +252,8 @@ public sealed partial class V2rayRuntime(
             async () => await ConfigDbQuery.DNSItems() ?? [],
             ConfigDbHandler.SaveDNSItems);
         await ConfigDbHandler.InitBuiltinFullConfigTemplate();
-        // Keep startup aligned with Desktop's StatusBarViewModel. In particular,
-        // InitBuiltinRouting owns the RoutingIndexId -> IsActive migration and must
-        // run even when a restored Desktop database already has routing rows.
+        // Keep startup aligned with Desktop's StatusBarViewModel, including when a
+        // restored Desktop database already has routing rows.
         await ConfigDbHandler.InitBuiltinRouting();
         _ = await ConfigDbHandler.GetDefaultRouting();
         var restoredSubscriptions = await ConfigDbQuery.SubItems() ?? [];
@@ -424,7 +423,7 @@ public sealed partial class V2rayRuntime(
 
     public async Task<IReadOnlyList<SubscriptionView>> GetSubscriptionsAsync()
     {
-        var items = await ConfigDbQuery.SubItems() ?? [];
+        var items = await ConfigDbQuery.SubscriptionSubItems() ?? [];
         return items.Select(ToSubscriptionView).ToArray();
     }
 
@@ -1185,7 +1184,7 @@ public sealed partial class V2rayRuntime(
             return;
         }
 
-        foreach (var item in await ConfigDbQuery.SubItems() ?? [])
+        foreach (var item in await ConfigDbQuery.SubscriptionSubItems() ?? [])
         {
             if (item.Enabled)
             {
@@ -1206,9 +1205,16 @@ public sealed partial class V2rayRuntime(
             messageKey = ApiMessageKeys.SubscriptionNameRequired;
             return false;
         }
-        if (!string.IsNullOrWhiteSpace(input.Url)
-            && (!Uri.TryCreate(input.Url, UriKind.Absolute, out var uri)
-                || uri.Scheme is not ("http" or "https")))
+        if (input.Type is not null and not (ESubItemType.Group or ESubItemType.Subscription))
+        {
+            code = "subscription_type_invalid";
+            messageKey = ApiMessageKeys.CommonInvalidInput;
+            return false;
+        }
+        if ((input.Type == ESubItemType.Subscription && string.IsNullOrWhiteSpace(input.Url))
+            || (!string.IsNullOrWhiteSpace(input.Url)
+                && (!Uri.TryCreate(input.Url, UriKind.Absolute, out var uri)
+                    || uri.Scheme is not ("http" or "https"))))
         {
             code = "subscription_url_invalid";
             messageKey = ApiMessageKeys.SubscriptionInvalidUrl;
@@ -1230,6 +1236,10 @@ public sealed partial class V2rayRuntime(
     {
         Id = existing?.Id ?? string.Empty,
         Remarks = input.Remarks.Trim(),
+        SubItemType = input.Type ?? (existing is not null && existing.SubItemType is ESubItemType.Group or ESubItemType.Subscription
+            && string.Equals(input.Url?.Trim(), existing.Url?.Trim(), StringComparison.Ordinal)
+                ? existing.SubItemType
+                : string.IsNullOrWhiteSpace(input.Url) ? ESubItemType.Group : ESubItemType.Subscription),
         Url = input.Url?.Trim() ?? string.Empty,
         MoreUrl = input.MoreUrl?.Trim() ?? existing?.MoreUrl ?? string.Empty,
         Enabled = input.Enabled ?? existing?.Enabled ?? true,
@@ -1267,7 +1277,8 @@ public sealed partial class V2rayRuntime(
         item.NextProfile,
         item.PreSocksPort,
         item.CustomCoreType is null ? null : System.Text.Json.JsonNamingPolicy.CamelCase.ConvertName(item.CustomCoreType.Value.ToString()),
-        item.PreResolver);
+        item.PreResolver,
+        item.SubItemType);
 
     private static void EnsureInboundDefaults(Config config)
     {

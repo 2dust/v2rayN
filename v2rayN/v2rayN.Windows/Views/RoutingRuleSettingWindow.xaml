@@ -238,6 +238,31 @@
                 Margin="{StaticResource MarginLeftRight4}"
                 Content="{x:Static resx:ResUI.TbBrowse}"
                 Style="{StaticResource DefButton}" />
+
+            <TextBlock
+                Grid.Row="5"
+                Grid.Column="0"
+                Margin="{StaticResource Margin4}"
+                VerticalAlignment="Center"
+                Style="{StaticResource ToolbarTextBlock}"
+                Text="{x:Static resx:ResUI.TbFinalOutboundTag}" />
+            <StackPanel
+                Grid.Row="5"
+                Grid.Column="1"
+                Orientation="Horizontal">
+                <ComboBox
+                    x:Name="cmbFinalOutboundTag"
+                    Width="300"
+                    Margin="{StaticResource Margin4}"
+                    IsEditable="True"
+                    Style="{StaticResource DefComboBox}" />
+                <TextBlock
+                    Margin="{StaticResource Margin4}"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource ToolbarTextBlock}"
+                    Text="{x:Static resx:ResUI.TbRuleOutboundTagTip}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
         </Grid>
 
         <TabControl x:Name="tabAdvanced">

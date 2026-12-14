@@ -53,6 +53,8 @@ cat >"$PackagePath/v2rayN.app/Contents/Info.plist" <<-EOF
   <true/>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>v2rayN needs local network access to connect to devices and services on your network, such as a self-hosted subscription server, router, or NAS.</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.6</string>
 </dict>

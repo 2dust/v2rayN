@@ -103,6 +103,7 @@ public class Sniffing4Ray
     public bool enabled { get; set; }
     public List<string>? destOverride { get; set; }
     public bool routeOnly { get; set; }
+    public bool? metadataOnly { get; set; }
 }
 
 public class Outbounds4Ray
@@ -230,7 +231,7 @@ public class Routing4Ray
 
 public class RulesItem4Ray
 {
-    public string? type { get; set; }
+    public string? type { get; set; } = "field";
 
     public string? port { get; set; }
     public string? network { get; set; }

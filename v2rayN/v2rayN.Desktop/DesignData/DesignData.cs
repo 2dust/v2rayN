@@ -43,6 +43,8 @@ public static class DesignData
 
     public static BackupAndRestoreViewModel? BackupAndRestore { get; } = SafeCreate(() => new BackupAndRestoreViewModel());
 
+    public static SubscriptionWorkflowViewModel? SubscriptionWorkflow { get; } = SafeCreate(() => new SubscriptionWorkflowViewModel(new ProfilesViewModel()));
+
     public static ThemeSettingViewModel? ThemeSetting { get; } = SafeCreate(() => new ThemeSettingViewModel());
 
     // ── ViewModels that require constructor parameters ─────────────────────

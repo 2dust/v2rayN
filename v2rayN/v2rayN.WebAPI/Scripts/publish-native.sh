@@ -55,6 +55,12 @@ fi
   -p:WebRepository="$web_repository" \
   --output "$output_dir"
 
+# The "SQLite" NuGet package has no linux-loongarch64 native, so build it here. It lands next
+# to the single-file executable, which the native loader probes before the bundled ones.
+if [[ "$rid" == "linux-loongarch64" ]]; then
+  bash "$repo_root/scripts/package-sqlite-loongarch64.sh" "$output_dir"
+fi
+
 python3 - "$output_dir/v2rayN.WebAPI.build.json" "$web_version" "$web_commit" "$web_build_date" "$rid" <<'PY'
 import json
 import sys

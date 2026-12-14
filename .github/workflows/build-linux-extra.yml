@@ -1,0 +1,178 @@
+name: release Linux Extra (riscv64 & loong64)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag (for example 7.x.y)'
+        required: true
+        type: string
+      arch:
+        description: 'Target architecture'
+        required: false
+        type: choice
+        default: all
+        options:
+          - all
+          - riscv64
+          - loong64
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  sqlite-loong64:
+    name: build e_sqlite3 for linux-loongarch64
+    if: inputs.release_tag != '' && (inputs.arch == 'all' || inputs.arch == 'loong64')
+    runs-on: ubuntu-26.04
+    container: debian:13
+    steps:
+    - name: Prepare cross toolchain (Debian)
+      shell: bash
+      run: |
+        set -euo pipefail
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get install -y --no-install-recommends ca-certificates curl unzip \
+          gcc-14-loongarch64-linux-gnu binutils-loongarch64-linux-gnu libc6-dev-loong64-cross
+    - name: Checkout repo (for scripts)
+      uses: actions/checkout@v7
+      with: { fetch-depth: '0' }
+    - name: Build libe_sqlite3.so
+      shell: bash
+      run: |
+        set -euo pipefail
+        chmod 755 scripts/package-sqlite-loongarch64.sh
+        ./scripts/package-sqlite-loongarch64.sh sqlite-linux-loongarch64
+    - name: Upload library
+      uses: actions/upload-artifact@v7
+      with: { name: sqlite-linux-loongarch64, path: "sqlite-linux-loongarch64/libe_sqlite3.so", if-no-files-found: error }
+
+  deb:
+    name: build and release deb riscv64 & loong64
+    needs: sqlite-loong64
+    if: always() && inputs.release_tag != '' && (needs.sqlite-loong64.result == 'success' || needs.sqlite-loong64.result == 'skipped')
+    runs-on: ubuntu-26.04
+    container: debian:13
+    env:
+      RELEASE_TAG: "${{ inputs.release_tag }}"
+      TARGET_ARCH: "${{ inputs.arch || 'all' }}"
+      SQLITE_LOONGARCH64_SO: "${{ github.workspace }}/sqlite-linux-loongarch64/libe_sqlite3.so"
+    steps:
+    - name: Prepare tools (Debian)
+      shell: bash
+      run: |
+        set -euo pipefail
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update
+        apt-get install -y sudo git rsync findutils tar gzip unzip which curl jq wget file ca-certificates desktop-file-utils xdg-utils fakeroot dpkg-dev libc6 libgcc-s1 libstdc++6 zlib1g libicu-dev libssl-dev
+    - name: Checkout repo (for scripts)
+      uses: actions/checkout@v7
+      with: { submodules: 'recursive', fetch-depth: '0' }
+    - name: Fetch self-built e_sqlite3 (linux-loongarch64)
+      if: inputs.arch == 'all' || inputs.arch == 'loong64'
+      uses: actions/download-artifact@v8
+      with: { name: sqlite-linux-loongarch64, path: sqlite-linux-loongarch64 }
+    - name: Ensure script permissions
+      run: chmod 755 scripts/package-debian-extra.sh
+    - name: Package DEB (Debian-family)
+      run: ./scripts/package-debian-extra.sh "${RELEASE_TAG}" --arch "${TARGET_ARCH}"
+    - name: Collect DEBs into workspace
+      run: |
+        mkdir -p "$GITHUB_WORKSPACE/dist/deb-extra"
+        rsync -av "$HOME/debbuild/" "$GITHUB_WORKSPACE/dist/deb-extra/" || true
+
+        find "$GITHUB_WORKSPACE/dist/deb-extra" -name "v2rayn_*_riscv64.deb" -exec mv {} "$GITHUB_WORKSPACE/dist/deb-extra/v2rayN-linux-riscv64.deb" \; || true
+        find "$GITHUB_WORKSPACE/dist/deb-extra" -name "v2rayn_*_loong64.deb" -exec mv {} "$GITHUB_WORKSPACE/dist/deb-extra/v2rayN-linux-loong64.deb" \; || true
+
+        echo "==== Dist tree ===="
+        ls -R "$GITHUB_WORKSPACE/dist/deb-extra" || true
+    - name: Upload DEB artifact
+      uses: actions/upload-artifact@v7
+      with: { name: release-deb-extra, path: "dist/deb-extra/**/*.deb", if-no-files-found: error }
+
+  rpm:
+    name: build and release rpm riscv64 & loong64
+    needs: sqlite-loong64
+    if: always() && inputs.release_tag != '' && (needs.sqlite-loong64.result == 'success' || needs.sqlite-loong64.result == 'skipped')
+    runs-on: ubuntu-26.04
+    container: registry.access.redhat.com/ubi10/ubi
+    env:
+      RELEASE_TAG: "${{ inputs.release_tag }}"
+      TARGET_ARCH: "${{ inputs.arch || 'all' }}"
+      SQLITE_LOONGARCH64_SO: "${{ github.workspace }}/sqlite-linux-loongarch64/libe_sqlite3.so"
+    steps:
+    - name: Prepare tools (Red Hat)
+      shell: bash
+      run: |
+        set -euo pipefail
+        . /etc/os-release
+        EL_MAJOR="${VERSION_ID%%.*}"
+        echo "EL_MAJOR=${EL_MAJOR}"
+        dnf -y makecache || true
+        command -v curl >/dev/null || dnf -y install curl ca-certificates
+        ARCH="$(uname -m)"
+        case "$ARCH" in x86_64|aarch64) ;; *) echo "Unsupported arch: $ARCH"; exit 1 ;; esac
+
+        install_epel_from_dir() {
+          local base="$1" rpm
+          echo "Try: $base"
+          rpm="$({ curl -fsSL "$base/Packages/" 2>/dev/null; curl -fsSL "$base/Packages/e/" 2>/dev/null | sed 's|href="|href="e/|'; } |
+            sed -n 's/.*href="\([^"]*epel-release-[^"]*\.noarch\.rpm\)".*/\1/p' | sort -V | tail -n1)" || true
+          [[ -n "$rpm" ]] || return 1
+          dnf -y install "$base/Packages/$rpm"
+        }
+
+        FEDORA="https://dl.fedoraproject.org/pub/epel/epel-release-latest-${EL_MAJOR}.noarch.rpm"
+        ROCKY="https://dl.rockylinux.org/pub/rocky/${EL_MAJOR}/extras/${ARCH}/os"
+        ALMA="https://repo.almalinux.org/almalinux/${EL_MAJOR}/extras/${ARCH}/os"
+
+        echo "Try Fedora: $FEDORA"
+        curl -fsSLI "$FEDORA" >/dev/null && dnf -y install "$FEDORA" ||
+          install_epel_from_dir "$ROCKY" ||
+          install_epel_from_dir "$ALMA" ||
+          { echo "EPEL bootstrap failed (Fedora/Rocky/Alma)"; exit 1; }
+
+        dnf -y install sudo git rpm-build rpmdevtools dnf-plugins-core rsync findutils tar gzip unzip which
+        dnf repolist | grep -i epel || true
+    - name: Checkout repo (for scripts)
+      uses: actions/checkout@v7
+      with: { submodules: 'recursive', fetch-depth: '0' }
+    - name: Fetch self-built e_sqlite3 (linux-loongarch64)
+      if: inputs.arch == 'all' || inputs.arch == 'loong64'
+      uses: actions/download-artifact@v8
+      with: { name: sqlite-linux-loongarch64, path: sqlite-linux-loongarch64 }
+    - name: Ensure script permissions
+      run: chmod 755 scripts/package-rhel-extra.sh
+    - name: Package RPM (RHEL-family)
+      run: ./scripts/package-rhel-extra.sh "${RELEASE_TAG}" --arch "${TARGET_ARCH}"
+    - name: Collect RPMs into workspace
+      run: |
+        mkdir -p "$GITHUB_WORKSPACE/dist/rpm-extra"
+        rsync -av "$HOME/rpmbuild/RPMS/" "$GITHUB_WORKSPACE/dist/rpm-extra/" || true
+
+        find "$GITHUB_WORKSPACE/dist/rpm-extra" -name "v2rayN-*-1*.riscv64.rpm" -exec mv {} "$GITHUB_WORKSPACE/dist/rpm-extra/v2rayN-linux-rhel-riscv64.rpm" \; || true
+        find "$GITHUB_WORKSPACE/dist/rpm-extra" -name "v2rayN-*-1*.loongarch64.rpm" -exec mv {} "$GITHUB_WORKSPACE/dist/rpm-extra/v2rayN-linux-rhel-loong64.rpm" \; || true
+
+        echo "==== Dist tree ===="
+        ls -R "$GITHUB_WORKSPACE/dist/rpm-extra" || true
+    - name: Upload RPM artifact
+      uses: actions/upload-artifact@v7
+      with: { name: release-rpm-extra, path: "dist/rpm-extra/**/*.rpm", if-no-files-found: error }
+
+  release-deb:
+    name: sign and upload deb riscv64 loong64
+    if: inputs.release_tag != ''
+    needs: deb
+    uses: ./.github/workflows/upload-sign.yml
+    with: { release_tag: "${{ inputs.release_tag }}", artifact_name: release-deb-extra, file_pattern: "*.deb" }
+    secrets: { GPG_PRIVATE_KEY: "${{ secrets.GPG_PRIVATE_KEY }}" }
+
+  release-rpm:
+    name: sign and upload rpm riscv64 loong64
+    if: inputs.release_tag != ''
+    needs: rpm
+    uses: ./.github/workflows/upload-sign.yml
+    with: { release_tag: "${{ inputs.release_tag }}", artifact_name: release-rpm-extra, file_pattern: "*.rpm" }
+    secrets: { GPG_PRIVATE_KEY: "${{ secrets.GPG_PRIVATE_KEY }}" }

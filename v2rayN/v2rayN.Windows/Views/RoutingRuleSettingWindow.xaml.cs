@@ -16,6 +16,7 @@ public partial class RoutingRuleSettingWindow
 
         cmbdomainStrategy.ItemsSource = Global.DomainStrategies.AppendEmpty();
         cmbdomainStrategy4Singbox.ItemsSource = Global.DomainStrategies4Sbox;
+        cmbFinalOutboundTag.ItemsSource = Global.OutboundTags;
 
         this.WhenActivated(disposables =>
         {
@@ -25,6 +26,7 @@ public partial class RoutingRuleSettingWindow
             this.Bind(ViewModel, vm => vm.SelectedRouting.Remarks, v => v.txtRemarks.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedRouting.DomainStrategy, v => v.cmbdomainStrategy.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedRouting.DomainStrategy4Singbox, v => v.cmbdomainStrategy4Singbox.Text).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.FinalOutboundTag, v => v.cmbFinalOutboundTag.Text).DisposeWith(disposables);
 
             this.Bind(ViewModel, vm => vm.SelectedRouting.Url, v => v.txtUrl.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedRouting.CustomIcon, v => v.txtCustomIcon.Text).DisposeWith(disposables);

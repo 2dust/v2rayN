@@ -1105,7 +1105,7 @@
     <value>obfs password</value>
   </data>
   <data name="TbRuleMatchingTips" xml:space="preserve">
-    <value>(Domain or IP or Proc Name) and Port and Protocol and Inbound Tag =&gt; Outbound Tag</value>
+    <value>Domain + IP + Proc Name + Port + Protocol + Inbound Tag =&gt; Outbound</value>
   </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>Auto scroll to end</value>
@@ -1821,6 +1821,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgInsecureConfiguration" xml:space="preserve">
     <value>Insecure configuration detected: AllowInsecure is enabled but no certificate is provided. This may cause MITM attacks.</value>
   </data>
+  <data name="MsgInsecureXrayNode" xml:space="preserve">
+    <value>Insecure config detected: the VLESS connection to a public address does not use TLS, REALITY, or encryption.</value>
+  </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
     <value>Realm URL</value>
   </data>
@@ -1988,5 +1991,59 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
     <value>Git references for {0} are unavailable</value>
+  </data>
+  <data name="TbFinalOutboundTag" xml:space="preserve">
+    <value>Final outbound</value>
+  </data>
+  <data name="RoutingRuleCatchAllNotAllowed" xml:space="preserve">
+    <value>A rule without any condition is not allowed. Set the outbound as the final outbound instead.</value>
+  </data>
+  <data name="RoutingRuleCatchAllMigrated" xml:space="preserve">
+    <value>The catch-all rule was converted to the final outbound.</value>
+  </data>
+  <data name="MsgFinalOutboundNodeNotFound" xml:space="preserve">
+    <value>Final outbound node {0} not found. Fallback to proxy node only.</value>
+  </data>
+  <data name="MsgFinalOutboundNodeWarning" xml:space="preserve">
+    <value>Final outbound node {0} warning: {1}</value>
+  </data>
+  <data name="MsgFinalOutboundNodeError" xml:space="preserve">
+    <value>Final outbound node {0} error: {1}. Fallback to proxy node only.</value>
+  </data>
+  <data name="LvSubscriptionWorkflow" xml:space="preserve">
+    <value>Subscription Update Workflow</value>
+  </data>
+  <data name="LvSubscriptionWorkflowUpdateWithProxy" xml:space="preserve">
+    <value>Update with proxy</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoTest" xml:space="preserve">
+    <value>Test real delay after update</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoRemoveInvalid" xml:space="preserve">
+    <value>Remove invalid</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoSort" xml:space="preserve">
+    <value>Sort by delay</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRun" xml:space="preserve">
+    <value>Run Workflow</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRunTips" xml:space="preserve">
+    <value>The workflow is running in the background, please wait patiently</value>
+  </data>
+  <data name="LvSubscriptionWorkflowCompleted" xml:space="preserve">
+    <value>The workflow has been completed</value>
+  </data>
+  <data name="LvSubscriptionWorkflowSelectNone" xml:space="preserve">
+    <value>Please select a subscription</value>
+  </data>
+  <data name="LvSubscriptionWorkflowNoSubscriptions" xml:space="preserve">
+    <value>No enabled subscriptions</value>
+  </data>
+  <data name="menuRemoveInsecureServer" xml:space="preserve">
+    <value>Remove insecure configs</value>
+  </data>
+  <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
+    <value>{0} insecure configs have been removed</value>
   </data>
 </root>

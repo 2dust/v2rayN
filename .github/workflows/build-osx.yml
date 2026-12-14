@@ -75,10 +75,10 @@ jobs:
       run: brew install create-dmg
 
     - name: Ensure script permissions
-      run: chmod 755 package-osx.sh
+      run: chmod 755 scripts/package-osx.sh
 
     - name: Package dmg
-      run: ./package-osx.sh macos-$Arch v2rayN-macos-$Arch ${{ inputs.release_tag }}
+      run: ./scripts/package-osx.sh macos-$Arch v2rayN-macos-$Arch ${{ inputs.release_tag }}
 
     - name: Upload dmg artifact
       uses: actions/upload-artifact@v7

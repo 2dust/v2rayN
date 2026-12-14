@@ -164,6 +164,11 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private async Task<UpdateResult> CheckUpdateAsync(ECoreType type, bool preRelease, CancellationToken cancellationToken = default)
     {
+        if (type == ECoreType.v2rayN && !CoreInfoManager.Instance.IsCheckUpdateSupported(type))
+        {
+            return new UpdateResult(false, ResUI.MsgNotSupport);
+        }
+
         try
         {
             var result = await GetRemoteVersion(type, preRelease, cancellationToken);
@@ -194,7 +199,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         {
             return new UpdateResult(false, "");
         }
-        return new UpdateResult(true, new SemanticVersion(tagName));
+        return new UpdateResult(true, SemanticVersion.ParseOrZero(tagName));
     }
 
     private static string GetProgressMsg(GitHubReleaseProgress progress)
@@ -239,19 +244,19 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             {
                 var msg = string.Format(ResUI.NotFoundCore, @"", "", "");
                 //ShowMsg(true, msg);
-                return new SemanticVersion("");
+                return SemanticVersion.Zero;
             }
 
             var result = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg, cancellationToken);
             var echo = result ?? "";
             var version = SemVerRegex().Match(echo).Groups["version"].Value;
-            return new SemanticVersion(version);
+            return SemanticVersion.ParseOrZero(version);
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
             await UpdateFunc(false, ex.Message);
-            return new SemanticVersion("");
+            return SemanticVersion.Zero;
         }
     }
 
@@ -287,7 +292,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
                     }
                 case ECoreType.v2rayN:
                     {
-                        curVersion = new SemanticVersion(Utils.GetVersionInfo());
+                        curVersion = SemanticVersion.ParseOrZero(Utils.GetVersionInfo());
                         message = string.Format(ResUI.IsLatestN, type, curVersion.ToStandardVersionString("v"));
                         url = string.Format(coreUrl, version);
                         break;
@@ -342,14 +347,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         }
         else if (Utils.IsLinux())
         {
-            return RuntimeInformation.ProcessArchitecture switch
-            {
-                Architecture.Arm64 => coreInfo?.DownloadUrlLinuxArm64,
-                Architecture.RiscV64 => coreInfo?.DownloadUrlLinuxRiscV64,
-                Architecture.LoongArch64 => coreInfo?.DownloadUrlLinuxLoong64,
-                Architecture.X64 => coreInfo?.DownloadUrlLinux64,
-                _ => null,
-            };
+            return coreInfo?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture);
         }
         else if (Utils.IsMacOS())
         {
@@ -369,9 +367,9 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private List<FileDownloadRequest> GetGeoFilesRequest()
     {
-        var geoUrl = string.IsNullOrEmpty(_config?.ConstItem.GeoSourceUrl)
+        var geoUrl = string.IsNullOrEmpty(_config?.RoutingBasicItem.GeoSourceUrl)
             ? Global.GeoUrl
-            : _config.ConstItem.GeoSourceUrl;
+            : _config.RoutingBasicItem.GeoSourceUrl;
 
         List<string> files = ["geosite", "geoip"];
         return
@@ -392,7 +390,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
     private List<FileDownloadRequest> GetOtherFilesRequest()
     {
         //If it is not in China area, no update is required
-        if (_config.ConstItem.GeoSourceUrl.IsNotEmpty())
+        if (_config.RoutingBasicItem.GeoSourceUrl.IsNotEmpty())
         {
             return [];
         }
@@ -515,9 +513,9 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private FileDownloadRequest GetSrsFileRequest(string type, string srsName)
     {
-        var srsUrl = string.IsNullOrEmpty(_config.ConstItem.SrsSourceUrl)
+        var srsUrl = string.IsNullOrEmpty(_config.RoutingBasicItem.SrsSourceUrl)
                         ? Global.SingboxRulesetUrl
-                        : _config.ConstItem.SrsSourceUrl;
+                        : _config.RoutingBasicItem.SrsSourceUrl;
 
         var fileName = $"{type}-{srsName}.srs";
         var targetPath = Path.Combine(Utils.GetBinPath("srss"), fileName);

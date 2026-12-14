@@ -224,12 +224,13 @@
                 Grid.Column="0"
                 BorderBrush="Gray"
                 BorderThickness="1"
+                CornerRadius="4"
                 Header="{x:Static resx:ResUI.TbRoutingRuleDomain}">
                 <TextBox
                     Name="txtDomain"
                     VerticalAlignment="Stretch"
+                    AcceptsReturn="True"
                     Classes="TextArea"
-                    MinLines="10"
                     TextWrapping="Wrap" />
             </HeaderedContentControl>
             <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
@@ -237,12 +238,13 @@
                 Grid.Column="2"
                 BorderBrush="Gray"
                 BorderThickness="1"
+                CornerRadius="4"
                 Header="{x:Static resx:ResUI.TbRoutingRuleIP}">
                 <TextBox
                     Name="txtIP"
                     VerticalAlignment="Stretch"
+                    AcceptsReturn="True"
                     Classes="TextArea"
-                    MinLines="10"
                     TextWrapping="Wrap" />
             </HeaderedContentControl>
             <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" />
@@ -250,12 +252,13 @@
                 Grid.Column="4"
                 BorderBrush="Gray"
                 BorderThickness="1"
+                CornerRadius="4"
                 Header="{x:Static resx:ResUI.TbRoutingRuleProcess}">
                 <TextBox
                     Name="txtProcess"
                     VerticalAlignment="Stretch"
+                    AcceptsReturn="True"
                     Classes="TextArea"
-                    MinLines="10"
                     TextWrapping="Wrap" />
             </HeaderedContentControl>
         </Grid>

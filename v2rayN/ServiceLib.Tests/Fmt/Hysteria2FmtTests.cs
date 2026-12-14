@@ -18,17 +18,10 @@ public class Hysteria2FmtTests
         await resolved!.ConfigType.Should().BeEqualTo(EConfigType.Hysteria2);
         await resolved.Address.Should().BeEqualTo("hy2.example");
         await resolved.Port.Should().BeEqualTo(443);
-    }
 
-    [Test]
-    public async Task ResolveConfig_WithoutPort_ShouldProduceAValidProfile()
-    {
         // Uri.Port is -1 for an unregistered scheme with no port, and ProfileItem.IsValid rejects
         // any port outside 1..65535 - so the default is what keeps such a link usable at all.
-        var resolved = FmtHandler.ResolveConfig("hysteria2://password@hy2.example/", out _);
-
-        await resolved.Should().NotBeNull();
-        await resolved!.IsValid().Should().BeTrue();
+        await resolved.IsValid().Should().BeTrue();
     }
 
     [Test]

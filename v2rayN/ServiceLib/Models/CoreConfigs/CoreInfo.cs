@@ -21,4 +21,13 @@ public class CoreInfo
     public string? VersionArg { get; set; }
     public bool AbsolutePath { get; set; }
     public IReadOnlyDictionary<string, string?> Environment { get; set; } = new Dictionary<string, string?>();
+
+    public string? GetLinuxDownloadUrl(Architecture architecture) => architecture switch
+    {
+        Architecture.Arm64 => DownloadUrlLinuxArm64,
+        Architecture.RiscV64 => DownloadUrlLinuxRiscV64,
+        Architecture.LoongArch64 => DownloadUrlLinuxLoong64,
+        Architecture.X64 => DownloadUrlLinux64,
+        _ => null,
+    };
 }

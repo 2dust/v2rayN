@@ -20,6 +20,11 @@ public static class Extension
         return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
+    public static List<T>? NullIfEmpty<T>(this List<T>? list)
+    {
+        return list?.Count > 0 ? list : null;
+    }
+
     public static bool BeginWithAny(this string s, IEnumerable<char> chars)
     {
         if (s.IsNullOrEmpty())
@@ -84,6 +89,16 @@ public static class Extension
     public static List<string> AppendEmpty(this IEnumerable<string> source)
     {
         return source.Concat(new[] { string.Empty }).ToList();
+    }
+
+    public static bool IsSubscription(this SubItem item)
+    {
+        return item.SubItemType == ESubItemType.Subscription && item.Url.IsNotEmpty();
+    }
+
+    public static bool IsSubscriptionAutoUpdate(this SubItem item)
+    {
+        return item.IsSubscription() && item.AutoUpdateInterval > 0;
     }
 
     public static bool IsGroupType(this EConfigType configType)

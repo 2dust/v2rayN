@@ -51,6 +51,7 @@ public partial class ProfilesViewModel : MyReactiveObject
 
     public ReactiveCommand<RxVoid, RxVoid> RemoveServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> RemoveDuplicateServerCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> RemoveInsecureServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> CopyServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> SetDefaultServerCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> ShareServerCmd { get; }
@@ -126,6 +127,7 @@ public partial class ProfilesViewModel : MyReactiveObject
         {
             await RemoveDuplicateServer();
         });
+        RemoveInsecureServerCmd = ReactiveCommand.CreateFromTask(RemoveInsecureServers);
         CopyServerCmd = ReactiveCommand.CreateFromTask(async () =>
         {
             await CopyServer();
@@ -541,6 +543,22 @@ public partial class ProfilesViewModel : MyReactiveObject
             Reload();
         }
         NoticeManager.Instance.Enqueue(string.Format(ResUI.RemoveDuplicateServerResult, tuple.Item1, tuple.Item2));
+    }
+
+    private async Task RemoveInsecureServers()
+    {
+        if (await ShowYesNoInteraction.HandleSafe(ResUI.RemoveServer) == false)
+        {
+            return;
+        }
+
+        var count = await ConfigDbHandler.RemoveInsecureServers(_config.SubIndexId);
+
+        if (count > 0)
+        {
+            await RefreshServers();
+        }
+        NoticeManager.Instance.SendMessageAndEnqueue(string.Format(ResUI.MsgRemoveInsecureServerResult, count));
     }
 
     private async Task CopyServer()

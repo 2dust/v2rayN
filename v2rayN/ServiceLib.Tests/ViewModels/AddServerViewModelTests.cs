@@ -13,15 +13,6 @@ public class AddServerViewModelTests
     }
 
     [Test]
-    public async Task XdriveServices_ShouldContainExpectedServices()
-    {
-        await Global.XdriveServices.Count.Should().BeEqualTo(3);
-        await Global.XdriveServices[0].Should().BeEqualTo("google-drive");
-        await Global.XdriveServices[1].Should().BeEqualTo("s3");
-        await Global.XdriveServices[2].Should().BeEqualTo("local");
-    }
-
-    [Test]
     public async Task AddServerViewModel_ShouldBindXdrivePropertiesFromTransportExtra()
     {
         CoreConfigTestFactory.BindAppManagerConfig(CoreConfigTestFactory.CreateConfig());
@@ -146,15 +137,47 @@ public class AddServerViewModelTests
     }
 
     [Test]
-    public async Task Localization_ShouldProvideXdriveStrings()
+    public async Task AddServerViewModel_ShouldDisableAutoMux_WhenSwitchingAwayFromXdrive()
     {
-        await ResUI.XdriveService.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveRemoteFolder.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveSecrets.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveS3Endpoint.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveS3Region.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveS3Bucket.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveS3PathStyle.IsNotEmpty().Should().BeTrue();
-        await ResUI.XdriveExtra.IsNotEmpty().Should().BeTrue();
+        CoreConfigTestFactory.BindAppManagerConfig(CoreConfigTestFactory.CreateConfig());
+
+        var profile = new ProfileItem
+        {
+            IndexId = "test-node",
+            ConfigType = EConfigType.VLESS,
+            Address = "example.com",
+            Port = 443,
+            Network = nameof(ETransport.xdrive),
+        };
+
+        var vm = new AddServerViewModel(profile);
+        await vm.MuxEnabled.Should().BeTrue();
+
+        vm.Network = nameof(ETransport.raw);
+
+        await vm.MuxEnabled.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task AddServerViewModel_ShouldKeepManualMux_WhenSwitchingNonXdriveTransports()
+    {
+        CoreConfigTestFactory.BindAppManagerConfig(CoreConfigTestFactory.CreateConfig());
+
+        var profile = new ProfileItem
+        {
+            IndexId = "test-node",
+            ConfigType = EConfigType.VLESS,
+            Address = "example.com",
+            Port = 443,
+            Network = nameof(ETransport.raw),
+            MuxEnabled = true,
+        };
+
+        var vm = new AddServerViewModel(profile);
+        await vm.MuxEnabled.Should().BeTrue();
+
+        vm.Network = nameof(ETransport.ws);
+
+        await vm.MuxEnabled.Should().BeTrue();
     }
 }

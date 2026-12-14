@@ -5,6 +5,8 @@ namespace v2rayN.Desktop.Views;
 
 public partial class RoutingSettingWindow : WindowBase<RoutingSettingViewModel>
 {
+    private bool _isDndRegistered = false;
+
     public RoutingSettingWindow()
     {
         InitializeComponent();
@@ -33,6 +35,16 @@ public partial class RoutingSettingWindow : WindowBase<RoutingSettingViewModel>
             this.BindCommand(ViewModel, vm => vm.RoutingAdvancedSetDefaultCmd, v => v.menuRoutingAdvancedSetDefault).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.RoutingAdvancedImportRulesCmd, v => v.menuRoutingAdvancedImportRules).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.RoutingAdvancedImportRulesCmd, v => v.menuRoutingAdvancedImportRules2).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.MoveTopCmd, v => v.menuMoveTop).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.MoveUpCmd, v => v.menuMoveUp).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.MoveDownCmd, v => v.menuMoveDown).DisposeWith(disposables);
+            this.BindCommand(ViewModel, vm => vm.MoveBottomCmd, v => v.menuMoveBottom).DisposeWith(disposables);
+
+            if (ConfigTextHandler.Config.UiItem.EnableDragDropSort && !_isDndRegistered)
+            {
+                DataGridDragSort.Attach(lstRoutings, new RoutingItemRowDropHandler(ViewModel));
+                _isDndRegistered = true;
+            }
 
             ViewModel.ShowYesNoInteraction.RegisterHandler(async interaction =>
             {
@@ -119,5 +131,29 @@ public partial class RoutingSettingWindow : WindowBase<RoutingSettingViewModel>
 
     private void Window_Loaded(object? sender, RoutedEventArgs e)
     {
+    }
+
+    private sealed class RoutingItemRowDropHandler(RoutingSettingViewModel viewModel) : IDataGridRowDropHandler
+    {
+        private readonly DataGridRowReorderHandler _reorderHandler = new();
+
+        public bool Validate(DataGridRowDropEventArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+            return _reorderHandler.Validate(args);
+        }
+
+        public bool Execute(DataGridRowDropEventArgs args)
+        {
+            ArgumentNullException.ThrowIfNull(args);
+
+            if (!_reorderHandler.Execute(args))
+            {
+                return false;
+            }
+
+            _ = viewModel.SaveSortAsync();
+            return true;
+        }
     }
 }

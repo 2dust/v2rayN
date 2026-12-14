@@ -4,6 +4,7 @@ set -euo pipefail
 VERSION_ARG=""
 WITH_CORE="both"
 FORCE_NETCORE=0
+ARCH_OVERRIDE=""
 BUILD_FROM=""
 XRAY_VER="${XRAY_VER:-}"
 SING_VER="${SING_VER:-}"
@@ -13,16 +14,7 @@ PKGROOT="v2rayN-publish"
 PROJECT_HINT="v2rayN.Desktop/v2rayN.Desktop.csproj"
 OUTPUT_DIR="${HOME}/debbuild"
 
-NUGET_CACHE_DIR=""
-DOTNET_SDK_DIR=""
-
-DOTNET_NUPKG_BASE="${DOTNET_NUPKG_BASE:-https://github.com/autorepobot/dotnet-nupkg-prebuild/releases/download}"
-SKIASHARP_BASE="${SKIASHARP_BASE:-https://github.com/autorepobot/SkiaSharp-ppc64le/releases/download}"
-SkiaSharp_VERSION="${SkiaSharp_VERSION:-3.119.4}"
-HarfBuzzSharp_VERSION="${HarfBuzzSharp_VERSION:-8.3.1.5}"
-
 DOTNET_SDK_VERSION="${DOTNET_SDK_VERSION:-10.0.115}"
-DOTNET_X86_VERSION="${DOTNET_X86_VERSION:-10.0.115}"
 
 OS_ID=""
 OS_NAME=""
@@ -33,21 +25,11 @@ PROJECT=""
 VERSION=""
 BUILT_ALL=0
 
-X86_RID="linux-x86"
-X86_DEB_ARCH="i386"
-
 declare -a BUILT_DEBS=()
 
 die() {
   echo "$*" >&2
   exit 1
-}
-
-get_runtime_version() {
-  local sdk_ver="$1"
-  local prefix="${sdk_ver%.*}"
-  local patch="${sdk_ver##*.}"
-  echo "${prefix}.${patch#1}"
 }
 
 parse_args() {
@@ -64,6 +46,7 @@ parse_args() {
       --xray-ver)    XRAY_VER="${2:-}"; shift 2 ;;
       --singbox-ver) SING_VER="${2:-}"; shift 2 ;;
       --netcore)     FORCE_NETCORE=1; shift ;;
+      --arch)        ARCH_OVERRIDE="${2:-}"; shift 2 ;;
       --buildfrom)   BUILD_FROM="${2:-}"; shift 2 ;;
       *)
         [[ -n "${VERSION_ARG:-}" ]] || VERSION_ARG="$1"
@@ -101,7 +84,7 @@ This script only supports: Debian."
 
   case "$HOST_ARCH" in
     x86_64|aarch64) ;;
-    *) die "This script cross-compiles linux-x86 from x86_64 or aarch64 only." ;;
+    *) die "Only supports x86_64 / aarch64" ;;
   esac
 
   current_kernel="$(uname -r)"
@@ -109,12 +92,11 @@ This script only supports: Debian."
 
   [[ "$lowest" == "$MIN_KERNEL" ]] || die "Kernel $current_kernel is below $MIN_KERNEL"
   echo "[OK] Kernel $current_kernel verified."
-  echo "[OK] Host architecture: $HOST_ARCH"
-  echo "[OK] Target: $X86_RID (Debian $X86_DEB_ARCH)"
 }
 
 install_dependencies() {
   local install_ok=0
+  local foreign_arch=""
 
   mkdir -p "$OUTPUT_DIR"
 
@@ -122,17 +104,24 @@ install_dependencies() {
     sudo apt-get update
     sudo apt-get -y install \
       curl unzip tar jq rsync ca-certificates git dpkg-dev fakeroot file \
-      desktop-file-utils xdg-utils wget python3
+      desktop-file-utils xdg-utils wget
 
-    sudo dpkg --add-architecture "$X86_DEB_ARCH" || true
-    sudo apt-get update
-    sudo apt-get -y install \
-      "libc6:${X86_DEB_ARCH}" \
-      "libgcc-s1:${X86_DEB_ARCH}" \
-      "libstdc++6:${X86_DEB_ARCH}" \
-      "zlib1g:${X86_DEB_ARCH}" \
-      "libfontconfig1:${X86_DEB_ARCH}" \
-      "libfreetype6:${X86_DEB_ARCH}"
+    case "$HOST_ARCH" in
+      aarch64) foreign_arch="amd64" ;;
+      x86_64)  foreign_arch="arm64" ;;
+      *)       die "Only supports x86_64 / aarch64" ;;
+    esac
+
+    if [[ -n "$foreign_arch" ]]; then
+      sudo dpkg --add-architecture "$foreign_arch" || true
+      sudo apt-get update
+      sudo apt-get -y install \
+        "libc6:${foreign_arch}" \
+        "libgcc-s1:${foreign_arch}" \
+        "libstdc++6:${foreign_arch}" \
+        "zlib1g:${foreign_arch}" \
+        "libfontconfig1:${foreign_arch}"
+    fi
 
     wget -q https://dot.net/v1/dotnet-install.sh
     chmod +x dotnet-install.sh
@@ -146,33 +135,15 @@ install_dependencies() {
 
   if [[ "$install_ok" -ne 1 ]]; then
     echo "Could not auto-install dependencies for '$OS_ID'. Make sure these are available:"
-    echo "dotnet-sdk 10.x, i386 runtime libraries (libc6, libgcc-s1, libstdc++6, zlib1g, libfontconfig1, libfreetype6)"
-    echo "curl, unzip, tar, rsync, git, dpkg-deb, desktop-file-utils, xdg-utils"
+    echo "dotnet-sdk 10.x, curl, unzip, tar, rsync, git, dpkg-deb, desktop-file-utils, xdg-utils"
     exit 1
   fi
 }
 
-prepare_deb_target_arch() {
-  local target_arch="$X86_DEB_ARCH"
-
-  echo "[+] Prepare Debian multiarch environment for $X86_RID: $target_arch"
-
-  sudo dpkg --add-architecture "$target_arch" || true
-  sudo apt-get update
-  sudo apt-get -y install \
-    "libc6:${target_arch}" \
-    "libgcc-s1:${target_arch}" \
-    "libstdc++6:${target_arch}" \
-    "zlib1g:${target_arch}" \
-    "libfontconfig1:${target_arch}" \
-    "libfreetype6:${target_arch}"
-
-  echo "[OK] Debian target libraries prepared for $target_arch"
-}
-
 prepare_workspace() {
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-  cd "$SCRIPT_DIR"
+  REPO_ROOT="$(dirname -- "$SCRIPT_DIR")"
+  cd "$REPO_ROOT"
 
   if [[ -f .gitmodules ]]; then
     git submodule sync --recursive || true
@@ -302,122 +273,14 @@ resolve_version() {
   echo "[*] GUI version resolved as: ${VERSION}"
 }
 
-download_nuget_packages() {
-  NUGET_CACHE_DIR="$(mktemp -d)"
-
-  local x86_rt
-  x86_rt="$(get_runtime_version "$DOTNET_X86_VERSION")"
-
-  local urls=(
-    "${DOTNET_NUPKG_BASE}/${x86_rt}/Microsoft.AspNetCore.App.Runtime.linux-x86.${x86_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${x86_rt}/Microsoft.NETCore.App.Host.linux-x86.${x86_rt}.nupkg"
-    "${DOTNET_NUPKG_BASE}/${x86_rt}/Microsoft.NETCore.App.Runtime.linux-x86.${x86_rt}.nupkg"
-    "${SKIASHARP_BASE}/v${SkiaSharp_VERSION}/SkiaSharp.NativeAssets.Linux.${SkiaSharp_VERSION}.nupkg"
-    "${SKIASHARP_BASE}/v${SkiaSharp_VERSION}/HarfBuzzSharp.NativeAssets.Linux.${HarfBuzzSharp_VERSION}.nupkg"
-  )
-
-  echo "[+] Downloading prebuilt NuGet packages to: $NUGET_CACHE_DIR"
-  local u pkg_name
-  for u in "${urls[@]}"; do
-    pkg_name="${u##*/}"
-    echo "  -> $pkg_name"
-    curl -fL "$u" -o "$NUGET_CACHE_DIR/$pkg_name" || {
-      echo "[!] Failed to download $u" >&2
-      rm -rf "$NUGET_CACHE_DIR"
-      NUGET_CACHE_DIR=""
-      return 1
-    }
-  done
-
-  echo "[OK] Prebuilt NuGet packages ready in $NUGET_CACHE_DIR"
-}
-
-prepare_dotnet_sdk() {
-  echo "[+] Using host .NET SDK for cross-target $X86_RID"
-  dotnet --info
-  DOTNET_SDK_DIR="${DOTNET_ROOT:-$(dirname "$(command -v dotnet)")}"
-}
-
-patch_x86_sdk() {
-  local sdk_props=""
-  local sdk_version=""
-
-  sdk_version="$(dotnet --version)"
-  sdk_props="$DOTNET_ROOT/sdk/${sdk_version}/Microsoft.NETCoreSdk.BundledVersions.props"
-
-  [[ -f "$sdk_props" ]] || die "SDK props file not found: $sdk_props"
-
-  echo "[+] Patching SDK: $sdk_props"
-
-  python3 - "$sdk_props" <<'PY'
-import sys
-from pathlib import Path
-
-path = Path(sys.argv[1])
-text = path.read_text()
-old = text
-
-
-def add_attr_to_known_blocks(text, marker, attr):
-    start = 0
-    while True:
-        start = text.find(marker, start)
-        if start == -1:
-            break
-
-        end = text.find('/>', start)
-        if end == -1:
-            break
-
-        block = text[start:end]
-        attr_pos = block.find(attr)
-        if attr_pos != -1:
-            value_start = attr_pos + len(attr)
-            value_end = block.find('"', value_start)
-            if value_end != -1:
-                value = block[value_start:value_end]
-                values = value.split(';')
-                if 'linux-x86' not in values:
-                    value = value + ';linux-x86'
-                    block = block[:value_start] + value + block[value_end:]
-                    text = text[:start] + block + text[end:]
-                    end = start + len(block)
-        start = end + 2
-    return text
-
-for framework in ('Microsoft.NETCore.App', 'Microsoft.AspNetCore.App'):
-    text = add_attr_to_known_blocks(
-        text,
-        f'<KnownFrameworkReference Include="{framework}"',
-        'RuntimePackRuntimeIdentifiers="',
-    )
-
-text = add_attr_to_known_blocks(
-    text,
-    '<KnownAppHostPack',
-    'AppHostRuntimeIdentifiers="',
-)
-
-if text == old:
-    raise SystemExit('ERROR: No SDK RuntimePack/AppHost mapping was patched')
-
-path.write_text(text)
-PY
-
-  echo "===== Verify RuntimePackRuntimeIdentifiers ====="
-  grep -n 'RuntimePackRuntimeIdentifiers=' "$sdk_props" | grep 'linux-x86'
-
-  echo "===== Verify AppHostRuntimeIdentifiers ====="
-  grep -n 'AppHostRuntimeIdentifiers=' "$sdk_props" | grep 'linux-x86'
-}
-
 xray_url_for_rid() {
   local rid="$1"
   local ver="$2"
 
   case "$rid" in
-    linux-x86) echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-32.zip" ;;
-    *)         return 1 ;;
+    linux-x64)   echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-64.zip" ;;
+    linux-arm64) echo "https://github.com/XTLS/Xray-core/releases/download/v${ver}/Xray-linux-arm64-v8a.zip" ;;
+    *)           return 1 ;;
   esac
 }
 
@@ -426,8 +289,9 @@ singbox_url_for_rid() {
   local ver="$2"
 
   case "$rid" in
-    linux-x86) echo "https://github.com/SagerNet/sing-box/releases/download/v${ver}/sing-box-${ver}-linux-386.tar.gz" ;;
-    *)         return 1 ;;
+    linux-x64)   echo "https://github.com/SagerNet/sing-box/releases/download/v${ver}/sing-box-${ver}-linux-amd64.tar.gz" ;;
+    linux-arm64) echo "https://github.com/SagerNet/sing-box/releases/download/v${ver}/sing-box-${ver}-linux-arm64.tar.gz" ;;
+    *)           return 1 ;;
   esac
 }
 
@@ -435,8 +299,9 @@ bundle_url_for_rid() {
   local rid="$1"
 
   case "$rid" in
-    linux-x86) echo "https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/v2rayN-linux-86.zip" ;;
-    *)         return 1 ;;
+    linux-x64)   echo "https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/v2rayN-linux-64.zip" ;;
+    linux-arm64) echo "https://raw.githubusercontent.com/2dust/v2rayN-core-bin/refs/heads/master/v2rayN-linux-arm64.zip" ;;
+    *)           return 1 ;;
   esac
 }
 
@@ -629,29 +494,24 @@ stage_runtime_assets() {
 }
 
 describe_target() {
-  printf '%s\n%s\n' "$X86_RID" "$X86_DEB_ARCH"
+  local short="$1"
+
+  case "$short" in
+    x64)   printf '%s\n%s\n' "linux-x64" "amd64" ;;
+    arm64) printf '%s\n%s\n' "linux-arm64" "arm64" ;;
+    *)     echo "Unknown arch '$short' (use x64|arm64)" >&2; return 1 ;;
+  esac
 }
 
 publish_binary() {
   local rid="$1"
 
-  patch_x86_sdk
   dotnet clean "$PROJECT" -c Release
   rm -rf "$(dirname "$PROJECT")/bin/Release/net10.0" || true
-
-  dotnet restore "$PROJECT" \
-    -r "$rid" \
-    --source "$NUGET_CACHE_DIR" \
-    --source "https://api.nuget.org/v3/index.json" \
-    -p:SelfContained=true \
-    -p:EnableWindowsTargeting=true \
-    --force-evaluate
-
+  dotnet restore "$PROJECT" -r "$rid"
   dotnet publish "$PROJECT" \
     -c Release \
     -r "$rid" \
-    --source "$NUGET_CACHE_DIR" \
-    --source "https://api.nuget.org/v3/index.json" \
     -p:PublishSingleFile=false \
     -p:SelfContained=true \
     --no-restore
@@ -660,7 +520,7 @@ publish_binary() {
 write_launcher_file() {
   local stage="$1"
 
-  install -m 755 /dev/stdin "$stage/usr/bin/v2rayn" <<'EOF_LAUNCHER'
+  install -m 755 /dev/stdin "$stage/usr/bin/v2rayn" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 DIR="/opt/v2rayN"
@@ -679,13 +539,13 @@ done
 echo "v2rayN launcher: no executable found in $DIR" >&2
 ls -l "$DIR" >&2 || true
 exit 1
-EOF_LAUNCHER
+EOF
 }
 
 write_desktop_file() {
   local stage="$1"
 
-  install -m 644 /dev/stdin "$stage/usr/share/applications/v2rayn.desktop" <<'EOF_DESKTOP'
+  install -m 644 /dev/stdin "$stage/usr/share/applications/v2rayn.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
 Name=v2rayN
@@ -694,13 +554,13 @@ Exec=v2rayn
 Icon=v2rayn
 Terminal=false
 Categories=Network;
-EOF_DESKTOP
+EOF
 }
 
 write_maintainer_scripts() {
   local debian_dir="$1"
 
-  install -m 755 /dev/stdin "$debian_dir/postinst" <<'EOF_POSTINST'
+  install -m 755 /dev/stdin "$debian_dir/postinst" <<'EOF'
 #!/bin/sh
 set -e
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
@@ -708,9 +568,9 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
 exit 0
-EOF_POSTINST
+EOF
 
-  install -m 755 /dev/stdin "$debian_dir/postrm" <<'EOF_POSTRM'
+  install -m 755 /dev/stdin "$debian_dir/postrm" <<'EOF'
 #!/bin/sh
 set -e
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
@@ -718,7 +578,7 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
   gtk-update-icon-cache -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 fi
 exit 0
-EOF_POSTRM
+EOF
 }
 
 package_binary() {
@@ -760,12 +620,18 @@ package_binary() {
   write_desktop_file "$stage"
   write_maintainer_scripts "$debian_dir"
 
-  prepare_deb_target_arch
+  # x64 and arm64 were verified end to end: every shipped native in the publish output tops out
+  # at glibc 2.28 (the SQLite library).
+  local libc6_minimum="2.28"
 
-  extra_depends="libc6 (>= 2.36), fontconfig (>= 2.14.1), desktop-file-utils (>= 0.26), xdg-utils (>= 1.1.3), coreutils (>= 9.1), bash (>= 5.2.15), libfreetype6 (>= 2.12)"
+  extra_depends="libc6 (>= ${libc6_minimum}), fontconfig (>= 2.15.0), desktop-file-utils (>= 0.26), xdg-utils (>= 1.1.3), coreutils (>= 9.4), bash (>= 5.2.21), libfreetype6 (>= 2.13)"
+  # .NET runtime dependencies not covered by ELF dependency scanning.
+  extra_depends+=", ca-certificates, libgssapi-krb5-2, libicu78 | libicu76 | libicu74 | libicu72, libssl3t64 | libssl3, tzdata"
+  # Avalonia loads X11 dynamically; libsm6 also depends on libice6.
+  extra_depends+=", libx11-6, libsm6"
 
   mkdir -p "$workdir/debian"
-  cat > "$workdir/debian/control" <<EOF_CONTROL
+  cat > "$workdir/debian/control" <<EOF
 Source: v2rayn
 Section: net
 Priority: optional
@@ -775,7 +641,7 @@ Standards-Version: 4.7.0
 Package: v2rayn
 Architecture: ${deb_arch}
 Description: v2rayN
-EOF_CONTROL
+EOF
 
   multiarch="$(dpkg-architecture -a"$deb_arch" -qDEB_HOST_MULTIARCH)"
   sys_libdir="/lib/$multiarch"
@@ -811,7 +677,7 @@ EOF_CONTROL
     final_depends="${extra_depends}"
   fi
 
-  cat > "$debian_dir/control" <<EOF_CONTROL2
+  cat > "$debian_dir/control" <<EOF
 Package: v2rayn
 Version: ${VERSION}
 Architecture: ${deb_arch}
@@ -823,7 +689,7 @@ Depends: ${final_depends}
 Description: v2rayN (Avalonia) GUI client for Linux
  Support vless / vmess / Trojan / http / socks / Anytls / Hysteria2 /
  Shadowsocks / tuic / WireGuard.
-EOF_CONTROL2
+EOF
 
   find "$stage/opt/v2rayN" -type d -exec chmod 0755 {} +
   find "$stage/opt/v2rayN" -type f -exec chmod 0644 {} +
@@ -837,13 +703,36 @@ EOF_CONTROL2
   BUILT_DEBS+=("$deb_out")
 }
 
+select_targets() {
+  case "${ARCH_OVERRIDE:-}" in
+    all)           printf '%s\n' x64 arm64 ;;
+    x64|amd64)     printf '%s\n' x64 ;;
+    arm64|aarch64) printf '%s\n' arm64 ;;
+    "")
+      case "$HOST_ARCH" in
+        x86_64)  printf '%s\n' x64 ;;
+        aarch64) printf '%s\n' arm64 ;;
+        *)       return 1 ;;
+      esac
+      ;;
+    *)
+      echo "Unknown --arch '${ARCH_OVERRIDE}'. Use x64|arm64|all." >&2
+      return 1
+      ;;
+  esac
+}
+
 build_one_target() {
-  local short="x86"
-  local rid="$X86_RID"
-  local deb_arch="$X86_DEB_ARCH"
+  local short="$1"
+  local meta=()
+  local rid=""
+  local deb_arch=""
+
+  mapfile -t meta < <(describe_target "$short") || return 1
+  rid="${meta[0]}"
+  deb_arch="${meta[1]}"
 
   echo "[*] Building for target: $short  (RID=$rid, DEB arch=$deb_arch)"
-  prepare_dotnet_sdk
   publish_binary "$rid"
   package_binary "$short" "$rid" "$deb_arch"
 }
@@ -865,17 +754,21 @@ print_summary() {
 }
 
 main() {
+  local targets=()
+  local arch=""
+
   parse_args "$@"
   detect_environment
   install_dependencies
   prepare_workspace
   resolve_version
 
-  download_nuget_packages || die "Failed to download prebuilt NuGet packages."
+  mapfile -t targets < <(select_targets)
+  [[ "${ARCH_OVERRIDE:-}" == "all" ]] && BUILT_ALL=1 || BUILT_ALL=0
 
-  build_one_target
-
-  rm -rf "${NUGET_CACHE_DIR:-}" || true
+  for arch in "${targets[@]}"; do
+    build_one_target "$arch"
+  done
 
   print_summary
 }

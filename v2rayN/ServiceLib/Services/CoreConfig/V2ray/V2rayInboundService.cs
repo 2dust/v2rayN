@@ -170,11 +170,23 @@ public partial class CoreConfigV2rayService
 
         if (_config.SimpleDNSItem.FakeIP == true)
         {
-            // Ensure destOverride contains "fakedns" if FakeIP is enabled
-            inbound.sniffing.destOverride ??= [];
-            if (!inbound.sniffing.destOverride.Contains("fakedns"))
+            if (inbound.sniffing.enabled == true)
             {
-                inbound.sniffing.destOverride.Add("fakedns");
+                // Ensure destOverride contains "fakedns" if FakeIP is enabled
+                inbound.sniffing.destOverride ??= [];
+                if (!inbound.sniffing.destOverride.Contains("fakedns"))
+                {
+                    inbound.sniffing.destOverride.Add("fakedns");
+                }
+            }
+            else
+            {
+                inbound.sniffing = new()
+                {
+                    enabled = true,
+                    destOverride = ["fakedns"],
+                    metadataOnly = true,
+                };
             }
         }
 

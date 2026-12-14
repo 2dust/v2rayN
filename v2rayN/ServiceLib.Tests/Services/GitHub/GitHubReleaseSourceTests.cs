@@ -34,12 +34,11 @@ public class GitHubReleaseSourceTests
         var tag = await GetLatestTag(server, stages, preRelease: false, lockedMaxVersion: new SemanticVersion(1, 2, 0));
 
         await tag.Should().BeEqualTo("v1.2.0");
-        await stages.Count.Should().BeEqualTo(1);
-        await stages[0].Should().BeEqualTo(EGitHubReleaseStage.ReleasesApi);
+        await string.Join(",", stages).Should().BeEqualTo("GitRefs,GitRefsFailed,ReleasesApi");
     }
 
     [Test]
-    public async Task GetLatestTag_FallsBackToGitRefsWhenApiFails()
+    public async Task GetLatestTag_UsesGitRefsBeforeReleasesApi()
     {
         await using var server = new RouteServer();
         server.Map("/releases", 500);
@@ -53,25 +52,43 @@ public class GitHubReleaseSourceTests
         var tag = await GetLatestTag(server, stages, preRelease: true, lockedMaxVersion: null);
 
         await tag.Should().BeEqualTo("v2.0.0");
-        await string.Join(",", stages).Should().BeEqualTo("ReleasesApi,ReleasesApiFailed,GitRefs");
+        await string.Join(",", stages).Should().BeEqualTo("GitRefs");
     }
 
     [Test]
-    public async Task GetLatestTag_ReportsGitRefsFailureWhenEverythingFails()
+    public async Task GetLatestTag_FallsBackToReleasesApiWhenGitRefsFail()
     {
         await using var server = new RouteServer();
-        server.Map("/releases", 500);
         server.Map("/info/refs", 500);
+        server.Map("/releases", 200, """
+            [
+              { "tag_name": "v2.0.0-beta.1", "prerelease": true }
+            ]
+            """);
+
+        var stages = new List<EGitHubReleaseStage>();
+        var tag = await GetLatestTag(server, stages, preRelease: true, lockedMaxVersion: null);
+
+        await tag.Should().BeEqualTo("v2.0.0-beta.1");
+        await string.Join(",", stages).Should().BeEqualTo("GitRefs,GitRefsFailed,ReleasesApi");
+    }
+
+    [Test]
+    public async Task GetLatestTag_ReportsFailureWhenGitRefsAndReleasesApiFail()
+    {
+        await using var server = new RouteServer();
+        server.Map("/info/refs", 500);
+        server.Map("/releases", 500);
 
         var stages = new List<EGitHubReleaseStage>();
         var tag = await GetLatestTag(server, stages, preRelease: true, lockedMaxVersion: null);
 
         await tag.Should().BeNull();
-        await string.Join(",", stages).Should().BeEqualTo("ReleasesApi,ReleasesApiFailed,GitRefs,GitRefsFailed");
+        await string.Join(",", stages).Should().BeEqualTo("GitRefs,GitRefsFailed,ReleasesApi,ReleasesApiFailed");
     }
 
     [Test]
-    public async Task GetLatestTag_DoesNotFallBackToGitRefsWithoutPrerelease()
+    public async Task GetLatestTag_UsesGitRefsWhenVersionIsLockedWithoutPrerelease()
     {
         await using var server = new RouteServer();
         server.Map("/releases", 500);
@@ -81,7 +98,7 @@ public class GitHubReleaseSourceTests
         var tag = await GetLatestTag(server, stages, preRelease: false, lockedMaxVersion: new SemanticVersion(1, 0, 0));
 
         await tag.Should().BeNull();
-        await string.Join(",", stages).Should().BeEqualTo("ReleasesApi,ReleasesApiFailed");
+        await string.Join(",", stages).Should().BeEqualTo("GitRefs,GitRefsFailed,ReleasesApi,ReleasesApiFailed");
     }
 
     private static async Task<string?> GetLatestTag(RouteServer server, List<EGitHubReleaseStage> stages,
