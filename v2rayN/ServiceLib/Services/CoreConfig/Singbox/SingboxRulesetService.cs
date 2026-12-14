@@ -87,8 +87,7 @@ public partial class CoreConfigSingboxService
             var customRuleset = customRulesets.FirstOrDefault(t => t.tag != null && t.tag.Equals(item));
             if (customRuleset is null)
             {
-                var pathSrs = Path.Combine(localSrss, $"{item}.srs");
-                if (File.Exists(pathSrs))
+                if (SrsFileHelper.TryGetManagedSrsPath(localSrss, item, out var pathSrs) && File.Exists(pathSrs))
                 {
                     customRuleset = new()
                     {
