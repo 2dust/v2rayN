@@ -452,7 +452,8 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         [
             .. geoipFiles.Distinct().Select(f => (type: "geoip", file: f))
                 .Concat(geoSiteFiles.Distinct().Select(f => (type: "geosite", file: f)))
-                .Select(item => GetSrsFileRequest(item.type, item.file)),
+                .Select(item => GetSrsFileRequest(item.type, item.file))
+                .OfType<FileDownloadRequest>(),
         ];
     }
 
@@ -465,7 +466,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
         foreach (var item in items)
         {
-            if (item.StartsWith(prefix))
+            if (!string.IsNullOrEmpty(item) && item.StartsWith(prefix))
             {
                 output.Add(item.Substring(prefix.Length));
             }
@@ -513,14 +514,19 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         }
     }
 
-    private FileDownloadRequest GetSrsFileRequest(string type, string srsName)
+    private FileDownloadRequest? GetSrsFileRequest(string type, string srsName)
     {
-        var srsUrl = string.IsNullOrEmpty(_config.RoutingBasicItem.SrsSourceUrl)
+        if (!TryGetManagedSrsPath(Utils.GetBinPath("srss"), type, srsName, out var targetPath))
+        {
+            Logging.SaveLog(_tag, new InvalidDataException($"Skipping unsafe SRS rule-set name '{srsName}' for type '{type}'."));
+            return null;
+        }
+
+        var srsUrl = string.IsNullOrEmpty(_config?.RoutingBasicItem?.SrsSourceUrl)
                         ? Global.SingboxRulesetUrl
                         : _config.RoutingBasicItem.SrsSourceUrl;
 
         var fileName = $"{type}-{srsName}.srs";
-        var targetPath = Path.Combine(Utils.GetBinPath("srss"), fileName);
         var url = string.Format(srsUrl, type, $"{type}-{srsName}", srsName);
 
         return new FileDownloadRequest()
@@ -529,6 +535,40 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             FilePath = targetPath,
             DisplayFileName = fileName,
         };
+    }
+
+    private static bool TryGetManagedSrsPath(string srsDirectory, string type, string srsName, out string targetPath)
+    {
+        targetPath = string.Empty;
+
+        if (!IsSafeRuleSetSegment(type) || !IsSafeRuleSetSegment(srsName))
+        {
+            return false;
+        }
+
+        var directory = Path.GetFullPath(srsDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var fileName = $"{type}-{srsName}.srs";
+        var fullPath = Path.GetFullPath(Path.Combine(directory, fileName));
+        if (!string.Equals(Path.GetDirectoryName(fullPath), directory,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        targetPath = fullPath;
+        return true;
+    }
+
+    private static bool IsSafeRuleSetSegment(string value)
+    {
+        return !string.IsNullOrWhiteSpace(value)
+            && value is not ("." or "..")
+            && !value.Contains('/')
+            && !value.Contains('\\')
+            && !value.Contains(':')
+            && value.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+            && string.Equals(value, value.TrimEnd(' ', '.'), StringComparison.Ordinal)
+            && Path.GetFileName(value) == value;
     }
 
     private async Task DownloadGeoFiles(List<FileDownloadRequest> requests, CancellationToken cancellationToken = default)
