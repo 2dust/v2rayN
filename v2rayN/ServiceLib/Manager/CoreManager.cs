@@ -99,9 +99,12 @@ public class CoreManager
         await WaitForProxyPort(preContext);
         if (!await CoreStartPreService(preContext))
         {
-            // Keep the ordinary proxy core available when only the optional TUN
-            // protection core failed. The error is reported above and the caller
-            // must not treat this as a successful TUN startup.
+            // Native NaiveProxy only listens on an internal port. Unlike ordinary
+            // proxy cores it cannot serve the mixed port if the frontend fails.
+            if (mainContext.NativeNaivePort.HasValue)
+            {
+                await CoreStop();
+            }
             return;
         }
 
@@ -115,6 +118,11 @@ public class CoreManager
 
     public async Task<ProcessService?> LoadCoreConfigSpeedtest(List<ServerTestItem> selecteds)
     {
+        if (selecteds is [{ CoreType: ECoreType.naiveproxy } native])
+        {
+            return await LoadCoreConfigSpeedtest(native);
+        }
+
         var coreType = selecteds.FirstOrDefault()?.CoreType == ECoreType.sing_box ? ECoreType.sing_box : ECoreType.Xray;
         var fileName = string.Format(Global.CoreSpeedtestConfigFileName, Utils.GetGuid(false));
         var configPath = Utils.GetBinConfigPath(fileName);
@@ -142,7 +150,11 @@ public class CoreManager
 
         var fileName = string.Format(Global.CoreSpeedtestConfigFileName, Utils.GetGuid(false));
         var configPath = Utils.GetBinConfigPath(fileName);
-        var (context, _) = await CoreConfigContextBuilder.Build(_config, node);
+        var (context, validation) = await CoreConfigContextBuilder.Build(_config, node);
+        if (!validation.Success && context.RunCoreType == ECoreType.naiveproxy)
+        {
+            return null;
+        }
         var result = await CoreConfigHandler.GenerateClientSpeedtestConfig(_config, context, testItem, configPath);
         if (result.Success != true)
         {

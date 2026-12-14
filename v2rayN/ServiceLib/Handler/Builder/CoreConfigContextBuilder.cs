@@ -59,6 +59,15 @@ public class CoreConfigContextBuilder
         {
             return new CoreConfigContextBuilderResult(context, nodeValidatorResult);
         }
+        if (runCoreType == ECoreType.naiveproxy && node.ConfigType == EConfigType.Naive)
+        {
+            // The local SOCKS frontend handles routing. Native NaiveProxy accepts one upstream.
+            if (actNode.ConfigType != EConfigType.Naive)
+            {
+                nodeValidatorResult.Errors.Add(string.Format(ResUI.MsgCoreNotSupportProtocol, runCoreType, actNode.ConfigType));
+            }
+            return new CoreConfigContextBuilderResult(context, nodeValidatorResult);
+        }
         context = context with { Node = actNode };
         validatorResult.Warnings.AddRange(nodeValidatorResult.Warnings);
         if (!(context.RoutingItem?.RuleSet.IsNullOrEmpty() ?? true)
@@ -186,6 +195,7 @@ public class CoreConfigContextBuilder
         {
             Context = mainResult.Context with
             {
+                NativeNaivePort = node.ConfigType == EConfigType.Naive ? preResult.Context.Node.Port : null,
                 IsTunEnabled = false,
                 // main core doesn't handle tun directly when pre-socks is used
                 ProtectDomainList = [.. mainResult.Context.ProtectDomainList, .. preResult.Context.ProtectDomainList],
@@ -534,43 +544,37 @@ public class CoreConfigContextBuilder
     }
 
     /// <summary>
-    /// Get a SOCKS server profile for pre-SOCKS functionality
-    /// Used when TUN mode is enabled or when a custom config has a pre-SOCKS port
+    /// Selects the frontend for native NaiveProxy, custom SOCKS listeners and legacy TUN protection.
     /// </summary>
-    /// <param name="config">Current configuration</param>
-    /// <param name="node">Server node that might need pre-SOCKS</param>
-    /// <param name="coreType">Core type being used</param>
-    /// <returns>A SOCKS profile item or null if not needed</returns>
     private static ProfileItem? GetPreSocksItem(Config config, ProfileItem node, ECoreType coreType)
     {
-        ProfileItem? itemSocks = null;
-        var enableLegacyProtect = config.TunModeItem.EnableLegacyProtect;
-        if (node.ConfigType != EConfigType.Custom
-            && coreType != ECoreType.sing_box
-            && config.TunModeItem.EnableTun
-            && enableLegacyProtect)
+        var legacyTun = config.TunModeItem.EnableTun && config.TunModeItem.EnableLegacyProtect;
+        int port;
+        if (node.ConfigType == EConfigType.Naive && coreType == ECoreType.naiveproxy)
         {
-            itemSocks = new ProfileItem()
-            {
-                CoreType = ECoreType.sing_box,
-                ConfigType = EConfigType.SOCKS,
-                Address = Global.Loopback,
-                Port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks)
-            };
+            // Reserve a separate loopback listener so the frontend owns the mixed port.
+            var preferredPort = AppManager.Instance.GetLocalPort(EInboundProtocol.naive);
+            port = Utils.GetFreePort(preferredPort <= 65535 ? preferredPort : 59090);
         }
-        else if (node.ConfigType == EConfigType.Custom
-            && node.PreSocksPort is > 0 and <= 65535)
+        else if (node.ConfigType == EConfigType.Custom && node.PreSocksPort is > 0 and <= 65535)
         {
-            var customPreCoreType = AppManager.Instance.GetCoreType(null, EConfigType.Custom);
-            var preCoreType = (enableLegacyProtect && config.TunModeItem.EnableTun) ? ECoreType.sing_box : customPreCoreType;
-            itemSocks = new ProfileItem()
-            {
-                CoreType = preCoreType,
-                ConfigType = EConfigType.SOCKS,
-                Address = Global.Loopback,
-                Port = node.PreSocksPort.Value,
-            };
+            port = node.PreSocksPort.Value;
         }
-        return itemSocks;
+        else if (legacyTun && node.ConfigType != EConfigType.Custom && coreType != ECoreType.sing_box)
+        {
+            port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+        }
+        else
+        {
+            return null;
+        }
+
+        return new ProfileItem
+        {
+            CoreType = legacyTun ? ECoreType.sing_box : AppManager.Instance.GetCoreType(null, EConfigType.Custom),
+            ConfigType = EConfigType.SOCKS,
+            Address = Global.Loopback,
+            Port = port
+        };
     }
 }

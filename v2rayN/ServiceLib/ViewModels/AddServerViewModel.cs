@@ -385,7 +385,9 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
         {
             SelectedSource = JsonUtils.DeepCopy(profileItem);
         }
-        CoreType = SelectedSource?.CoreType?.ToString();
+        CoreType = SelectedSource?.ConfigType == EConfigType.Naive
+            ? (SelectedSource.CoreType ?? ECoreType.sing_box).ToString()
+            : SelectedSource?.CoreType?.ToString();
         AllowInsecure = SelectedSource?.GetAllowInsecure() == true;
         MuxEnabled = SelectedSource?.MuxEnabled == true;
         Network = SelectedSource?.Network ?? Global.DefaultNetwork;

@@ -21,6 +21,11 @@ public static class CoreConfigHandler
                 _ => await GenerateClientCustomConfig(node, fileName)
             };
         }
+        else if (context.RunCoreType == ECoreType.naiveproxy)
+        {
+            result = CoreConfigNaiveService.Generate(node,
+                context.NativeNaivePort ?? AppManager.Instance.GetLocalPort(EInboundProtocol.socks));
+        }
         else if (context.RunCoreType == ECoreType.sing_box)
         {
             result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
@@ -136,7 +141,12 @@ public static class CoreConfigHandler
         var port = Utils.GetFreePort(initPort + testItem.QueueNum);
         testItem.Port = port;
 
-        if (context.RunCoreType == ECoreType.sing_box)
+        if (context.RunCoreType == ECoreType.naiveproxy)
+        {
+            result = CoreConfigNaiveService.Generate(context.Node, port);
+            testItem.AllowTest = result.Success;
+        }
+        else if (context.RunCoreType == ECoreType.sing_box)
         {
             result = new CoreConfigSingboxService(context).GenerateClientSpeedtestConfig(port);
         }

@@ -352,6 +352,14 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         List<ServerTestItem> lstFailed = [];
         foreach (var lst in lstTest)
         {
+            // Native NaiveProxy's SOCKS listener does not support UDP ASSOCIATE.
+            if (lst is [{ CoreType: ECoreType.naiveproxy } native])
+            {
+                await UpdateFunc(native.IndexId, ResUI.SpeedtestingSkip);
+                completedIds.TryAdd(native.IndexId, 0);
+                continue;
+            }
+
             var ret = await RunUdpTestAsync(lst, completedIds, ct);
             if (ret == false)
             {
@@ -640,6 +648,12 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         for (var num = 0; num < (int)Math.Ceiling(lst2.Count * 1.0 / pageSize); num++)
         {
             lstTest.Add(lst2.Skip(num * pageSize).Take(pageSize).ToList());
+        }
+
+        // Each native process serves one upstream.
+        foreach (var item in lstSelected.Where(t => t.CoreType == ECoreType.naiveproxy))
+        {
+            lstTest.Add([item]);
         }
 
         return lstTest;

@@ -134,6 +134,13 @@ public partial class AddServerWindow
                             this.Bind(ViewModel, vm => vm.SelectedSource.Username, v => v.txtId12.Text).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.SelectedSource.Password, v => v.txtSecurity12.Text).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.NaiveQuic, v => v.togNaiveQuic12.IsChecked).DisposeWith(currentTypeDisposables);
+                            ViewModel.WhenAnyValue(vm => vm.CoreType, vm => vm.NaiveQuic)
+                                .Subscribe(_ =>
+                                {
+                                    var useSingbox = ViewModel.CoreType != nameof(ECoreType.naiveproxy);
+                                    togUotEnabled12.IsEnabled = useSingbox;
+                                    cmbCongestionControl12.IsEnabled = useSingbox && ViewModel.NaiveQuic;
+                                }).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.CongestionControl, v => v.cmbCongestionControl12.Text).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.InsecureConcurrency, v => v.txtInsecureConcurrency12.Text).DisposeWith(currentTypeDisposables);
                             this.Bind(ViewModel, vm => vm.Uot, v => v.togUotEnabled12.IsChecked).DisposeWith(currentTypeDisposables);
@@ -296,7 +303,7 @@ public partial class AddServerWindow
                 gridNaive.Visibility = Visibility.Visible;
                 sepa2.Visibility = Visibility.Collapsed;
                 gridTransport.Visibility = Visibility.Collapsed;
-                cmbCoreType.IsEnabled = false;
+                cmbCoreType.ItemsSource = Global.NaiveCoreTypes;
                 gridFinalmask.Visibility = Visibility.Collapsed;
                 cmbFingerprint.IsEnabled = false;
                 cmbAlpn.IsEnabled = false;

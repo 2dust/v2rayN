@@ -367,6 +367,8 @@ public class Global
         "sing_box"
     ];
 
+    public static readonly List<string> NaiveCoreTypes = [nameof(ECoreType.sing_box), nameof(ECoreType.naiveproxy)];
+
     public static readonly HashSet<EConfigType> XraySupportConfigType =
     [
         EConfigType.VMess,

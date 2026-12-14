@@ -41,6 +41,19 @@ public class SpeedtestServiceBatchTests
         }
     }
 
+    [Test]
+    public async Task NativeNaive_ShouldUseOneProcessPerProfile()
+    {
+        var profiles = CreateProfiles();
+        profiles.Add(new ServerTestItem { CoreType = ECoreType.naiveproxy });
+        profiles.Add(new ServerTestItem { CoreType = ECoreType.naiveproxy });
+
+        var batches = GetBatches(profiles, 10);
+
+        await batches.Count.Should().BeEqualTo(4);
+        await batches.Count(batch => batch is [{ CoreType: ECoreType.naiveproxy }]).Should().BeEqualTo(2);
+    }
+
     private static List<ServerTestItem> CreateProfiles() =>
     [
         new() { CoreType = ECoreType.Xray },

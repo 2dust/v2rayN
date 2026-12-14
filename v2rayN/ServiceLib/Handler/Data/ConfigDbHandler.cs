@@ -745,7 +745,10 @@ public static class ConfigDbHandler
     public static async Task<int> AddNaiveServer(ProfileItem profileItem, bool toFile = true)
     {
         profileItem.ConfigType = EConfigType.Naive;
-        profileItem.CoreType = ECoreType.sing_box;
+        if (profileItem.CoreType != ECoreType.naiveproxy)
+        {
+            profileItem.CoreType = ECoreType.sing_box;
+        }
 
         profileItem.Address = profileItem.Address.TrimEx();
         profileItem.Username = profileItem.Username.TrimEx();
