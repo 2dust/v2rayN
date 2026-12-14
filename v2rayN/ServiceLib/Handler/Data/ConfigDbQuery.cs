@@ -39,7 +39,7 @@ public class ConfigDbQuery
 
     public static async Task<List<ProfileItemModel>?> ProfileModels(string subid, string filter)
     {
-        var sql = @$"select a.IndexId
+        var sql = @"select a.IndexId
                            ,a.ConfigType
                            ,a.Remarks
                            ,a.Address
@@ -51,20 +51,21 @@ public class ConfigDbQuery
                         from ProfileItem a
                         left join SubItem b on a.subid = b.id
                         where 1=1 ";
+        var args = new List<object>();
         if (subid.IsNotEmpty())
         {
-            sql += $" and a.subid = '{subid}'";
+            sql += " and a.subid = ?";
+            args.Add(subid);
         }
         if (filter.IsNotEmpty())
         {
-            if (filter.Contains('\''))
-            {
-                filter = filter.Replace("'", "");
-            }
-            sql += string.Format(" and (a.remarks like '%{0}%' or a.address like '%{0}%') ", filter);
+            var likePattern = $"%{filter}%";
+            sql += " and (a.remarks like ? or a.address like ?) ";
+            args.Add(likePattern);
+            args.Add(likePattern);
         }
 
-        return await SQLiteHelper.Instance.QueryAsync<ProfileItemModel>(sql);
+        return await SQLiteHelper.Instance.QueryAsync<ProfileItemModel>(sql, args.ToArray());
     }
 
     public static async Task<ProfileItem?> GetProfileItem(string indexId)
