@@ -133,6 +133,20 @@ public class ParityValidationTests
     }
 
     [Test]
+    [Arguments(EConfigType.Naive, ECoreType.naiveproxy, true)]
+    [Arguments(EConfigType.Naive, ECoreType.sing_box, true)]
+    [Arguments(EConfigType.Trojan, ECoreType.naiveproxy, false)]
+    [Arguments(EConfigType.Trojan, ECoreType.Xray, true)]
+    public async Task NativeCoreIsAvailableOnlyForNaiveProfiles(EConfigType protocol, ECoreType core, bool supported)
+    {
+        var profile = CreateProfile(protocol);
+        profile.Password = "test";
+        profile.CoreType = core;
+        await V2rayRuntime.TryValidateProfile(profile, out _, out _).Should().BeEqualTo(supported);
+        await V2rayRuntime.SupportsSpeedTestCore(profile).Should().BeEqualTo(supported);
+    }
+
+    [Test]
     public async Task WebCoreMappingsAreLimitedToUpstreamEditableTypes()
     {
         var editableTypes = Enum.GetValues<EConfigType>()

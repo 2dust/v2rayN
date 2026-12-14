@@ -151,6 +151,7 @@ public sealed partial class V2rayRuntime
             Global.Flows.ToArray(),
             Global.TuicCongestionControls.ToArray(),
             Global.NaiveCongestionControls.ToArray(),
+            Global.NaiveCoreTypes.ToArray(),
             Global.Fingerprints.ToArray(),
             Global.Alpns.ToArray(),
             shadowsocksMethods,

@@ -199,6 +199,7 @@ public sealed partial class V2rayRuntime
     internal static bool TryValidateProfile(ProfileItem profile, out string code, out string messageKey)
     {
         if (string.IsNullOrEmpty(profile.Remarks)
+            || (profile.CoreType == ECoreType.naiveproxy && profile.ConfigType != EConfigType.Naive)
             || string.IsNullOrEmpty(profile.Address)
             || profile.Port <= 0
             || profile.Port >= Global.MaxPort
@@ -448,6 +449,13 @@ public sealed partial class V2rayRuntime
         return (await ConfigDbQuery.GetSubItem(id))?.Url;
     }
 
+    internal static bool SupportsSpeedTestCore(ProfileItem item)
+    {
+        var core = AppManager.Instance.GetCoreType(item, item.ConfigType);
+        return core is ECoreType.Xray or ECoreType.sing_box
+            || (core == ECoreType.naiveproxy && item.ConfigType == EConfigType.Naive);
+    }
+
     public async Task<OperationView> StartSpeedTestAsync(SpeedTestRequest request, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -462,7 +470,7 @@ public sealed partial class V2rayRuntime
 
         if (action != ESpeedActionType.Tcping
             && profiles.Where(item => !item.ConfigType.IsComplexType())
-                .Any(item => AppManager.Instance.GetCoreType(item, item.ConfigType) is not (ECoreType.Xray or ECoreType.sing_box)))
+                .Any(item => !SupportsSpeedTestCore(item)))
         {
             return OperationView.Fail("speedtest_core_unsupported", ApiMessageKeys.SpeedTestUnsupportedCore);
         }

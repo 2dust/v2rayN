@@ -398,7 +398,8 @@ public class Global
         EConfigType.HTTP,
     ];
 
-    public static readonly HashSet<EConfigType> SingboxOnlyConfigType = SingboxSupportConfigType.Except(XraySupportConfigType).ToHashSet();
+    public static readonly HashSet<EConfigType> SingboxOnlyConfigType = SingboxSupportConfigType
+        .Except(XraySupportConfigType).Except([EConfigType.Naive]).ToHashSet();
 
     public static readonly List<string> DomainStrategies =
     [

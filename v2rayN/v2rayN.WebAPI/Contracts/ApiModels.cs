@@ -310,6 +310,7 @@ public sealed record ProfileEditorOptionsView(
     string[] Flows,
     string[] TuicCongestionControls,
     string[] NaiveCongestionControls,
+    string[] NaiveCoreTypes,
     string[] Fingerprints,
     string[] Alpns,
     IReadOnlyDictionary<string, string[]> ShadowsocksSecurities,

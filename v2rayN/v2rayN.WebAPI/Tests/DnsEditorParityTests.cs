@@ -34,6 +34,9 @@ public class DnsEditorParityTests
         await options.Profiles.XhttpModes.SequenceEqual(Global.XhttpMode).Should().BeTrue();
         await options.Profiles.KcpHeaderTypes.SequenceEqual(new[] { Global.None }.Concat(Global.KcpHeaderTypes)).Should().BeTrue();
         await options.Profiles.TuicCongestionControls.SequenceEqual(Global.TuicCongestionControls).Should().BeTrue();
+        await options.Profiles.NaiveCoreTypes.SequenceEqual(["sing_box", "naiveproxy"]).Should().BeTrue();
+        await options.Profiles.SingboxOnlyConfigTypes.Contains(nameof(EConfigType.Naive)).Should().BeFalse();
+        await options.Profiles.SingboxOnlyConfigTypes.Contains(nameof(EConfigType.TUIC)).Should().BeTrue();
         await options.Profiles.NaiveCongestionControls.SequenceEqual(Global.NaiveCongestionControls).Should().BeTrue();
         await options.Profiles.Fingerprints.SequenceEqual(Global.Fingerprints).Should().BeTrue();
         await options.Profiles.Alpns.SequenceEqual(Global.Alpns).Should().BeTrue();
