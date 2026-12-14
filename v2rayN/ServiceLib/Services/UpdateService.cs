@@ -516,7 +516,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private FileDownloadRequest? GetSrsFileRequest(string type, string srsName)
     {
-        if (!TryGetManagedSrsPath(Utils.GetBinPath("srss"), type, srsName, out var targetPath))
+        if (!SrsFileHelper.TryGetManagedSrsPath(Utils.GetBinPath("srss"), type, srsName, out var targetPath))
         {
             Logging.SaveLog(_tag, new InvalidDataException($"Skipping unsafe SRS rule-set name '{srsName}' for type '{type}'."));
             return null;
@@ -535,40 +535,6 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             FilePath = targetPath,
             DisplayFileName = fileName,
         };
-    }
-
-    private static bool TryGetManagedSrsPath(string srsDirectory, string type, string srsName, out string targetPath)
-    {
-        targetPath = string.Empty;
-
-        if (!IsSafeRuleSetSegment(type) || !IsSafeRuleSetSegment(srsName))
-        {
-            return false;
-        }
-
-        var directory = Path.GetFullPath(srsDirectory).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        var fileName = $"{type}-{srsName}.srs";
-        var fullPath = Path.GetFullPath(Path.Combine(directory, fileName));
-        if (!string.Equals(Path.GetDirectoryName(fullPath), directory,
-                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        targetPath = fullPath;
-        return true;
-    }
-
-    private static bool IsSafeRuleSetSegment(string value)
-    {
-        return !string.IsNullOrWhiteSpace(value)
-            && value is not ("." or "..")
-            && !value.Contains('/')
-            && !value.Contains('\\')
-            && !value.Contains(':')
-            && value.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-            && string.Equals(value, value.TrimEnd(' ', '.'), StringComparison.Ordinal)
-            && Path.GetFileName(value) == value;
     }
 
     private async Task DownloadGeoFiles(List<FileDownloadRequest> requests, CancellationToken cancellationToken = default)
