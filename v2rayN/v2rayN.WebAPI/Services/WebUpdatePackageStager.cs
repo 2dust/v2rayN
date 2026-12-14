@@ -77,11 +77,10 @@ internal static partial class WebUpdatePackageStager
         }
         foreach (var package in manifest.Packages)
         {
-            if (!IsSupportedRid(package.Rid))
+            if (!WebReleaseAssets.IsKnownRid(package.Rid))
             {
                 // Forward compatibility: a newer release can carry packages for runtime
-                // identifiers this build does not support. They are ignored here and are
-                // never downloaded or installed by this instance.
+                // identifiers this build does not recognize. Those entries are ignored here.
                 continue;
             }
             if (string.IsNullOrWhiteSpace(package.Asset)
@@ -125,6 +124,11 @@ internal static partial class WebUpdatePackageStager
         WebUpdatePackage package,
         CancellationToken cancellationToken)
     {
+        if (!IsSupportedRid(package.Rid))
+        {
+            throw new InvalidDataException($"Unsupported WebAPI runtime identifier: {package.Rid}.");
+        }
+
         var archive = new FileInfo(archivePath);
         if (!archive.Exists || archive.Length != package.Size || archive.Length is <= 0 or > MaximumArchiveBytes)
         {
@@ -268,18 +272,17 @@ internal static partial class WebUpdatePackageStager
     private static bool IsAllowedPath(string path, string rid) =>
         path == ExecutableNameForRid(rid) || path == "v2rayN.WebAPI.build.json";
 
-    // JSON RID alone cannot prove executable identity. Reject wrong-architecture,
-    // truncated and script payloads before shutdown or process replacement.
-    internal static bool IsSupportedRid(string? rid) =>
-        rid is "linux-x64" or "linux-arm64" or "linux-riscv64" or "linux-loongarch64" or "win-x64" or "win-arm64";
+    internal static bool IsSupportedRid(string? rid) => WebReleaseAssets.IncludesInManifest(rid);
 
     internal static string ExecutableNameForRid(string rid) => rid switch
     {
-        "linux-x64" or "linux-arm64" or "linux-riscv64" or "linux-loongarch64" => LinuxExecutableName,
+        "linux-x64" or "linux-arm64" => LinuxExecutableName,
         "win-x64" or "win-arm64" => WindowsExecutableName,
         _ => throw new InvalidDataException($"Unsupported WebAPI runtime identifier: {rid}."),
     };
 
+    // JSON RID alone cannot prove executable identity. Reject wrong-architecture,
+    // truncated and script payloads before shutdown or process replacement.
     internal static void RequireNativeExecutable(string path, string rid)
     {
         using var stream = File.OpenRead(path);
@@ -288,17 +291,10 @@ internal static partial class WebUpdatePackageStager
             RequireWindowsExecutable(stream, rid);
             return;
         }
-        if (rid is not ("linux-x64" or "linux-arm64" or "linux-riscv64" or "linux-loongarch64"))
-        {
-            throw new InvalidDataException($"Unsupported WebAPI runtime identifier: {rid}.");
-        }
-
         var expectedMachine = rid switch
         {
             "linux-x64" => 62,
             "linux-arm64" => 183,
-            "linux-riscv64" => 243,
-            "linux-loongarch64" => 258,
             _ => throw new InvalidDataException($"Unsupported WebAPI runtime identifier: {rid}."),
         };
         Span<byte> header = stackalloc byte[64];
