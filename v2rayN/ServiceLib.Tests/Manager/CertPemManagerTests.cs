@@ -17,8 +17,8 @@ public class CertPemManagerTests
             },
         });
 
-        var policy = manager.BuildCertificateChainPolicy()!;
-        var trustedRoot = policy.CustomTrustStore[0];
+        var chromeRoots = LoadEmbeddedRoots(Global.ChromeRootCertFileName);
+        var trustedRoot = chromeRoots[0];
         using var chain = new X509Chain();
         chain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
         chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
@@ -34,6 +34,172 @@ public class CertPemManagerTests
 
         await result.Should().BeFalse();
         await validatedChain.Should().BeNull();
+    }
+
+    [Test]
+    public async Task HttpClientHelper_CreateHandlers_KeepSystemChainPolicyAndAttachIntersectionCallback()
+    {
+        using var directHandler = HttpClientHelper.CreateSocketsHttpHandler(false);
+        using var proxyHandler = HttpClientHelper.CreateProxySocketsHttpHandler(new WebProxy("socks5://127.0.0.1:10808"));
+
+        await directHandler.SslOptions.CertificateChainPolicy.Should().BeNull();
+        await directHandler.SslOptions.RemoteCertificateValidationCallback.Should().NotBeNull();
+        await proxyHandler.SslOptions.CertificateChainPolicy.Should().BeNull();
+        await proxyHandler.SslOptions.RemoteCertificateValidationCallback.Should().NotBeNull();
+    }
+
+    [Test]
+    public async Task ValidateRemoteCertificate_SystemProvider_EnforcesOnlySystemPolicyErrors()
+    {
+        var manager = new CertPemManager();
+        await manager.Init(new Config
+        {
+            GuiItem = new GUIItem
+            {
+                RootCertProvider = Global.RootCertProviders[0],
+            },
+        });
+
+        var now = DateTimeOffset.UtcNow;
+        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var customRoot = CreateCaCert("CN=System Only Root CA", rootKey, null, now.AddDays(-10), now.AddDays(30));
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var leaf = CreateLeafCert("CN=intranet.example.com", "intranet.example.com", leafKey, customRoot, now.AddDays(-1), now.AddDays(10));
+
+        await manager.ValidateRemoteCertificate(new object(), leaf, null, SslPolicyErrors.None).Should().BeTrue();
+        await manager.ValidateRemoteCertificate(new object(), leaf, null, SslPolicyErrors.RemoteCertificateChainErrors).Should().BeFalse();
+        await manager.ValidateRemoteCertificate(new object(), leaf, null, SslPolicyErrors.RemoteCertificateNameMismatch).Should().BeFalse();
+        await manager.ValidateRemoteCertificate(new object(), leaf, null, SslPolicyErrors.RemoteCertificateNotAvailable).Should().BeFalse();
+        await manager.ValidateRemoteCertificate(new object(), null, null, SslPolicyErrors.None).Should().BeFalse();
+    }
+
+    [Test]
+    public async Task ValidateRemoteCertificate_PinnedProvider_IntersectsSystemAndPinnedTrust()
+    {
+        var manager = new CertPemManager();
+        await manager.Init(new Config
+        {
+            GuiItem = new GUIItem
+            {
+                RootCertProvider = Global.ChromeRootProvider,
+            },
+        });
+
+        var now = DateTimeOffset.UtcNow;
+        using var rogueKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var rogueRoot = CreateCaCert("CN=Malicious System Root CA", rogueKey, null, now.AddDays(-10), now.AddDays(30));
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var rogueLeaf = CreateLeafCert("CN=github.com", "github.com", leafKey, rogueRoot, now.AddDays(-1), now.AddDays(10));
+        using var rogueChain = new X509Chain();
+        rogueChain.ChainPolicy.ExtraStore.Add(rogueRoot);
+
+        // OS trusted the malicious root (SslPolicyErrors.None), but pinned Chrome bundle must reject it.
+        await manager.ValidateRemoteCertificate(new object(), rogueLeaf, rogueChain, SslPolicyErrors.None).Should().BeFalse();
+
+        // Pinned Chrome root exists in bundle, but OS reported chain error (e.g., revoked/distrusted) -> must reject.
+        var chromeRoots = LoadEmbeddedRoots(Global.ChromeRootCertFileName);
+        var validChromeRoot = chromeRoots.Cast<X509Certificate2>()
+            .First(c => c.NotBefore <= now.LocalDateTime && c.NotAfter > now.LocalDateTime);
+        await manager.ValidateRemoteCertificate(new object(), validChromeRoot, null, SslPolicyErrors.RemoteCertificateChainErrors).Should().BeFalse();
+
+        // Hostname mismatch must always be rejected for HTTP requests even if root is pinned.
+        await manager.ValidateRemoteCertificate(new object(), validChromeRoot, null, SslPolicyErrors.RemoteCertificateNameMismatch).Should().BeFalse();
+
+        // Both OS (SslPolicyErrors.None) and pinned Chrome bundle agree -> must accept.
+        await manager.ValidateRemoteCertificate(new object(), validChromeRoot, null, SslPolicyErrors.None).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ValidateRemoteCertificate_DynamicProviderSwitch_ReflectsUpdatedConfig()
+    {
+        var config = new Config
+        {
+            GuiItem = new GUIItem
+            {
+                RootCertProvider = Global.RootCertProviders[0],
+            },
+        };
+        var manager = new CertPemManager();
+        await manager.Init(config);
+
+        var now = DateTimeOffset.UtcNow;
+        using var rogueKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var rogueRoot = CreateCaCert("CN=Custom System Root CA", rogueKey, null, now.AddDays(-10), now.AddDays(30));
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var leaf = CreateLeafCert("CN=custom.example.com", "custom.example.com", leafKey, rogueRoot, now.AddDays(-1), now.AddDays(10));
+
+        await manager.ValidateRemoteCertificate(new object(), leaf, null, SslPolicyErrors.None).Should().BeTrue();
+
+        config.GuiItem.RootCertProvider = Global.MozillaRootProvider;
+        await manager.ValidateRemoteCertificate(new object(), leaf, null, SslPolicyErrors.None).Should().BeFalse();
+
+        config.GuiItem.RootCertProvider = Global.RootCertProviders[0];
+        await manager.ValidateRemoteCertificate(new object(), leaf, null, SslPolicyErrors.None).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task ValidateServerCertificate_CrossSignedChain_AcceptsWhenPinnedRootMatchesAlternateAnchor()
+    {
+        var now = DateTimeOffset.UtcNow;
+        using var oldSystemKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var oldSystemRoot = CreateCaCert("CN=Old System Root CA", oldSystemKey, null, now.AddDays(-30), now.AddDays(30));
+
+        using var pinnedRootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var pinnedRoot = CreateCaCert("CN=Modern Pinned Root CA", pinnedRootKey, null, now.AddDays(-20), now.AddDays(60));
+        using var crossSignedPinnedRoot = CreateCaCert("CN=Modern Pinned Root CA", pinnedRootKey, oldSystemRoot, now.AddDays(-20), now.AddDays(30));
+
+        using var interKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var intermediate = CreateCaCert("CN=Cross-Signed Intermediate CA", interKey, pinnedRoot, now.AddDays(-5), now.AddDays(20));
+
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var leaf = CreateLeafCert("CN=cross.example.com", "cross.example.com", leafKey, intermediate, now.AddDays(-1), now.AddDays(10));
+
+        // Simulate OS chain terminating at Old System Root via cross-signed Modern Pinned Root.
+        using var osChain = new X509Chain();
+        osChain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+        osChain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        osChain.ChainPolicy.CustomTrustStore.Add(oldSystemRoot);
+        osChain.ChainPolicy.ExtraStore.Add(intermediate);
+        osChain.ChainPolicy.ExtraStore.Add(crossSignedPinnedRoot);
+        var osBuilt = osChain.Build(leaf);
+        await osBuilt.Should().BeTrue();
+
+        var trustedRoots = new X509Certificate2Collection { pinnedRoot };
+        var (result, validatedChain) = InvokeStaticValidation(
+            leaf,
+            osChain,
+            SslPolicyErrors.None,
+            [],
+            trustedRoots);
+
+        await result.Should().BeTrue();
+        await validatedChain.Should().NotBeNull();
+        await validatedChain![^1].Should().BeEqualTo(CertPemManager.ExportCertToPem(pinnedRoot));
+    }
+
+    [Test]
+    public async Task ValidateServerCertificate_ConcurrentValidations_DoNotCorruptTrustedRootCollection()
+    {
+        var now = DateTimeOffset.UtcNow;
+        using var rootKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var root = CreateCaCert("CN=Concurrent Root CA", rootKey, null, now.AddDays(-10), now.AddDays(30));
+
+        using var leafKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        using var leaf = CreateLeafCert("CN=concurrent.example.com", "concurrent.example.com", leafKey, root, now.AddDays(-1), now.AddDays(10));
+
+        var trustedRoots = new X509Certificate2Collection { root };
+
+        var tasks = Enumerable.Range(0, 16)
+            .Select(_ => Task.Run(() => InvokeStaticValidation(leaf, null, SslPolicyErrors.None, [], trustedRoots)))
+            .ToArray();
+        var results = await Task.WhenAll(tasks);
+
+        foreach (var (isValid, validatedChain) in results)
+        {
+            await isValid.Should().BeTrue();
+            await validatedChain.Should().NotBeNull();
+        }
+        await trustedRoots.Contains(root).Should().BeTrue();
     }
 
     [Test]
@@ -291,5 +457,13 @@ public class CertPemManagerTests
         RandomNumberGenerator.Fill(serial);
         serial[0] &= 0x7F;
         return request.Create(issuer, notBefore, notAfter, serial);
+    }
+
+    private static X509Certificate2Collection LoadEmbeddedRoots(string resourceFileName)
+    {
+        var pemText = EmbedUtils.GetEmbedText(resourceFileName);
+        var collection = new X509Certificate2Collection();
+        collection.ImportFromPem(pemText);
+        return collection;
     }
 }

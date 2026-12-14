@@ -46,7 +46,6 @@ public class CertPemManager
             var sslOptions = new SslClientAuthenticationOptions
             {
                 TargetHost = serverName,
-                CertificateChainPolicy = BuildPinnedCertificateChainPolicy(),
                 RemoteCertificateValidationCallback = callback,
             };
 
@@ -97,7 +96,6 @@ public class CertPemManager
             var sslOptions = new SslClientAuthenticationOptions
             {
                 TargetHost = serverName,
-                CertificateChainPolicy = BuildPinnedCertificateChainPolicy(),
                 RemoteCertificateValidationCallback = callback,
             };
 
@@ -123,7 +121,46 @@ public class CertPemManager
     }
 
     /// <summary>
-    ///     Validate server certificate with CA pinning
+    ///     Validate server certificate using system trust intersected with the configured root certificate provider
+    /// </summary>
+    public bool ValidateRemoteCertificate(
+        object sender,
+        X509Certificate? certificate,
+        X509Chain? chain,
+        SslPolicyErrors sslPolicyErrors)
+    {
+        if (certificate == null || sslPolicyErrors != SslPolicyErrors.None)
+        {
+            return false;
+        }
+
+        if (IsSystemRootCertProvider())
+        {
+            return true;
+        }
+
+        var ownsCert2 = certificate is not X509Certificate2;
+        var cert2 = certificate as X509Certificate2 ?? new X509Certificate2(certificate);
+        try
+        {
+            return ValidatePinnedCertificateChain(
+                cert2,
+                chain,
+                BuildTrustedCertificateCollection(),
+                exportChainPem: false,
+                out _);
+        }
+        finally
+        {
+            if (ownsCert2)
+            {
+                cert2.Dispose();
+            }
+        }
+    }
+
+    /// <summary>
+    ///     Validate server certificate with CA pinning intersected with system trust
     /// </summary>
     private bool ValidateServerCertificate(
         object _,
@@ -153,9 +190,8 @@ public class CertPemManager
     {
         validatedChain = null;
 
-        if (certificate == null
-            || sslPolicyErrors.HasFlag(SslPolicyErrors.RemoteCertificateNotAvailable)
-            || sslPolicyErrors.HasFlag(SslPolicyErrors.RemoteCertificateChainErrors))
+        var unexpectedErrors = sslPolicyErrors & ~SslPolicyErrors.RemoteCertificateNameMismatch;
+        if (certificate == null || unexpectedErrors != SslPolicyErrors.None)
         {
             return false;
         }
@@ -164,57 +200,18 @@ public class CertPemManager
         var cert2 = certificate as X509Certificate2 ?? new X509Certificate2(certificate);
         try
         {
-            using var customChain = new X509Chain();
-            customChain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
-            customChain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
-            customChain.ChainPolicy.VerificationFlags = X509VerificationFlags.NoFlag;
-            customChain.ChainPolicy.VerificationTime = DateTime.UtcNow;
-            customChain.ChainPolicy.CustomTrustStore.AddRange(trustedCerts);
-
-            if (chain != null)
-            {
-                foreach (var extraCert in chain.ChainPolicy.ExtraStore)
-                {
-                    if (!extraCert.RawDataMemory.Span.SequenceEqual(cert2.RawDataMemory.Span)
-                        && !customChain.ChainPolicy.ExtraStore.Contains(extraCert))
-                    {
-                        customChain.ChainPolicy.ExtraStore.Add(extraCert);
-                    }
-                }
-
-                foreach (var element in chain.ChainElements)
-                {
-                    if (!element.Certificate.RawDataMemory.Span.SequenceEqual(cert2.RawDataMemory.Span)
-                        && !customChain.ChainPolicy.ExtraStore.Contains(element.Certificate))
-                    {
-                        customChain.ChainPolicy.ExtraStore.Add(element.Certificate);
-                    }
-                }
-            }
-
-            if (!customChain.Build(cert2)
-                || customChain.ChainStatus.Length > 0
-                || customChain.ChainElements.Count == 0)
-            {
-                return false;
-            }
-
-            var rootCert = customChain.ChainElements[^1].Certificate;
-            if (!trustedCerts.Contains(rootCert))
-            {
-                return false;
-            }
-
             if (sslPolicyErrors.HasFlag(SslPolicyErrors.RemoteCertificateNameMismatch)
                 && !MatchesVerifyPeerCertByName(cert2, verifyPeerCertByName))
             {
                 return false;
             }
 
-            validatedChain = customChain.ChainElements
-                .Select(element => ExportCertToPem(element.Certificate))
-                .ToList();
-            return true;
+            return ValidatePinnedCertificateChain(
+                cert2,
+                chain,
+                trustedCerts,
+                exportChainPem: true,
+                out validatedChain);
         }
         finally
         {
@@ -223,6 +220,67 @@ public class CertPemManager
                 cert2.Dispose();
             }
         }
+    }
+
+    private static bool ValidatePinnedCertificateChain(
+        X509Certificate2 cert2,
+        X509Chain? chain,
+        X509Certificate2Collection trustedCerts,
+        bool exportChainPem,
+        out List<string>? validatedChain)
+    {
+        validatedChain = null;
+
+        using var customChain = new X509Chain();
+        customChain.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
+        customChain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
+        customChain.ChainPolicy.VerificationFlags = X509VerificationFlags.NoFlag;
+        customChain.ChainPolicy.DisableCertificateDownloads = true;
+        customChain.ChainPolicy.VerificationTime = DateTime.UtcNow;
+        customChain.ChainPolicy.CustomTrustStore.AddRange(trustedCerts);
+
+        if (chain != null)
+        {
+            foreach (var extraCert in chain.ChainPolicy.ExtraStore)
+            {
+                if (!extraCert.RawDataMemory.Span.SequenceEqual(cert2.RawDataMemory.Span)
+                    && !customChain.ChainPolicy.ExtraStore.Contains(extraCert))
+                {
+                    customChain.ChainPolicy.ExtraStore.Add(extraCert);
+                }
+            }
+
+            foreach (var element in chain.ChainElements)
+            {
+                if (!element.Certificate.RawDataMemory.Span.SequenceEqual(cert2.RawDataMemory.Span)
+                    && !customChain.ChainPolicy.ExtraStore.Contains(element.Certificate))
+                {
+                    customChain.ChainPolicy.ExtraStore.Add(element.Certificate);
+                }
+            }
+        }
+
+        if (!customChain.Build(cert2)
+            || customChain.ChainStatus.Length > 0
+            || customChain.ChainElements.Count == 0)
+        {
+            return false;
+        }
+
+        var rootCert = customChain.ChainElements[^1].Certificate;
+        if (!trustedCerts.Contains(rootCert))
+        {
+            return false;
+        }
+
+        if (exportChainPem)
+        {
+            validatedChain = customChain.ChainElements
+                .Select(element => ExportCertToPem(element.Certificate))
+                .ToList();
+        }
+
+        return true;
     }
 
     private static bool MatchesVerifyPeerCertByName(X509Certificate2 cert2, List<string> verifyPeerCertByName)
@@ -390,27 +448,5 @@ public class CertPemManager
     {
         var provider = _config?.GuiItem?.RootCertProvider;
         return provider != Global.ChromeRootProvider && provider != Global.MozillaRootProvider;
-    }
-
-    private X509ChainPolicy BuildPinnedCertificateChainPolicy()
-    {
-        var trustedCerts = BuildTrustedCertificateCollection();
-        var chainPolicy = new X509ChainPolicy
-        {
-            TrustMode = X509ChainTrustMode.CustomRootTrust,
-            RevocationMode = X509RevocationMode.NoCheck,
-            VerificationFlags = X509VerificationFlags.NoFlag,
-        };
-        chainPolicy.CustomTrustStore.AddRange(trustedCerts);
-        return chainPolicy;
-    }
-
-    public X509ChainPolicy? BuildCertificateChainPolicy()
-    {
-        if (IsSystemRootCertProvider())
-        {
-            return null;
-        }
-        return BuildPinnedCertificateChainPolicy();
     }
 }
