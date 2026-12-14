@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using System.Runtime.Versioning;
 
 namespace ServiceLib.Tests.Handler;
 
@@ -134,6 +135,7 @@ public class ProxySettingWindowsTests
         return [0x46, 0x00, 0x00, 0x00, marker, 0x00, 0x00, 0x00];
     }
 
+    [SupportedOSPlatform("windows")]
     private sealed class TestRegistryKey : IDisposable
     {
         private readonly string _path;
