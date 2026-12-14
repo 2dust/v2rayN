@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using static ServiceLib.Handler.SysProxy.ProxySettingWindows.InternetConnectionOption;
 
 namespace ServiceLib.Handler.SysProxy;
@@ -5,7 +6,17 @@ namespace ServiceLib.Handler.SysProxy;
 [SupportedOSPlatform("windows")]
 public static class ProxySettingWindows
 {
+    private static readonly string _tag = "ProxySettingWindows";
+
     private const string _regPath = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
+    private const string _connectionsRegPath = _regPath + @"\Connections";
+
+    // value names under Connections that are not connection names
+    private static readonly HashSet<string> _reservedConnectionValues = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "DefaultConnectionSettings",
+        "SavedLegacySettings"
+    };
 
     private static bool SetProxyFallback(string? strProxy, string? exceptions, int type)
     {
@@ -158,6 +169,8 @@ public static class ProxySettingWindows
         Marshal.StructureToPtr(list, ipcoListPtr, false);
 
         // and finally, call the API method!
+        // remember the current Connections values, so the blob WinINet writes can be found afterwards
+        var connectionValuesBefore = connectionName == null ? null : GetConnectionValues();
         var isSuccess = NativeMethods.InternetSetOption(nint.Zero,
            InternetOption.INTERNET_OPTION_PER_CONNECTION_OPTION,
            ipcoListPtr, list.dwSize);
@@ -168,6 +181,10 @@ public static class ProxySettingWindows
         }
         else
         {
+            if (connectionName != null)
+            {
+                EnsureConnectionNameWritten(connectionName, connectionValuesBefore);
+            }
             // Notify the system that the registry settings have been changed and cause them to be refreshed
             _ = NativeMethods.InternetSetOption(nint.Zero, InternetOption.INTERNET_OPTION_SETTINGS_CHANGED, nint.Zero, 0);
             _ = NativeMethods.InternetSetOption(nint.Zero, InternetOption.INTERNET_OPTION_REFRESH, nint.Zero, 0);
@@ -195,6 +212,97 @@ public static class ProxySettingWindows
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// WinINet stores the per connection proxy settings under HKCU\...\Internet Settings\Connections and uses the
+    /// connection name as the value name. For a non-ASCII name (a PPPoE connection called "电信", for example) it
+    /// converts the name to UTF-8 and then interprets those bytes with the ANSI code page, so the settings end up
+    /// under a mojibake value name ("鐢典俊") and WinHTTP/Chrome never see them. Copy the blob WinINet just wrote to
+    /// the real connection name, so the settings it produced stay readable.
+    /// </summary>
+    private static void EnsureConnectionNameWritten(string connectionName, Dictionary<string, byte[]>? before)
+    {
+        if (before == null)
+        {
+            return;
+        }
+        try
+        {
+            using var regKey = Registry.CurrentUser.OpenSubKey(_connectionsRegPath, true);
+            EnsureConnectionNameWritten(connectionName, before, regKey);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+    }
+
+    private static void EnsureConnectionNameWritten(string connectionName, Dictionary<string, byte[]> before, RegistryKey? regKey)
+    {
+        if (regKey == null)
+        {
+            return;
+        }
+        var after = GetConnectionValues(regKey);
+        if (after.ContainsKey(connectionName))
+        {
+            return;
+        }
+        var written = SelectWrittenConnectionName(before, after);
+        if (written == null)
+        {
+            return;
+        }
+        Logging.SaveLog($"{_tag}: connection settings were written to '{written}' instead of '{connectionName}'");
+        regKey.SetValue(connectionName, after[written], RegistryValueKind.Binary);
+    }
+
+    /// <summary>
+    /// Returns the only value name WinINet added to or changed in the Connections key. Returns null when nothing
+    /// changed or when more than one name changed, because the result would be ambiguous.
+    /// </summary>
+    private static string? SelectWrittenConnectionName(
+        Dictionary<string, byte[]> before,
+        Dictionary<string, byte[]> after)
+    {
+        string? written = null;
+        foreach (var (name, blob) in after)
+        {
+            if (before.TryGetValue(name, out var previous) && previous.AsSpan().SequenceEqual(blob))
+            {
+                continue;
+            }
+            if (written != null)
+            {
+                return null;
+            }
+            written = name;
+        }
+        return written;
+    }
+
+    private static Dictionary<string, byte[]> GetConnectionValues()
+    {
+        using var regKey = Registry.CurrentUser.OpenSubKey(_connectionsRegPath, false);
+        return regKey == null ? [] : GetConnectionValues(regKey);
+    }
+
+    private static Dictionary<string, byte[]> GetConnectionValues(RegistryKey regKey)
+    {
+        var values = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        foreach (var name in regKey.GetValueNames())
+        {
+            if (_reservedConnectionValues.Contains(name))
+            {
+                continue;
+            }
+            if (regKey.GetValue(name) is byte[] blob)
+            {
+                values[name] = blob;
+            }
+        }
+        return values;
     }
 
     /// <summary>
