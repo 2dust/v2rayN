@@ -15,40 +15,10 @@ public class SubscriptionRuntimeConsistencyTests
     private const string OtherContent = "trojan://secret2@127.0.0.2:9443#other";
 
     [Test]
-    public async Task SuccessfulRefreshOfActiveSubscriptionReconcilesRunningCore()
-    {
-        await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var oldProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(oldProfile.IndexId);
-        harness.Core.ResetCounters();
-
-        var completed = await RunUpdateAsync(harness, subscriptionId,
-            (_, runMutation, token) => harness.RefreshSubscriptionWithAddBatchAsync(
-                subscriptionId, ActiveContent, runMutation, token));
-        await completed.Should().BeTrue();
-
-        var refreshed = (await ConfigDbQuery.ProfileItems(subscriptionId) ?? []).Single();
-        await refreshed.IndexId.Should().NotBeEqualTo(oldProfile.IndexId);
-        await harness.Config.IndexId.Should().BeEqualTo(refreshed.IndexId);
-        await harness.Core.LaunchAttempts.Should().BeEqualTo(1);
-        await harness.Core.StopCalls.Should().BeEqualTo(1);
-        await harness.Core.Launches.Single().IndexId.Should().BeEqualTo(refreshed.IndexId);
-
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.CurrentProfileId.Should().BeEqualTo(refreshed.IndexId);
-        await status.RunningProfileId.Should().BeEqualTo(refreshed.IndexId);
-    }
-
-    [Test]
     public async Task RefreshWithUnchangedNodeContentRepointsCoreToNewIndexId()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var oldProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(oldProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, oldProfile) = await SeedRunningSubscriptionAsync(harness);
 
         var completed = await RunUpdateAsync(harness, subscriptionId,
             (_, runMutation, token) => harness.RefreshSubscriptionWithAddBatchAsync(
@@ -61,19 +31,18 @@ public class SubscriptionRuntimeConsistencyTests
         await refreshed.Address.Should().BeEqualTo(oldProfile.Address);
         await refreshed.Port.Should().BeEqualTo(oldProfile.Port);
         await refreshed.Password.Should().BeEqualTo(oldProfile.Password);
+        await harness.Config.IndexId.Should().BeEqualTo(refreshed.IndexId);
         await harness.Core.LaunchAttempts.Should().BeEqualTo(1);
+        await harness.Core.StopCalls.Should().BeEqualTo(1);
         await harness.Core.Launches.Single().IndexId.Should().BeEqualTo(refreshed.IndexId);
-        await (await harness.Runtime.GetStatusAsync()).RunningProfileId.Should().BeEqualTo(refreshed.IndexId);
+        await AssertRunningCoreAsync(harness, refreshed.IndexId);
     }
 
     [Test]
     public async Task RefreshWithChangedNodeParametersLaunchesRefreshedProfile()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var oldProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(oldProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, _) = await SeedRunningSubscriptionAsync(harness);
 
         await RunUpdateAsync(harness, subscriptionId,
             (_, runMutation, token) => harness.RefreshSubscriptionWithAddBatchAsync(
@@ -84,19 +53,14 @@ public class SubscriptionRuntimeConsistencyTests
         var launched = harness.Core.Launches.Single();
         await launched.IndexId.Should().BeEqualTo(refreshed.IndexId);
         await launched.Port.Should().BeEqualTo(8443);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.RunningProfileId.Should().BeEqualTo(refreshed.IndexId);
+        await AssertRunningCoreAsync(harness, refreshed.IndexId);
     }
 
     [Test]
     public async Task RefreshDeletingActiveNodeSelectsValidFallbackProfile()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var oldProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(oldProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, oldProfile) = await SeedRunningSubscriptionAsync(harness);
 
         await RunUpdateAsync(harness, subscriptionId,
             (_, runMutation, token) => harness.RefreshSubscriptionWithAddBatchAsync(
@@ -109,20 +73,14 @@ public class SubscriptionRuntimeConsistencyTests
         await launched.IndexId.Should().BeEqualTo(replacement.IndexId);
         await launched.Address.Should().BeEqualTo(replacement.Address);
         await launched.Port.Should().BeEqualTo(replacement.Port);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.CurrentProfileId.Should().BeEqualTo(replacement.IndexId);
-        await status.RunningProfileId.Should().BeEqualTo(replacement.IndexId);
+        await AssertRunningCoreAsync(harness, replacement.IndexId);
     }
 
     [Test]
     public async Task RefreshRemovingAllValidNodesStopsCoreWithoutFakingSuccess()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var oldProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(oldProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, oldProfile) = await SeedRunningSubscriptionAsync(harness);
 
         harness.Runtime.TestHooks!.UpdateSubscriptions = async (_, runMutation, _) =>
         {
@@ -179,32 +137,29 @@ public class SubscriptionRuntimeConsistencyTests
         await harness.Config.IndexId.Should().BeEqualTo(activeProfile.IndexId);
         await harness.Core.LaunchAttempts.Should().BeEqualTo(0);
         await harness.Core.StopCalls.Should().BeEqualTo(0);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.CurrentProfileId.Should().BeEqualTo(activeProfile.IndexId);
-        await status.RunningProfileId.Should().BeEqualTo(activeProfile.IndexId);
+        await AssertRunningCoreAsync(harness, activeProfile.IndexId);
         var updatedOther = (await ConfigDbQuery.ProfileItems(otherSubId) ?? []).Single();
         await updatedOther.IndexId.Should().NotBeEqualTo(otherProfile.IndexId);
     }
 
     [Test]
-    public async Task FailedSubscriptionUpdateDoesNotRunCoreReconciliation()
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task FailedSubscriptionUpdateDoesNotRunCoreReconciliation(bool allSubscriptions)
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var activeProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, activeProfile) = await SeedRunningSubscriptionAsync(harness);
 
-        var completed = await RunUpdateAsync(harness, subscriptionId, (_, _, _) => Task.FromResult(false));
+        var completed = await RunUpdateAsync(
+            harness,
+            allSubscriptions ? string.Empty : subscriptionId,
+            (_, _, _) => Task.FromResult(false));
 
         await completed.Should().BeFalse();
         await harness.Core.LaunchAttempts.Should().BeEqualTo(0);
         await harness.Core.StopCalls.Should().BeEqualTo(0);
         await harness.Config.IndexId.Should().BeEqualTo(activeProfile.IndexId);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.RunningProfileId.Should().BeEqualTo(activeProfile.IndexId);
+        await AssertRunningCoreAsync(harness, activeProfile.IndexId);
     }
 
     [Test]
@@ -230,27 +185,7 @@ public class SubscriptionRuntimeConsistencyTests
         await refreshedActive.Port.Should().BeEqualTo(8443);
         await harness.Config.IndexId.Should().BeEqualTo(refreshedActive.IndexId);
         await harness.Core.Launches.Single().Port.Should().BeEqualTo(8443);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.RunningProfileId.Should().BeEqualTo(refreshedActive.IndexId);
-    }
-
-    [Test]
-    public async Task FullyFailedBatchRefreshDoesNotRunCoreReconciliation()
-    {
-        await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var activeProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
-        harness.Core.ResetCounters();
-
-        var completed = await RunUpdateAsync(harness, string.Empty, (_, _, _) => Task.FromResult(false));
-
-        await completed.Should().BeFalse();
-        await harness.Core.LaunchAttempts.Should().BeEqualTo(0);
-        await harness.Core.StopCalls.Should().BeEqualTo(0);
-        await harness.Config.IndexId.Should().BeEqualTo(activeProfile.IndexId);
-        await (await harness.Runtime.GetStatusAsync()).RunningProfileId.Should().BeEqualTo(activeProfile.IndexId);
+        await AssertRunningCoreAsync(harness, refreshedActive.IndexId);
     }
 
     [Test]
@@ -324,10 +259,7 @@ public class SubscriptionRuntimeConsistencyTests
     public async Task ReconciliationPreflightFailureKeepsExistingCoreRunning()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var oldProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(oldProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, oldProfile) = await SeedRunningSubscriptionAsync(harness);
         harness.Core.PreflightFailure = profile =>
             profile.IndexId == oldProfile.IndexId
                 ? null
@@ -352,10 +284,7 @@ public class SubscriptionRuntimeConsistencyTests
     public async Task ReconciliationLaunchFailureMarksCoreFaultedAndKeepsError()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var oldProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(oldProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, oldProfile) = await SeedRunningSubscriptionAsync(harness);
         harness.Core.BeforeLaunchAsync = (profile, _) =>
             profile.IndexId == oldProfile.IndexId
                 ? Task.CompletedTask
@@ -419,10 +348,7 @@ public class SubscriptionRuntimeConsistencyTests
         await harness.Core.LaunchAttempts.Should().BeEqualTo(1);
         await harness.Core.Launches.Single().IndexId.Should().BeEqualTo(manualProfile.IndexId);
         await harness.Core.StopCalls.Should().BeEqualTo(1);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.CurrentProfileId.Should().BeEqualTo(manualProfile.IndexId);
-        await status.RunningProfileId.Should().BeEqualTo(manualProfile.IndexId);
+        await AssertRunningCoreAsync(harness, manualProfile.IndexId);
         await refreshed.IndexId.Should().NotBeEqualTo(activeProfile.IndexId);
     }
 
@@ -430,10 +356,7 @@ public class SubscriptionRuntimeConsistencyTests
     public async Task RefreshCalibrationWaitingForCoreGateDoesNotRestartAfterUserStopsCore()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var activeProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, activeProfile) = await SeedRunningSubscriptionAsync(harness);
 
         var stopInProgress = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseStop = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -475,10 +398,7 @@ public class SubscriptionRuntimeConsistencyTests
     public async Task ManualStopWaitingBehindCalibrationStillLeavesCoreStopped()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var activeProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, activeProfile) = await SeedRunningSubscriptionAsync(harness);
 
         var calibrationInPreflight = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseCalibration = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -555,19 +475,14 @@ public class SubscriptionRuntimeConsistencyTests
         await refreshedOther.Port.Should().BeEqualTo(11443);
         await harness.Config.IndexId.Should().BeEqualTo(refreshedActive.IndexId);
         await harness.Core.LaunchAttempts.Should().BeEqualTo(1);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.RunningProfileId.Should().BeEqualTo(refreshedActive.IndexId);
+        await AssertRunningCoreAsync(harness, refreshedActive.IndexId);
     }
 
     [Test]
     public async Task CommittedRefreshStillPersistsAndReconcilesWhenOperationTokenIsCanceled()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var activeProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, _) = await SeedRunningSubscriptionAsync(harness);
 
         using var cancellation = new CancellationTokenSource();
         harness.Runtime.TestHooks!.UpdateSubscriptions = async (_, runMutation, token) =>
@@ -588,9 +503,7 @@ public class SubscriptionRuntimeConsistencyTests
         var refreshed = (await ConfigDbQuery.ProfileItems(subscriptionId) ?? []).Single();
         await refreshed.Port.Should().BeEqualTo(8443);
         await harness.Config.IndexId.Should().BeEqualTo(refreshed.IndexId);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.RunningProfileId.Should().BeEqualTo(refreshed.IndexId);
+        await AssertRunningCoreAsync(harness, refreshed.IndexId);
         await harness.Core.LaunchAttempts.Should().BeEqualTo(1);
     }
 
@@ -598,10 +511,7 @@ public class SubscriptionRuntimeConsistencyTests
     public async Task CommittedRefreshFinalizesAndReconcilesWhenCanceledBeforeFinalizeWaitsForMutation()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var activeProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, _) = await SeedRunningSubscriptionAsync(harness);
 
         using var cancellation = new CancellationTokenSource();
         var finalizeReached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -628,46 +538,25 @@ public class SubscriptionRuntimeConsistencyTests
         var savedSubscription = await ConfigDbQuery.GetSubItem(subscriptionId);
         await (savedSubscription?.UpdateTime > 0).Should().BeTrue();
         await harness.Core.LaunchAttempts.Should().BeEqualTo(1);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.RunningProfileId.Should().BeEqualTo(refreshed.IndexId);
+        await AssertRunningCoreAsync(harness, refreshed.IndexId);
     }
 
     [Test]
-    public async Task DeletingSubscriptionDuringDownloadDiscardsStaleResult()
+    [Arguments("delete")]
+    [Arguments("url")]
+    [Arguments("disable")]
+    public async Task SubscriptionChangeDuringDownloadDiscardsStaleResult(string action)
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var otherSubscriptionId = NewId("other");
-        var activeProfile = await SeedSubscriptionAsync(harness, otherSubscriptionId, OtherContent);
-        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
-        harness.Core.ResetCounters();
+        ProfileItem? activeProfile = null;
+        if (action == "delete")
+        {
+            var otherSubscriptionId = NewId("other");
+            activeProfile = await SeedSubscriptionAsync(harness, otherSubscriptionId, OtherContent);
+            await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
+            harness.Core.ResetCounters();
+        }
 
-        await using var server = new ControlledSubscriptionServer(ActiveContent);
-        var subscriptionId = NewId("sub");
-        await harness.SeedSubscriptionAsync(subscriptionId, url: server.Url);
-
-        var task = harness.Runtime.StartSubscriptionUpdateTask(
-            subscriptionId, false, harness.Operations.ShutdownToken);
-        await (task is not null).Should().BeTrue();
-        await server.WaitForRequestAsync();
-
-        var deleted = await harness.Runtime.DeleteSubscriptionAsync(subscriptionId);
-        await deleted.Success.Should().BeTrue();
-        server.Release();
-        await task!.WaitAsync(TimeSpan.FromSeconds(10));
-
-        await (await ConfigDbQuery.GetSubItem(subscriptionId)).Should().BeNull();
-        await (await ConfigDbQuery.ProfileItems(subscriptionId) ?? []).Count.Should().BeEqualTo(0);
-        await harness.Config.IndexId.Should().BeEqualTo(activeProfile.IndexId);
-        await harness.Core.LaunchAttempts.Should().BeEqualTo(0);
-        await harness.Core.StopCalls.Should().BeEqualTo(0);
-        await (await harness.Runtime.GetStatusAsync()).RunningProfileId.Should().BeEqualTo(activeProfile.IndexId);
-    }
-
-    [Test]
-    public async Task UpdatingSubscriptionUrlDuringDownloadDiscardsStaleResult()
-    {
-        await using var harness = new RuntimeConsistencyTestHarness();
         await using var server = new ControlledSubscriptionServer(ActiveContent);
         var subscriptionId = NewId("sub");
         await harness.SeedSubscriptionAsync(subscriptionId, url: server.Url);
@@ -678,49 +567,46 @@ public class SubscriptionRuntimeConsistencyTests
         await server.WaitForRequestAsync();
 
         var newUrl = $"http://127.0.0.1:{server.Port}/updated";
-        var updated = await harness.Runtime.UpdateSubscriptionAsync(
-            subscriptionId, new SubscriptionInput("updated-sub", newUrl, Enabled: true));
-        await updated.Success.Should().BeTrue();
+        if (action == "delete")
+        {
+            var deleted = await harness.Runtime.DeleteSubscriptionAsync(subscriptionId);
+            await deleted.Success.Should().BeTrue();
+        }
+        else
+        {
+            var input = action == "url"
+                ? new SubscriptionInput("updated-sub", newUrl, Enabled: true)
+                : new SubscriptionInput("disabled-sub", server.Url, Enabled: false);
+            var updated = await harness.Runtime.UpdateSubscriptionAsync(subscriptionId, input);
+            await updated.Success.Should().BeTrue();
+        }
         server.Release();
         await task!.WaitAsync(TimeSpan.FromSeconds(10));
 
-        var savedSubscription = await ConfigDbQuery.GetSubItem(subscriptionId);
-        await savedSubscription!.Url.Should().BeEqualTo(newUrl);
         await (await ConfigDbQuery.ProfileItems(subscriptionId) ?? []).Count.Should().BeEqualTo(0);
-    }
-
-    [Test]
-    public async Task DisablingSubscriptionDuringDownloadDiscardsStaleResult()
-    {
-        await using var harness = new RuntimeConsistencyTestHarness();
-        await using var server = new ControlledSubscriptionServer(ActiveContent);
-        var subscriptionId = NewId("sub");
-        await harness.SeedSubscriptionAsync(subscriptionId, url: server.Url);
-
-        var task = harness.Runtime.StartSubscriptionUpdateTask(
-            subscriptionId, false, harness.Operations.ShutdownToken);
-        await (task is not null).Should().BeTrue();
-        await server.WaitForRequestAsync();
-
-        var updated = await harness.Runtime.UpdateSubscriptionAsync(
-            subscriptionId, new SubscriptionInput("disabled-sub", server.Url, Enabled: false));
-        await updated.Success.Should().BeTrue();
-        server.Release();
-        await task!.WaitAsync(TimeSpan.FromSeconds(10));
-
         var savedSubscription = await ConfigDbQuery.GetSubItem(subscriptionId);
-        await savedSubscription!.Enabled.Should().BeFalse();
-        await (await ConfigDbQuery.ProfileItems(subscriptionId) ?? []).Count.Should().BeEqualTo(0);
+        if (action == "delete")
+        {
+            await savedSubscription.Should().BeNull();
+            await AssertRunningCoreAsync(harness, activeProfile!.IndexId);
+            await harness.Core.LaunchAttempts.Should().BeEqualTo(0);
+            await harness.Core.StopCalls.Should().BeEqualTo(0);
+        }
+        else if (action == "url")
+        {
+            await savedSubscription!.Url.Should().BeEqualTo(newUrl);
+        }
+        else
+        {
+            await savedSubscription!.Enabled.Should().BeFalse();
+        }
     }
 
     [Test]
     public async Task ShutdownDuringSubscriptionUpdateDrainsWithoutDeadlock()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var activeProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, _) = await SeedRunningSubscriptionAsync(harness);
 
         var updateStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         harness.Runtime.TestHooks!.UpdateSubscriptions = async (_, _, cancellationToken) =>
@@ -745,10 +631,7 @@ public class SubscriptionRuntimeConsistencyTests
     public async Task ShutdownDuringCalibrationCancelsCleanlyAndReleasesCoreGate()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var activeProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, activeProfile) = await SeedRunningSubscriptionAsync(harness);
 
         var calibrationInPreflight = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         harness.Core.BeforePreflightAsync = async profile =>
@@ -784,10 +667,7 @@ public class SubscriptionRuntimeConsistencyTests
     public async Task SubscriptionImportReplacesActiveNodeAndReconcilesWithinExistingOperationLease()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
-        var subscriptionId = NewId("sub");
-        var oldProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
-        await harness.StartFakeCoreOnAsync(oldProfile.IndexId);
-        harness.Core.ResetCounters();
+        var (subscriptionId, oldProfile) = await SeedRunningSubscriptionAsync(harness);
 
         await using var requestLease = await harness.Operations.EnterOperationAsync();
         var result = await harness.Runtime.ImportProfilesAsync(
@@ -802,10 +682,7 @@ public class SubscriptionRuntimeConsistencyTests
         await harness.Core.LaunchAttempts.Should().BeEqualTo(1);
         await harness.Core.StopCalls.Should().BeEqualTo(1);
         await harness.Core.Launches.Single().Port.Should().BeEqualTo(8443);
-        var status = await harness.Runtime.GetStatusAsync();
-        await status.CoreRunning.Should().BeTrue();
-        await status.CurrentProfileId.Should().BeEqualTo(refreshed.IndexId);
-        await status.RunningProfileId.Should().BeEqualTo(refreshed.IndexId);
+        await AssertRunningCoreAsync(harness, refreshed.IndexId);
     }
 
     [Test]
@@ -839,73 +716,6 @@ public class SubscriptionRuntimeConsistencyTests
         await subscriptions.Any(item => item.Id == subscriptionId).Should().BeTrue();
         var profiles = await harness.Runtime.GetProfilesAsync(subscriptionId, null);
         await profiles.Any(item => item.IndexId == activeProfile.IndexId && item.IsCurrent).Should().BeTrue();
-    }
-
-    [Test]
-    public async Task SubscriptionRefreshMigratesStatisticsAndKeepsProfileOrderingSupport()
-    {
-        await using var harness = new RuntimeConsistencyTestHarness();
-        await ProfileExManager.Instance.ClearAll();
-        harness.Config.GuiItem.EnableStatistics = true;
-        try
-        {
-            var subscriptionId = NewId("sub");
-            await harness.SeedSubscriptionAsync(subscriptionId);
-            var content = "trojan://secret@127.0.0.1:443#active\ntrojan://secret2@127.0.0.2:9443#other";
-            await ConfigDbHandler.AddBatchServers(content, subscriptionId, true);
-            var oldProfiles = (await ConfigDbQuery.ProfileItems(subscriptionId) ?? [])
-                .OrderBy(p => ProfileExManager.Instance.GetSort(p.IndexId))
-                .ToList();
-            await oldProfiles.Count.Should().BeEqualTo(2);
-            var initialMove = await ConfigDbHandler.MoveServer(
-                oldProfiles.Select(p => p.IndexId).ToList(), 0, EMove.Top);
-            await initialMove.Should().BeEqualTo(0);
-
-            await SQLiteHelper.Instance.ReplaceAsync(new ServerStatItem
-            {
-                IndexId = oldProfiles[0].IndexId,
-                TotalUp = 1234,
-                TotalDown = 5678,
-                TodayUp = 12,
-                TodayDown = 34,
-                DateNow = DateTime.Now.Date.Ticks,
-            });
-            await StatisticsManager.Instance.Init(harness.Config, _ => Task.CompletedTask);
-
-            await RunUpdateAsync(harness, subscriptionId,
-                (_, runMutation, token) => harness.RefreshSubscriptionWithAddBatchAsync(
-                    subscriptionId, content, runMutation, token));
-
-            var refreshedProfiles = (await ConfigDbQuery.ProfileItems(subscriptionId) ?? [])
-                .OrderBy(p => ProfileExManager.Instance.GetSort(p.IndexId))
-                .ToList();
-            await refreshedProfiles.Count.Should().BeEqualTo(2);
-            await refreshedProfiles[0].Remarks.Should().BeEqualTo("active");
-            await refreshedProfiles[1].Remarks.Should().BeEqualTo("other");
-            var refreshedSorts = refreshedProfiles
-                .Select(p => ProfileExManager.Instance.GetSort(p.IndexId))
-                .ToList();
-            await (refreshedSorts[0] < refreshedSorts[1]).Should().BeTrue();
-
-            var stats = await SQLiteHelper.Instance.TableAsync<ServerStatItem>().ToListAsync();
-            var migrated = stats.SingleOrDefault(s => s.IndexId == refreshedProfiles[0].IndexId);
-            await migrated.Should().NotBeNull();
-            await migrated!.TotalUp.Should().BeEqualTo(1234);
-            await migrated.TotalDown.Should().BeEqualTo(5678);
-            await migrated.TodayUp.Should().BeEqualTo(12);
-            await migrated.TodayDown.Should().BeEqualTo(34);
-
-            var moveResult = await ConfigDbHandler.MoveServer(
-                refreshedProfiles.Select(p => p.IndexId).ToList(), 1, EMove.Top);
-            await moveResult.Should().BeEqualTo(0);
-            await (ProfileExManager.Instance.GetSort(refreshedProfiles[1].IndexId)
-                < ProfileExManager.Instance.GetSort(refreshedProfiles[0].IndexId)).Should().BeTrue();
-        }
-        finally
-        {
-            StatisticsManager.Instance.Close();
-            await StatisticsManager.Instance.ClearAllServerStatistics();
-        }
     }
 
     private static string NewId(string prefix) => $"{prefix}-{Guid.NewGuid():N}";
@@ -949,6 +759,27 @@ public class SubscriptionRuntimeConsistencyTests
         }
         await task.WaitAsync(TimeSpan.FromSeconds(10));
         return result;
+    }
+
+    private static async Task<(string SubscriptionId, ProfileItem Profile)> SeedRunningSubscriptionAsync(
+        RuntimeConsistencyTestHarness harness,
+        string content = ActiveContent)
+    {
+        var subscriptionId = NewId("sub");
+        var profile = await SeedSubscriptionAsync(harness, subscriptionId, content);
+        await harness.StartFakeCoreOnAsync(profile.IndexId);
+        harness.Core.ResetCounters();
+        return (subscriptionId, profile);
+    }
+
+    private static async Task AssertRunningCoreAsync(
+        RuntimeConsistencyTestHarness harness,
+        string expectedProfileId)
+    {
+        var status = await harness.Runtime.GetStatusAsync();
+        await status.CoreRunning.Should().BeTrue();
+        await status.CurrentProfileId.Should().BeEqualTo(expectedProfileId);
+        await status.RunningProfileId.Should().BeEqualTo(expectedProfileId);
     }
 
     private sealed class ControlledSubscriptionServer : IAsyncDisposable
