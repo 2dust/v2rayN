@@ -205,4 +205,149 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
             await routes.Any(route => route.Contains(IPAddress.Parse(address))).Should().BeTrue();
         }
     }
+
+    [Test]
+    [Arguments("192.168.0.0/16")]
+    [Arguments("127.0.0.0/8,192.168.0.0/16")]
+    public async Task GenerateClientConfigContent_TunExclusions_OnMacOS_ShouldAvoidZeroDestinationIpv4Routes(
+        string exclusionsCsv)
+    {
+        var exclusions = exclusionsCsv.Split(',');
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        config.TunModeItem.RouteExcludeAddress = [.. exclusions];
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray, hasGlobalIPv6Address: false) with
+        {
+            IsMacOS = true,
+        };
+
+        var generated = GenerateConfig(context);
+        var routeStrings = generated.inbounds.Single(i => i.protocol == "tun").settings.autoSystemRoutingTable!;
+        var routes = routeStrings.Select(IPNetwork.Parse).ToArray();
+
+        await routes.Should().NotBeEmpty();
+        await routes.Any(r => r.BaseAddress.Equals(IPAddress.Any)).Should().BeFalse();
+        await routeStrings.Any(r => r.Contains(':')).Should().BeFalse();
+
+        foreach (var excluded in exclusions.Select(IPNetwork.Parse))
+        {
+            await routes.Any(r => r.Contains(excluded.BaseAddress)).Should().BeFalse();
+        }
+
+        await routes.Any(r => r.Contains(IPAddress.Parse("192.168.31.1"))).Should().BeFalse();
+        await routes.Any(r => r.Contains(IPAddress.Parse("0.0.0.1"))).Should().BeFalse();
+        await routes.Any(r => r.Contains(IPAddress.Parse("1.1.1.1"))).Should().BeTrue();
+        await routes.Any(r => r.Contains(IPAddress.Parse("192.167.255.255"))).Should().BeTrue();
+        await routes.Any(r => r.Contains(IPAddress.Parse("192.169.0.0"))).Should().BeTrue();
+        await routes.Any(r => r.Contains(IPAddress.Parse("255.255.255.255"))).Should().BeTrue();
+    }
+
+    [Test]
+    [Arguments("fc00::/7")]
+    [Arguments("192.168.0.0/16,fc00::/7")]
+    public async Task GenerateClientConfigContent_TunExclusions_OnMacOS_ShouldAvoidZeroDestinationIpv6Routes(
+        string exclusionsCsv)
+    {
+        var exclusions = exclusionsCsv.Split(',');
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: true);
+        config.TunModeItem.RouteExcludeAddress = [.. exclusions];
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray, hasGlobalIPv6Address: true) with
+        {
+            IsMacOS = true,
+        };
+
+        var generated = GenerateConfig(context);
+        var routes = generated.inbounds.Single(i => i.protocol == "tun").settings.autoSystemRoutingTable!
+            .Select(IPNetwork.Parse).ToArray();
+
+        await routes.Any(r => r.BaseAddress.Equals(IPAddress.IPv6Any)).Should().BeFalse();
+        await routes.Any(r => r.BaseAddress.Equals(IPAddress.Any)).Should().BeFalse();
+
+        if (exclusions.Contains("192.168.0.0/16"))
+        {
+            await routes.Any(r => r.Contains(IPAddress.Parse("192.168.1.1"))).Should().BeFalse();
+        }
+        await routes.Any(r => r.Contains(IPAddress.Parse("fc00::1"))).Should().BeFalse();
+        await routes.Any(r => r.Contains(IPAddress.Parse("fd12:3456::1"))).Should().BeFalse();
+        await routes.Any(r => r.Contains(IPAddress.Parse("::1"))).Should().BeFalse();
+
+        await routes.Any(r => r.Contains(IPAddress.Parse("1.1.1.1"))).Should().BeTrue();
+        await routes.Any(r => r.Contains(IPAddress.Parse("100::1"))).Should().BeTrue();
+        await routes.Any(r => r.Contains(IPAddress.Parse("2001:4860:4860::8888"))).Should().BeTrue();
+        await routes.Any(r => r.Contains(IPAddress.Parse("fe00::1"))).Should().BeTrue();
+        await routes.Any(r => r.Contains(IPAddress.Parse("ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff"))).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_TunExclusions_OnMacOS_Ipv4OnlyExclusionShouldKeepProtectedIpv6Routes()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        config.TunModeItem.RouteExcludeAddress = ["192.168.0.0/16"];
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray, hasGlobalIPv6Address: true) with
+        {
+            IsMacOS = true,
+        };
+
+        var generated = GenerateConfig(context);
+        var routes = generated.inbounds.Single(i => i.protocol == "tun").settings.autoSystemRoutingTable!
+            .Select(IPNetwork.Parse).ToArray();
+
+        await routes.Any(r => r.BaseAddress.Equals(IPAddress.Any)).Should().BeFalse();
+        await routes.Any(r => r.BaseAddress.Equals(IPAddress.IPv6Any)).Should().BeFalse();
+        await routes.Any(r => r.Contains(IPAddress.Parse("2001:4860:4860::8888"))).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_TunExclusions_OnMacOS_ShouldAllowExcludingAllRoutes()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: true);
+        config.TunModeItem.RouteExcludeAddress = ["0.0.0.0/0", "::/0"];
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray, hasGlobalIPv6Address: true) with
+        {
+            IsMacOS = true,
+        };
+
+        var generated = GenerateConfig(context);
+        var routes = generated.inbounds.Single(i => i.protocol == "tun").settings.autoSystemRoutingTable!;
+
+        await routes.Should().BeEmpty();
+    }
+
+    [Test]
+    [Arguments(true, false)]
+    [Arguments(false, true)]
+    public async Task GenerateClientConfigContent_TunExclusions_OnNonMacOS_ShouldKeepZeroBasedPrefix(
+        bool isWindows, bool isLinux)
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: true);
+        config.TunModeItem.RouteExcludeAddress = ["192.168.0.0/16", "fc00::/7"];
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray, hasGlobalIPv6Address: true) with
+        {
+            IsWindows = isWindows,
+            IsLinux = isLinux,
+        };
+
+        var generated = GenerateConfig(context);
+        var routes = generated.inbounds.Single(i => i.protocol == "tun").settings.autoSystemRoutingTable!
+            .Select(IPNetwork.Parse).ToArray();
+
+        await routes.Any(r => r.BaseAddress.Equals(IPAddress.Any)).Should().BeTrue();
+        await routes.Any(r => r.BaseAddress.Equals(IPAddress.IPv6Any)).Should().BeTrue();
+        await routes.Any(r => r.Contains(IPAddress.Parse("192.168.1.1"))).Should().BeFalse();
+        await routes.Any(r => r.Contains(IPAddress.Parse("fc00::1"))).Should().BeFalse();
+    }
 }
