@@ -142,6 +142,7 @@ public class TunModeItem
     public bool EnableIPv6Address { get; set; }
     public string IcmpRouting { get; set; }
     public bool EnableLegacyProtect { get; set; } = true;
+    public bool AutoSystemDnsToGateway { get; set; } = true;
     public string? DnsMode { get; set; }
     public List<string>? RouteExcludeAddress { get; set; }
     public string IPv4Address { get; set; }

@@ -205,4 +205,39 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
             await routes.Any(route => route.Contains(IPAddress.Parse(address))).Should().BeTrue();
         }
     }
+
+    [Test]
+    public async Task GenerateClientConfigContent_LinuxTun_ShouldDefaultAutoSystemDnsToGatewayOn()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsLinux = true };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var tunInbound = cfg.inbounds.FirstOrDefault(i => i.protocol == "tun");
+        await tunInbound.Should().NotBeNull();
+        await tunInbound!.settings.autoSystemDnsToGateway.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_LinuxTun_ShouldHonorAutoSystemDnsToGatewayDisabled()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        config.TunModeItem.AutoSystemDnsToGateway = false;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsLinux = true };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var tunInbound = cfg.inbounds.FirstOrDefault(i => i.protocol == "tun");
+        await tunInbound.Should().NotBeNull();
+        await tunInbound!.settings.autoSystemDnsToGateway.Should().BeFalse();
+    }
 }
