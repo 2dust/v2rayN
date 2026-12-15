@@ -15,46 +15,38 @@ public partial class CoreConfigSingboxService
         var geoip = "geoip";
         var ruleSets = new List<string>();
 
-        //convert route geosite & geoip to ruleset
-        foreach (var rule in _coreConfig.route.rules.Where(t => t.geosite?.Count > 0).ToList() ?? [])
+        // Convert geosite/geoip to rule_set at every nesting level. Logical rules
+        // keep their conditions in sub-rules (e.g. a routing rule combining a
+        // geosite domain with a geoip address), and sing-box >= 1.12 rejects any
+        // leftover geosite/geoip field, top-level or nested alike.
+        void ConvertRule(Rule4Sbox rule)
         {
-            rule.rule_set ??= [];
-            rule.rule_set.AddRange(rule?.geosite?.Select(t => $"{geosite}-{t}").ToList() ?? []);
-            rule.geosite = null;
+            if (rule.geosite?.Count > 0)
+            {
+                rule.rule_set ??= [];
+                rule.rule_set.AddRange(rule.geosite.Select(t => $"{geosite}-{t}"));
+                rule.geosite = null;
+            }
+            if (rule.geoip?.Count > 0)
+            {
+                rule.rule_set ??= [];
+                rule.rule_set.AddRange(rule.geoip.Select(t => $"{geoip}-{t}"));
+                rule.geoip = null;
+            }
             AddRuleSets(ruleSets, rule.rule_set);
-        }
-        foreach (var rule in _coreConfig.route.rules.Where(t => t.geoip?.Count > 0).ToList() ?? [])
-        {
-            rule.rule_set ??= [];
-            rule.rule_set.AddRange(rule?.geoip?.Select(t => $"{geoip}-{t}").ToList() ?? []);
-            rule.geoip = null;
-            AddRuleSets(ruleSets, rule.rule_set);
+            foreach (var subRule in rule.rules ?? [])
+            {
+                ConvertRule(subRule);
+            }
         }
 
-        //convert dns geosite & geoip to ruleset
-        foreach (var rule in _coreConfig.dns?.rules.Where(t => t.geosite?.Count > 0).ToList() ?? [])
+        foreach (var rule in _coreConfig.route.rules ?? [])
         {
-            rule.rule_set ??= [];
-            rule.rule_set.AddRange(rule?.geosite?.Select(t => $"{geosite}-{t}").ToList() ?? []);
-            rule.geosite = null;
+            ConvertRule(rule);
         }
-        foreach (var rule in _coreConfig.dns?.rules.Where(t => t.geoip?.Count > 0).ToList() ?? [])
+        foreach (var rule in _coreConfig.dns?.rules ?? [])
         {
-            rule.rule_set ??= [];
-            rule.rule_set.AddRange(rule?.geoip?.Select(t => $"{geoip}-{t}").ToList() ?? []);
-            rule.geoip = null;
-        }
-        foreach (var dnsRule in _coreConfig.dns?.rules.Where(t => t.rule_set?.Count > 0).ToList() ?? [])
-        {
-            AddRuleSets(ruleSets, dnsRule.rule_set);
-        }
-        //rules in rules
-        foreach (var item in _coreConfig.dns?.rules.Where(t => t.rules?.Count > 0).Select(t => t.rules).ToList() ?? [])
-        {
-            foreach (var item2 in item ?? [])
-            {
-                AddRuleSets(ruleSets, item2.rule_set);
-            }
+            ConvertRule(rule);
         }
 
         //load custom ruleset file

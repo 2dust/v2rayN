@@ -45,7 +45,8 @@ public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
 
         var subRules = combinedRules[0].rules!;
         await subRules.Should().Contain(r => r.domain != null && r.domain.Contains("combined.example.com"));
-        await subRules.Should().Contain(r => r.geoip != null && r.geoip.Contains("cn"));
+        // nested geoip must be converted to a rule-set: sing-box >= 1.12 rejects geoip fields
+        await subRules.Should().Contain(r => r.rule_set != null && r.rule_set.Contains("geoip-cn") && r.geoip == null);
         await subRules.Should().Contain(r => r.process_name != null && r.process_name.Contains(Utils.GetExeName("browser")));
         await subRules.Should().Contain(r => r.port != null && r.port.Contains(443));
 
@@ -97,7 +98,7 @@ public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
 
         var ipRule = subRules.Single(r => r.type == "logical" && r.mode == "or");
         var ipSubRules = ipRule.rules!;
-        await ipSubRules.Should().Contain(r => r.geoip != null && r.geoip.Contains("cn"));
+        await ipSubRules.Should().Contain(r => r.rule_set != null && r.rule_set.Contains("geoip-cn") && r.geoip == null);
         await ipSubRules.Should().Contain(r => r.invert == true && r.ip_cidr != null && r.ip_cidr.Contains("1.1.1.1"));
     }
 
@@ -287,5 +288,64 @@ public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
         var expectedPrefix = $"{finalNode.IndexId}-{Global.ProxyTag}-{finalNode.Remarks}";
         await cfg.outbounds.Should().Contain(o => o.tag.StartsWith(expectedPrefix, StringComparison.Ordinal));
         await (cfg.route.final ?? string.Empty).StartsWith(expectedPrefix, StringComparison.Ordinal).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_RoutingRuleWithGeositeAndGeoip_ShouldConvertNestedLogicalRulesToRuleSet()
+    {
+        // Shape of the "Всё, кроме РФ" (all_except_ru) preset: a single rule carries
+        // both a geosite domain and a geoip address, so it becomes a logical-and rule.
+        // sing-box >= 1.12 rejects leftover geosite/geoip fields in sub-rules.
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-all-except-ru",
+                Remarks = "all-except-ru",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Domain = ["geosite:ru-available-only-inside"],
+                        Ip = ["geoip:ru"],
+                    },
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Ip = ["geoip:cn", "!1.1.1.1"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+
+        static IEnumerable<Rule4Sbox> Flatten(IEnumerable<Rule4Sbox> rules) =>
+            rules.SelectMany(r => new[] { r }.Concat(r.rules is { Count: > 0 } ? Flatten(r.rules) : []));
+
+        var allRules = Flatten(cfg.route.rules).ToList();
+        await allRules.Any(r => r.geosite?.Count > 0).Should().BeFalse();
+        await allRules.Any(r => r.geoip?.Count > 0).Should().BeFalse();
+        await allRules.Should().Contain(r => r.rule_set != null && r.rule_set.Contains("geosite-ru-available-only-inside"));
+        await allRules.Should().Contain(r => r.rule_set != null && r.rule_set.Contains("geoip-ru"));
+        await allRules.Should().Contain(r => r.rule_set != null && r.rule_set.Contains("geoip-cn"));
+
+        await cfg.route.rule_set.Should().Contain(t => t.tag == "geosite-ru-available-only-inside");
+        await cfg.route.rule_set.Should().Contain(t => t.tag == "geoip-ru");
+        await cfg.route.rule_set.Should().Contain(t => t.tag == "geoip-cn");
     }
 }

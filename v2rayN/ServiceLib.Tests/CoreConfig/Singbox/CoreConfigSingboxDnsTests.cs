@@ -337,4 +337,59 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
         await Global.PredefinedHosts["dns.google"].SequenceEqual(originalDnsGoogle).Should().BeTrue();
         await Global.PredefinedHosts.Keys.ToHashSet(StringComparer.Ordinal).SetEquals(originalKeys).Should().BeTrue();
     }
+
+    [Test]
+    public async Task GenerateClientConfigContent_RawDnsLogicalRule_ShouldConvertNestedGeositeToRuleSet()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var rawDns = new Dns4Sbox
+        {
+            servers =
+            [
+                new Server4Sbox { tag = "remote", type = "udp", server = "8.8.8.8", detour = Global.ProxyTag, }
+            ],
+            rules =
+            [
+                new Rule4Sbox
+                {
+                    server = "remote",
+                    type = "logical",
+                    mode = "and",
+                    rules =
+                    [
+                        new Rule4Sbox { geosite = ["cn"] },
+                        new Rule4Sbox { query_type = [1] },
+                    ],
+                }
+            ],
+        };
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RawDnsItem = new DNSItem
+            {
+                Id = "dns-raw-logical",
+                Remarks = "raw-logical",
+                Enabled = true,
+                CoreType = ECoreType.sing_box,
+                NormalDNS = JsonUtils.Serialize(rawDns),
+                DomainDNSAddress = "1.1.1.1",
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+
+        static IEnumerable<Rule4Sbox> Flatten(IEnumerable<Rule4Sbox> rules) =>
+            rules.SelectMany(r => new[] { r }.Concat(r.rules is { Count: > 0 } ? Flatten(r.rules) : []));
+
+        var allDnsRules = Flatten(cfg.dns!.rules).ToList();
+        await allDnsRules.Any(r => r.geosite?.Count > 0).Should().BeFalse();
+        await allDnsRules.Should().Contain(r => r.rule_set != null && r.rule_set.Contains("geosite-cn"));
+        await cfg.route.rule_set.Should().Contain(t => t.tag == "geosite-cn");
+    }
 }
