@@ -1,7 +1,10 @@
 using System.Text.Json;
+using ServiceLib.Helper;
+using v2rayN.WebAPI.Services;
 
 namespace v2rayN.WebAPI.Tests;
 
+[NotInParallel]
 public class RoutingParityTests
 {
     [Test]
@@ -75,5 +78,61 @@ public class RoutingParityTests
         await reloaded.Enabled.Should().BeEqualTo(original.Enabled);
         await reloaded.Remarks.Should().BeEqualTo(original.Remarks);
         await reloaded.RuleType.Should().BeEqualTo(original.RuleType);
+    }
+
+    [Test]
+    public async Task SaveRoutingProfileAsyncSetsCurrentRuleVersionToPreserveCombinedRulesAcrossStartupMigration()
+    {
+        var config = SniffingSettingsIntegrationTests.CreateConfig();
+        SniffingSettingsIntegrationTests.BindAppManagerConfig(config);
+        SQLiteHelper.Instance.CreateTable<RoutingItem>();
+        SQLiteHelper.Instance.CreateTable<DNSItem>();
+        SQLiteHelper.Instance.CreateTable<FullConfigTemplateItem>();
+
+        var runtime = new V2rayRuntime(new EventHub(), new LogBuffer(), null!, null!, null!);
+        var combinedRules = new List<RulesItem>
+        {
+            new()
+            {
+                Enabled = true,
+                RuleType = ERuleType.Routing,
+                OutboundTag = Global.DirectTag,
+                Domain = ["full:combined.example.test"],
+                Ip = ["1.1.1.1"],
+            },
+        };
+        var input = new RoutingItem
+        {
+            Remarks = $"web-combined-{Guid.NewGuid():N}",
+            DomainStrategy = Global.AsIs,
+            DomainStrategy4Singbox = string.Empty,
+            RuleSet = JsonUtils.Serialize(combinedRules, false),
+        };
+
+        RoutingItem? created = null;
+        try
+        {
+            var result = await runtime.SaveRoutingProfileAsync(input);
+            await result.Success.Should().BeTrue();
+
+            var items = await ConfigDbQuery.RoutingItems() ?? [];
+            created = items.Single(route => route.Remarks == input.Remarks);
+            await created.RuleVersion.Should().BeEqualTo(RoutingItem.CurrentRuleVersion);
+
+            await ConfigDbHandler.MigrateRoutingRuleConditions();
+
+            var afterMigration = await ConfigDbQuery.GetRoutingItem(created.Id);
+            await afterMigration.Should().NotBeNull();
+            var rulesAfterMigration = JsonUtils.Deserialize<List<RulesItem>>(afterMigration!.RuleSet) ?? [];
+            await rulesAfterMigration.Count.Should().BeEqualTo(1);
+            await (rulesAfterMigration[0].Domain is { Count: 1 } && rulesAfterMigration[0].Ip is { Count: 1 }).Should().BeTrue();
+        }
+        finally
+        {
+            if (created is not null)
+            {
+                await ConfigDbHandler.RemoveRoutingItem(created);
+            }
+        }
     }
 }
