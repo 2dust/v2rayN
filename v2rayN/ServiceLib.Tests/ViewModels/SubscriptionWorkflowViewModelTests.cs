@@ -205,6 +205,32 @@ public class SubscriptionWorkflowViewModelTests
         await vm.IsBusy.Should().BeTrue();
     }
 
+    [Test]
+    public async Task LoadAndRunInitializeNullSubscriptionWorkflowItem()
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        config.SubscriptionWorkflowItem = null!;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        TestDatabase.Initialize();
+
+        var vm = CreateViewModel();
+        await vm.LoadSubscriptionsAsync();
+
+        await config.SubscriptionWorkflowItem.Should().NotBeNull();
+        await vm.UseProxy.Should().BeTrue();
+        await vm.AutoRemoveInvalidAfterTest.Should().BeTrue();
+
+        config.SubscriptionWorkflowItem = null!;
+        vm.Subscriptions.Clear();
+        vm.UseProxy = false;
+        await vm.RunCmd.Execute().ToTask();
+
+        await config.SubscriptionWorkflowItem.Should().NotBeNull();
+        await config.SubscriptionWorkflowItem.UseProxy.Should().BeFalse();
+        await config.SubscriptionWorkflowItem.SubIds.Should().NotBeNull();
+        await config.SubscriptionWorkflowItem.SubIds!.Count.Should().BeEqualTo(0);
+    }
+
     private static SubscriptionWorkflowViewModel CreateViewModel()
     {
         return new SubscriptionWorkflowViewModel(new ProfilesViewModel());

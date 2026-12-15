@@ -36,7 +36,7 @@ public partial class SubscriptionWorkflowViewModel : MyReactiveObject
         try
         {
             var subscriptions = await ConfigDbQuery.SubscriptionSubItems() ?? throw new InvalidOperationException("Could not load subscriptions.");
-            var options = _config.SubscriptionWorkflowItem;
+            var options = _config.SubscriptionWorkflowItem ??= new();
             UseProxy = options.UseProxy;
             AutoTestAfterUpdateSubscription = options.AutoTestAfterUpdateSubscription;
             AutoRemoveInvalidAfterTest = options.AutoRemoveInvalidAfterTest;
@@ -71,7 +71,7 @@ public partial class SubscriptionWorkflowViewModel : MyReactiveObject
 
     private void SaveOptions()
     {
-        var options = _config.SubscriptionWorkflowItem;
+        var options = _config.SubscriptionWorkflowItem ??= new();
         options.UseProxy = UseProxy;
         options.AutoTestAfterUpdateSubscription = AutoTestAfterUpdateSubscription;
         options.AutoRemoveInvalidAfterTest = AutoRemoveInvalidAfterTest;
