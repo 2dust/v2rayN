@@ -205,4 +205,38 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
             await routes.Any(route => route.Contains(IPAddress.Parse(address))).Should().BeTrue();
         }
     }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task GenerateClientConfigContent_TunOnWindows_ShouldRouteSubRangesInsteadOfDefaultRoutes(bool withExclusions)
+    {
+        // A 0.0.0.0/0 route can tie with a physical interface at metric 0 on Windows.
+        var config = withExclusions
+            ? CoreConfigTestFactory.CreateConfigWithTunRouteExcludeAddress(ECoreType.Xray)
+            : CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, true);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsWindows = true };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var routes = cfg.inbounds.Single(i => i.protocol == "tun").settings.autoSystemRoutingTable!
+            .Select(IPNetwork.Parse).ToArray();
+
+        await routes.Any(route => route.PrefixLength == 0).Should().BeFalse();
+        foreach (var address in new[] { "1.1.1.1", "8.8.8.8", "142.250.1.1", "2001:4860:4860::8888" })
+        {
+            await routes.Any(route => route.Contains(IPAddress.Parse(address))).Should().BeTrue();
+        }
+        if (withExclusions)
+        {
+            foreach (var address in new[] { "10.0.0.1", "192.168.1.10", "fd00::1" })
+            {
+                await routes.Any(route => route.Contains(IPAddress.Parse(address))).Should().BeFalse();
+            }
+        }
+    }
 }

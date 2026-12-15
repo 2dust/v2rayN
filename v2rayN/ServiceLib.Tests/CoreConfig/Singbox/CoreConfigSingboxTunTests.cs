@@ -208,4 +208,46 @@ public class CoreConfigSingboxTunTests : CoreConfigSingboxServiceTestsBase
                 $"'{address}' must leave room for the peer address the system stack derives");
         }
     }
+
+    [Test]
+    [Arguments(true, false)]
+    [Arguments(true, true)]
+    [Arguments(false, false)]
+    public async Task GenerateClientConfigContent_Tun_ShouldUseSubRangeRoutesOnlyOnWindows(bool isWindows, bool enableIPv6)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.TunModeItem.EnableTun = true;
+        config.TunModeItem.EnableIPv6Address = enableIPv6;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            IsTunEnabled = true,
+            IsWindows = isWindows,
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+        var tun = cfg.inbounds.First(i => i.type == "tun");
+        if (!isWindows)
+        {
+            await tun.route_address.Should().BeNull();
+            return;
+        }
+
+        // A 0.0.0.0/0 route can tie with a physical interface at metric 0 on Windows.
+        await tun.route_address.Should().Contain("128.0.0.0/1");
+        await tun.route_address.Should().Contain("1.0.0.0/8");
+        await tun.route_address.Should().NotContain("0.0.0.0/0");
+        if (enableIPv6)
+        {
+            await tun.route_address.Should().Contain("8000::/1");
+        }
+        else
+        {
+            await tun.route_address.Should().NotContain("8000::/1");
+        }
+    }
 }

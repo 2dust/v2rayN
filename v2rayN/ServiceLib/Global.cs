@@ -842,4 +842,31 @@ public class Global
         "fc00::10:1:0:1/126",
         "fc00::10:0:0:1/126",
     ];
+
+    // Same ranges sing-tun uses on macOS instead of a default route. On Windows a 0.0.0.0/0
+    // route with metric 0 ties with any interface whose metric is also 0, and Windows may then
+    // send traffic around the TUN; these prefixes are more specific than any default route.
+    public static readonly IReadOnlyList<string> TunRouteAddressIPv4 =
+    [
+        "1.0.0.0/8",
+        "2.0.0.0/7",
+        "4.0.0.0/6",
+        "8.0.0.0/5",
+        "16.0.0.0/4",
+        "32.0.0.0/3",
+        "64.0.0.0/2",
+        "128.0.0.0/1",
+    ];
+
+    public static readonly IReadOnlyList<string> TunRouteAddressIPv6 =
+    [
+        "100::/8",
+        "200::/7",
+        "400::/6",
+        "800::/5",
+        "1000::/4",
+        "2000::/3",
+        "4000::/2",
+        "8000::/1",
+    ];
 }

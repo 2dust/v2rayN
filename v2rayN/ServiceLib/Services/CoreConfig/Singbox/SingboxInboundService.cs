@@ -80,6 +80,14 @@ public partial class CoreConfigSingboxService
                     tunInbound.address.Add(address6);
                 }
                 tunInbound.route_exclude_address = _config.TunModeItem.RouteExcludeAddress;
+                if (context.IsWindows && tunInbound.auto_route == true)
+                {
+                    tunInbound.route_address = [.. Global.TunRouteAddressIPv4];
+                    if (_config.TunModeItem.EnableIPv6Address == true)
+                    {
+                        tunInbound.route_address.AddRange(Global.TunRouteAddressIPv6);
+                    }
+                }
 
                 _coreConfig.inbounds.Add(tunInbound);
             }

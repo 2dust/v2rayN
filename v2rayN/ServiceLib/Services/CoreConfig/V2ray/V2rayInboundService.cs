@@ -70,9 +70,12 @@ public partial class CoreConfigV2rayService
                 // Without ::/0, IPv6 bypasses the tunnel. Skip it only when the host has no global IPv6
                 // address and EnableIPv6Address is off; NAT66 hosts have only ULA addresses.
                 var routeIPv6 = _config.TunModeItem.EnableIPv6Address || context.HasGlobalIPv6Address;
+                // On Windows, sub-ranges instead of default routes; see Global.TunRouteAddressIPv4.
+                IReadOnlyList<string> routes4 = context.IsWindows ? Global.TunRouteAddressIPv4 : ["0.0.0.0/0"];
+                IReadOnlyList<string> routes6 = context.IsWindows ? Global.TunRouteAddressIPv6 : ["::/0"];
                 tunInbound.settings.autoSystemRoutingTable = routeIPv6
-                    ? ["0.0.0.0/0", "::/0"]
-                    : ["0.0.0.0/0"];
+                    ? [.. routes4, .. routes6]
+                    : [.. routes4];
                 if (_config.TunModeItem.EnableIPv6Address == true)
                 {
                     var address6 = _config.TunModeItem.IPv6Address.NullIfEmpty() ?? Global.TunIPv6Address.First();
@@ -99,15 +102,12 @@ public partial class CoreConfigV2rayService
 
                 if (_config.TunModeItem.RouteExcludeAddress is { Count: > 0 })
                 {
-                    var wholeInternet = IPNetwork2.Parse("0.0.0.0/0");
-                    var wholeInternetV6 = IPNetwork2.Parse("::/0");
-
                     var excludeList = _config.TunModeItem.RouteExcludeAddress.Select(IPNetwork2.Parse)
                         .Where(x => x != null).ToList();
 
-                    var includeList = new List<IPNetwork2> { wholeInternet };
+                    var includeList = routes4.Select(IPNetwork2.Parse).ToList();
                     var includeListV6 = routeIPv6
-                        ? new List<IPNetwork2> { wholeInternetV6 }
+                        ? routes6.Select(IPNetwork2.Parse).ToList()
                         : new List<IPNetwork2>();
 
                     foreach (var exclude in excludeList)
