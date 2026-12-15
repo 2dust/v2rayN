@@ -29,6 +29,7 @@ public partial class MainWindow
         menuCheckUpdate.Click += MenuCheckUpdate_Click;
         btnNewUpdate.Click += MenuCheckUpdate_Click;
         menuBackupAndRestore.Click += MenuBackupAndRestore_Click;
+        menuSubscriptionWorkflow.Click += MenuSubscriptionWorkflow_Click;
 
         pbTheme.Content ??= new ThemeSettingView();
 
@@ -290,6 +291,22 @@ public partial class MainWindow
         _backupAndRestoreView ??= new BackupAndRestoreView();
         _backupAndRestoreView.ViewModel = ViewModel?.BackupAndRestoreViewModel;
         DialogHost.Show(_backupAndRestoreView, "RootDialog");
+    }
+
+    private void MenuSubscriptionWorkflow_Click(object sender, RoutedEventArgs e)
+    {
+        if (DialogHost.IsDialogOpen("RootDialog"))
+        {
+            return;
+        }
+
+        // Create a fresh view per show so MaterialDesignEmbeddedDialogHost triggers
+        // Loaded/WhenActivated and reloads subscriptions on consecutive opens.
+        var dialog = new SubscriptionWorkflowView
+        {
+            ViewModel = ViewModel?.SubscriptionWorkflowViewModel
+        };
+        DialogHost.Show(dialog, "RootDialog");
     }
 
     #endregion Event
