@@ -122,7 +122,7 @@ public static class AutoStartupHandler
             return;
         }
 
-        RunSchtasks($"/Delete /TN \"{taskName}\" /F");
+        RunSchtasks(BuildDeleteSchtasksArguments(taskName));
 
         if (string.IsNullOrEmpty(fileName))
         {
@@ -141,17 +141,47 @@ public static class AutoStartupHandler
 
         var taskXmlFileName = Utils.GetTempPath($"{Utils.GetGuid(false)}.xml");
 
-        File.WriteAllText(taskXmlFileName, taskXml);
+        try
+        {
+            File.WriteAllText(taskXmlFileName, taskXml);
 
-        RunSchtasks(
-            "/Create",
-            "/TN", taskName,
-            "/XML", taskXmlFileName,
-            "/F"
-        );
+            RunSchtasks(BuildCreateSchtasksArguments(taskName, taskXmlFileName));
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(taskXmlFileName))
+                {
+                    File.Delete(taskXmlFileName);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog(_tag, ex);
+            }
+        }
     }
 
-    private static bool RunSchtasks(params string[] arguments)
+    private static string[] BuildDeleteSchtasksArguments(string taskName) =>
+    [
+        "/Delete",
+        "/TN",
+        taskName,
+        "/F",
+    ];
+
+    private static string[] BuildCreateSchtasksArguments(string taskName, string taskXmlFileName) =>
+    [
+        "/Create",
+        "/TN",
+        taskName,
+        "/XML",
+        taskXmlFileName,
+        "/F",
+    ];
+
+    private static ProcessStartInfo CreateSchtasksStartInfo(params string[] arguments)
     {
         var psi = new ProcessStartInfo
         {
@@ -167,6 +197,12 @@ public static class AutoStartupHandler
             psi.ArgumentList.Add(argument);
         }
 
+        return psi;
+    }
+
+    private static bool RunSchtasks(params string[] arguments)
+    {
+        var psi = CreateSchtasksStartInfo(arguments);
         using var process = Process.Start(psi);
 
         if (process == null)
@@ -174,10 +210,12 @@ public static class AutoStartupHandler
             return false;
         }
 
+        var outputTask = process.StandardOutput.ReadToEndAsync();
+        var errorTask = process.StandardError.ReadToEndAsync();
         process.WaitForExit();
 
-        var output = process.StandardOutput.ReadToEnd();
-        var error = process.StandardError.ReadToEnd();
+        var output = outputTask.GetAwaiter().GetResult();
+        var error = errorTask.GetAwaiter().GetResult();
         if (!string.IsNullOrEmpty(output))
         {
             Logging.SaveLog($"RunSchtasks output: {output}");
