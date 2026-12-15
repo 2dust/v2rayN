@@ -1,3 +1,6 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using ServiceLib.Helper;
 using v2rayN.WebAPI.Contracts;
 using v2rayN.WebAPI.Services;
@@ -592,6 +595,125 @@ public class SubscriptionRuntimeConsistencyTests
     }
 
     [Test]
+    public async Task CommittedRefreshFinalizesAndReconcilesWhenCanceledBeforeFinalizeWaitsForMutation()
+    {
+        await using var harness = new RuntimeConsistencyTestHarness();
+        var subscriptionId = NewId("sub");
+        var activeProfile = await SeedSubscriptionAsync(harness, subscriptionId, ActiveContent);
+        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
+        harness.Core.ResetCounters();
+
+        using var cancellation = new CancellationTokenSource();
+        var finalizeReached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var continueFinalize = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        harness.Runtime.TestHooks!.UpdateSubscriptions = (_, runMutation, token) =>
+            harness.RefreshSubscriptionWithAddBatchAsync(
+                subscriptionId, ActiveChangedPortContent, runMutation, token);
+        harness.Runtime.TestHooks.BeforeSubscriptionFinalize = async () =>
+        {
+            finalizeReached.TrySetResult();
+            await continueFinalize.Task;
+        };
+
+        var task = harness.Runtime.StartSubscriptionUpdateTask(subscriptionId, false, cancellation.Token);
+        await (task is not null).Should().BeTrue();
+        await finalizeReached.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        cancellation.Cancel();
+        continueFinalize.TrySetResult();
+        await task!.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var refreshed = (await ConfigDbQuery.ProfileItems(subscriptionId) ?? []).Single();
+        await refreshed.Port.Should().BeEqualTo(8443);
+        await harness.Config.IndexId.Should().BeEqualTo(refreshed.IndexId);
+        var savedSubscription = await ConfigDbQuery.GetSubItem(subscriptionId);
+        await (savedSubscription?.UpdateTime > 0).Should().BeTrue();
+        await harness.Core.LaunchAttempts.Should().BeEqualTo(1);
+        var status = await harness.Runtime.GetStatusAsync();
+        await status.CoreRunning.Should().BeTrue();
+        await status.RunningProfileId.Should().BeEqualTo(refreshed.IndexId);
+    }
+
+    [Test]
+    public async Task DeletingSubscriptionDuringDownloadDiscardsStaleResult()
+    {
+        await using var harness = new RuntimeConsistencyTestHarness();
+        var otherSubscriptionId = NewId("other");
+        var activeProfile = await SeedSubscriptionAsync(harness, otherSubscriptionId, OtherContent);
+        await harness.StartFakeCoreOnAsync(activeProfile.IndexId);
+        harness.Core.ResetCounters();
+
+        await using var server = new ControlledSubscriptionServer(ActiveContent);
+        var subscriptionId = NewId("sub");
+        await harness.SeedSubscriptionAsync(subscriptionId, url: server.Url);
+
+        var task = harness.Runtime.StartSubscriptionUpdateTask(
+            subscriptionId, false, harness.Operations.ShutdownToken);
+        await (task is not null).Should().BeTrue();
+        await server.WaitForRequestAsync();
+
+        var deleted = await harness.Runtime.DeleteSubscriptionAsync(subscriptionId);
+        await deleted.Success.Should().BeTrue();
+        server.Release();
+        await task!.WaitAsync(TimeSpan.FromSeconds(10));
+
+        await (await ConfigDbQuery.GetSubItem(subscriptionId)).Should().BeNull();
+        await (await ConfigDbQuery.ProfileItems(subscriptionId) ?? []).Count.Should().BeEqualTo(0);
+        await harness.Config.IndexId.Should().BeEqualTo(activeProfile.IndexId);
+        await harness.Core.LaunchAttempts.Should().BeEqualTo(0);
+        await harness.Core.StopCalls.Should().BeEqualTo(0);
+        await (await harness.Runtime.GetStatusAsync()).RunningProfileId.Should().BeEqualTo(activeProfile.IndexId);
+    }
+
+    [Test]
+    public async Task UpdatingSubscriptionUrlDuringDownloadDiscardsStaleResult()
+    {
+        await using var harness = new RuntimeConsistencyTestHarness();
+        await using var server = new ControlledSubscriptionServer(ActiveContent);
+        var subscriptionId = NewId("sub");
+        await harness.SeedSubscriptionAsync(subscriptionId, url: server.Url);
+
+        var task = harness.Runtime.StartSubscriptionUpdateTask(
+            subscriptionId, false, harness.Operations.ShutdownToken);
+        await (task is not null).Should().BeTrue();
+        await server.WaitForRequestAsync();
+
+        var newUrl = $"http://127.0.0.1:{server.Port}/updated";
+        var updated = await harness.Runtime.UpdateSubscriptionAsync(
+            subscriptionId, new SubscriptionInput("updated-sub", newUrl, Enabled: true));
+        await updated.Success.Should().BeTrue();
+        server.Release();
+        await task!.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var savedSubscription = await ConfigDbQuery.GetSubItem(subscriptionId);
+        await savedSubscription!.Url.Should().BeEqualTo(newUrl);
+        await (await ConfigDbQuery.ProfileItems(subscriptionId) ?? []).Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
+    public async Task DisablingSubscriptionDuringDownloadDiscardsStaleResult()
+    {
+        await using var harness = new RuntimeConsistencyTestHarness();
+        await using var server = new ControlledSubscriptionServer(ActiveContent);
+        var subscriptionId = NewId("sub");
+        await harness.SeedSubscriptionAsync(subscriptionId, url: server.Url);
+
+        var task = harness.Runtime.StartSubscriptionUpdateTask(
+            subscriptionId, false, harness.Operations.ShutdownToken);
+        await (task is not null).Should().BeTrue();
+        await server.WaitForRequestAsync();
+
+        var updated = await harness.Runtime.UpdateSubscriptionAsync(
+            subscriptionId, new SubscriptionInput("disabled-sub", server.Url, Enabled: false));
+        await updated.Success.Should().BeTrue();
+        server.Release();
+        await task!.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var savedSubscription = await ConfigDbQuery.GetSubItem(subscriptionId);
+        await savedSubscription!.Enabled.Should().BeFalse();
+        await (await ConfigDbQuery.ProfileItems(subscriptionId) ?? []).Count.Should().BeEqualTo(0);
+    }
+
+    [Test]
     public async Task ShutdownDuringSubscriptionUpdateDrainsWithoutDeadlock()
     {
         await using var harness = new RuntimeConsistencyTestHarness();
@@ -827,5 +949,64 @@ public class SubscriptionRuntimeConsistencyTests
         }
         await task.WaitAsync(TimeSpan.FromSeconds(10));
         return result;
+    }
+
+    private sealed class ControlledSubscriptionServer : IAsyncDisposable
+    {
+        private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+        private readonly TaskCompletionSource _requestReceived =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource _release =
+            new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly Task _serveTask;
+        private readonly string _content;
+
+        public ControlledSubscriptionServer(string content)
+        {
+            _content = content;
+            _listener.Start();
+            Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
+            Url = $"http://127.0.0.1:{Port}/subscription";
+            _serveTask = Task.Run(ServeAsync);
+        }
+
+        public int Port { get; }
+        public string Url { get; }
+
+        public Task WaitForRequestAsync() => _requestReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        public void Release() => _release.TrySetResult();
+
+        private async Task ServeAsync()
+        {
+            using var client = await _listener.AcceptTcpClientAsync();
+            using var stream = client.GetStream();
+            using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+            while (!string.IsNullOrEmpty(await reader.ReadLineAsync()))
+            {
+            }
+            _requestReceived.TrySetResult();
+            await _release.Task;
+            var body = Encoding.UTF8.GetBytes(_content);
+            var header = Encoding.ASCII.GetBytes(
+                $"HTTP/1.1 200 OK\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n");
+            await stream.WriteAsync(header);
+            await stream.WriteAsync(body);
+            await stream.FlushAsync();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            _release.TrySetResult();
+            _listener.Stop();
+            try
+            {
+                await _serveTask.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (Exception)
+            {
+                // Best-effort cleanup for the test server.
+            }
+        }
     }
 }

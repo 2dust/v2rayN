@@ -576,19 +576,28 @@ public sealed partial class V2rayRuntime(
 
                         if (!operation.Token.IsCancellationRequested || updateSuccess)
                         {
-                            var commitToken = operation.Token.IsCancellationRequested
+                            // Once subscription nodes were committed, finish local bookkeeping independently
+                            // of the update operation token so cancellation cannot skip Core reconciliation.
+                            var commitToken = updateSuccess
                                 ? CancellationToken.None
                                 : operation.Token;
                             try
                             {
+                                if (updateSuccess && TestHooks?.BeforeSubscriptionFinalize is { } beforeSubscriptionFinalize)
+                                {
+                                    await beforeSubscriptionFinalize();
+                                }
                                 await _mutations.RunAsync(async () =>
                                 {
                                     await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
                                     await UpdateSubscriptionTimestampLockedAsync(id);
                                 }, commitToken);
                             }
-                            catch (Exception exception) when (exception is not OperationCanceledException
-                                                               || !commitToken.IsCancellationRequested)
+                            catch (OperationCanceledException) when (!updateSuccess && commitToken.IsCancellationRequested)
+                            {
+                                // Expected when a failed update is canceled before bookkeeping.
+                            }
+                            catch (Exception exception)
                             {
                                 AddLog("subscription", exception.Message);
                             }

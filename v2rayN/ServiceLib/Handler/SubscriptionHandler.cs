@@ -103,7 +103,7 @@ public class SubscriptionHandler
                 var result = await processor.DownloadAllSubscriptions(cancellationToken);
 
                 // Process download result
-                if (await ProcessDownloadResult(item.Id, result, hashCode, cancellationToken))
+                if (await ProcessDownloadResult(item, result, hashCode, cancellationToken))
                 {
                     successCount++;
                 }
@@ -165,7 +165,7 @@ public class SubscriptionHandler
         return true;
     }
 
-    private async Task<bool> ProcessDownloadResult(string id, string result, string hashCode, CancellationToken cancellationToken)
+    private async Task<bool> ProcessDownloadResult(SubItem item, string result, string hashCode, CancellationToken cancellationToken)
     {
         if (result.IsNullOrEmpty())
         {
@@ -183,10 +183,27 @@ public class SubscriptionHandler
 
         await _updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgStartParsingSubscription}");
 
-        // Add servers to configuration
+        // Re-check the subscription and commit its imported nodes in the same mutation.
+        var stale = false;
         var ret = await RunMutationForResultAsync(
-            () => ConfigDbHandler.AddBatchServers(result, id, true),
+            async () =>
+            {
+                var current = await ConfigDbQuery.GetSubItem(item.Id);
+                if (!IsSameSubscriptionForDownload(item, current))
+                {
+                    stale = true;
+                    return 0;
+                }
+                return await ConfigDbHandler.AddBatchServers(result, item.Id, true);
+            },
             cancellationToken);
+        if (stale)
+        {
+            Logging.SaveLog(
+                $"UpdateSubscription: Subscription {item.Id} changed or was removed during update; discarded downloaded content.");
+            await _updateFunc?.Invoke(false, $"{hashCode}{ResUI.MsgFailedImportSubscription}");
+            return false;
+        }
         if (ret <= 0)
         {
             Logging.SaveLog("FailedImportSubscription");
@@ -199,6 +216,25 @@ public class SubscriptionHandler
             : $"{hashCode}{ResUI.MsgFailedImportSubscription}");
 
         return ret > 0;
+    }
+
+    private static bool IsSameSubscriptionForDownload(SubItem expected, SubItem? current)
+    {
+        return current is not null
+            && string.Equals(current.Id, expected.Id, StringComparison.Ordinal)
+            && current.SubItemType == expected.SubItemType
+            && current.Enabled == expected.Enabled
+            && string.Equals(current.Url, expected.Url, StringComparison.Ordinal)
+            && string.Equals(current.MoreUrl, expected.MoreUrl, StringComparison.Ordinal)
+            && string.Equals(current.UserAgent, expected.UserAgent, StringComparison.Ordinal)
+            && string.Equals(current.RequestHeaders, expected.RequestHeaders, StringComparison.Ordinal)
+            && string.Equals(current.Filter, expected.Filter, StringComparison.Ordinal)
+            && string.Equals(current.ConvertTarget, expected.ConvertTarget, StringComparison.Ordinal)
+            && string.Equals(current.PreResolver, expected.PreResolver, StringComparison.Ordinal)
+            && current.PreSocksPort == expected.PreSocksPort
+            && current.CustomCoreType == expected.CustomCoreType
+            && string.Equals(current.PrevProfile, expected.PrevProfile, StringComparison.Ordinal)
+            && string.Equals(current.NextProfile, expected.NextProfile, StringComparison.Ordinal);
     }
 
     private class SubscriptionHandlerProcessor : IDisposable

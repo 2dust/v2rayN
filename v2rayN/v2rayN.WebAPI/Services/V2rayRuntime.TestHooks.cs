@@ -16,5 +16,6 @@ internal sealed class RuntimeTestHooks
     public Func<int, CancellationToken, Task<bool>>? IsListening { get; set; }
     public Func<CoreProcessIdentity[]>? ActiveCoreProcesses { get; set; }
     public Action? ReconcileWaitingForCoreGate { get; set; }
+    public Func<Task>? BeforeSubscriptionFinalize { get; set; }
     public bool SuppressCoreMonitor { get; set; }
 }
