@@ -261,6 +261,7 @@ public sealed partial class V2rayRuntime
             }
         }
 
+        ProfileItem? nextDefault = null;
         await _mutations.RunAsync(async () =>
         {
             if (await ConfigDbHandler.RemoveServers(selected) != 0)
@@ -269,12 +270,16 @@ public sealed partial class V2rayRuntime
             }
             if (removesCurrent)
             {
-                _ = await ConfigTextHandler.GetDefaultServer();
+                nextDefault = await ConfigTextHandler.GetDefaultServer();
+                if (nextDefault is null)
+                {
+                    Config.IndexId = string.Empty;
+                }
                 await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
             }
         });
 
-        if (removesCurrent && wasRunning && !string.IsNullOrEmpty(Config.IndexId))
+        if (removesCurrent && wasRunning && nextDefault is not null && !string.IsNullOrEmpty(Config.IndexId))
         {
             var restart = await StartCoreAsync(null, CancellationToken.None);
             _events.Publish("profiles-changed", new { subscriptionId = Config.SubIndexId });

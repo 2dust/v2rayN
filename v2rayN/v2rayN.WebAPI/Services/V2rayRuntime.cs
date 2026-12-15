@@ -500,7 +500,10 @@ public sealed partial class V2rayRuntime(
             }
             if (removesCurrentProfile)
             {
-                _ = await ConfigTextHandler.GetDefaultServer();
+                if (await ConfigTextHandler.GetDefaultServer() is null)
+                {
+                    Config.IndexId = string.Empty;
+                }
                 await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
             }
         });
