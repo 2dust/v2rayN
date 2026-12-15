@@ -255,12 +255,12 @@ public partial class CheckUpdateViewModel : MyReactiveObject
     {
         async Task _updateUI(bool success, string msg)
         {
-            await UpdateView(_v2rayN, msg);
             if (success)
             {
-                await UpdateView(_v2rayN, ResUI.OperationSuccess);
                 UpdatedPlusPlus(_v2rayN, msg);
+                return;
             }
+            await UpdateView(_v2rayN, msg);
         }
         using var downloadService = await DownloadService.CreateDownloadServiceWithCheck(EnableUpdateViaProxy);
         await new UpdateService(downloadService, _config, _updateUI).CheckUpdateGuiN(preRelease)

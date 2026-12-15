@@ -86,25 +86,31 @@ internal class UpgradeApp
                         continue;
                     }
 
-                    TryExtractToFile(entry, entryOutputPath);
+                    if (!TryExtractToFile(entry, entryOutputPath))
+                    {
+                        sb.AppendLine(entry.FullName);
+                        break;
+                    }
 
                     Console.WriteLine(entryOutputPath);
                 }
                 catch (Exception ex)
                 {
-                    sb.Append(ex.StackTrace);
+                    sb.AppendLine($"{entry.FullName} - {ex.Message}");
+                    break;
                 }
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine(Resx.Resource.FailedUpgrade + ex.StackTrace);
-            //return;
+            sb.AppendLine(ex.Message);
         }
         if (sb.Length > 0)
         {
-            Console.WriteLine(Resx.Resource.FailedUpgrade + sb.ToString());
-            //return;
+            Console.Error.WriteLine($"{Resx.Resource.FailedUpgrade} {sb}");
+            Environment.ExitCode = 1;
+            Utils.Waiting(5);
+            return;
         }
 
         Console.WriteLine(Resx.Resource.Restartv2rayN);
