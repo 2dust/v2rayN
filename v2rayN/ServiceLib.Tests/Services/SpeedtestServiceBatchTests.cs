@@ -41,6 +41,37 @@ public class SpeedtestServiceBatchTests
         }
     }
 
+    [Test]
+    public async Task RealPingBatchFallbackToMixedTest_ShouldRetryOnlyFailedItems()
+    {
+        var config = new Config
+        {
+            SpeedTestItem = new SpeedTestItem { MixedConcurrencyCount = 2 },
+        };
+        var service = new SpeedtestService(config, _ => Task.CompletedTask);
+        var passedA = new ServerTestItem { IndexId = "ok-1", CoreType = ECoreType.Xray };
+        var passedB = new ServerTestItem { IndexId = "ok-2", CoreType = ECoreType.Xray };
+        var failedA = new ServerTestItem { IndexId = "fail-1", CoreType = ECoreType.sing_box };
+        var failedB = new ServerTestItem { IndexId = "fail-2", CoreType = ECoreType.sing_box };
+        List<ServerTestItem> selected = [passedA, passedB, failedA, failedB];
+
+        List<ServerTestItem>? mixedRetryItems = null;
+        Func<List<ServerTestItem>, ConcurrentDictionary<string, byte>, CancellationToken, Task<bool>> runBatch =
+            (batch, _, _) => Task.FromResult(batch.All(item => item.CoreType == ECoreType.Xray));
+        Func<List<ServerTestItem>, ConcurrentDictionary<string, byte>, int, bool, CancellationToken, Task> runMixed =
+            (items, _, _, _, _) =>
+            {
+                mixedRetryItems = items.ToList();
+                return Task.CompletedTask;
+            };
+
+        var method = typeof(SpeedtestService).GetMethod("RunRealPingBatchCoreAsync", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        await (Task)method.Invoke(service, [selected, new ConcurrentDictionary<string, byte>(), 2, runBatch, runMixed, CancellationToken.None])!;
+
+        await mixedRetryItems.Should().NotBeNull();
+        await mixedRetryItems!.Select(item => item.IndexId).SequenceEqual(["fail-1", "fail-2"]).Should().BeTrue();
+    }
+
     private static List<ServerTestItem> CreateProfiles() =>
     [
         new() { CoreType = ECoreType.Xray },

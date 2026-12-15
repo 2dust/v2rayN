@@ -241,8 +241,25 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         }
     }
 
-    private async Task RunRealPingBatchAsync(List<ServerTestItem> lstSelected,
+    private Task RunRealPingBatchAsync(List<ServerTestItem> lstSelected,
         ConcurrentDictionary<string, byte> completedIds, int pageSize = 0, CancellationToken ct = default)
+    {
+        return RunRealPingBatchCoreAsync(
+            lstSelected,
+            completedIds,
+            pageSize,
+            RunRealPingAsync,
+            RunMixedTestAsync,
+            ct);
+    }
+
+    private async Task RunRealPingBatchCoreAsync(
+        List<ServerTestItem> lstSelected,
+        ConcurrentDictionary<string, byte> completedIds,
+        int pageSize,
+        Func<List<ServerTestItem>, ConcurrentDictionary<string, byte>, CancellationToken, Task<bool>> runBatchAsync,
+        Func<List<ServerTestItem>, ConcurrentDictionary<string, byte>, int, bool, CancellationToken, Task> runMixedAsync,
+        CancellationToken ct = default)
     {
         if (pageSize <= 0)
         {
@@ -253,7 +270,7 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         List<ServerTestItem> lstFailed = [];
         foreach (var lst in lstTest)
         {
-            var ret = await RunRealPingAsync(lst, completedIds, ct);
+            var ret = await runBatchAsync(lst, completedIds, ct);
             if (ret == false)
             {
                 lstFailed.AddRange(lst);
@@ -271,11 +288,11 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
 
             if (pageSizeNext > _config.SpeedTestItem.MixedConcurrencyCount)
             {
-                await RunRealPingBatchAsync(lstFailed, completedIds, pageSizeNext, ct);
+                await RunRealPingBatchCoreAsync(lstFailed, completedIds, pageSizeNext, runBatchAsync, runMixedAsync, ct);
             }
             else
             {
-                await RunMixedTestAsync(lstSelected, completedIds, _config.SpeedTestItem.MixedConcurrencyCount, false, ct);
+                await runMixedAsync(lstFailed, completedIds, _config.SpeedTestItem.MixedConcurrencyCount, false, ct);
             }
         }
     }
