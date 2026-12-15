@@ -227,18 +227,12 @@ public class InnerFmt : BaseFmt
         }
         if (item.ConfigType is EConfigType.Outbound)
         {
-            var customOutboundFilePath = item.Address;
-            if (!File.Exists(customOutboundFilePath))
-            {
-                customOutboundFilePath = Utils.GetConfigPath(customOutboundFilePath);
-            }
-            if (!File.Exists(customOutboundFilePath))
+            if (!ConfigDbHandler.TryGetManagedConfigFilePath(item.Address, out var customOutboundFilePath)
+                || !File.Exists(customOutboundFilePath))
             {
                 return null;
             }
-            if (!customOutboundFilePath.IsNullOrEmpty()
-                && File.Exists(customOutboundFilePath)
-                && File.ReadAllText(customOutboundFilePath) is { Length: > 0 } customOutboundContent
+            if (File.ReadAllText(customOutboundFilePath) is { Length: > 0 } customOutboundContent
                 && JsonUtils.ParseJson(customOutboundContent) is (JsonObject or JsonArray) and { } customOutboundNode)
             {
                 jsonObj["CustomOutboundObj"] = customOutboundNode;

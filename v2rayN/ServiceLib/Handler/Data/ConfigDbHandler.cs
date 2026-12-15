@@ -156,16 +156,22 @@ public static class ConfigDbHandler
 
             if (profileItem.ConfigType == EConfigType.Custom)
             {
-                profileItem.Address = Utils.GetConfigPath(profileItem.Address);
-                if (await AddCustomServer(profileItem, false) == 0)
+                if (TryGetManagedConfigFilePath(profileItem.Address, out var sourcePath))
                 {
+                    profileItem.Address = sourcePath;
+                    if (await AddCustomServer(profileItem, false) == 0)
+                    {
+                    }
                 }
             }
             else if (profileItem.ConfigType == EConfigType.Outbound)
             {
-                profileItem.Address = Utils.GetConfigPath(profileItem.Address);
-                if (await AddCustomOutboundServer(profileItem, false) == 0)
+                if (TryGetManagedConfigFilePath(profileItem.Address, out var sourcePath))
                 {
+                    profileItem.Address = sourcePath;
+                    if (await AddCustomOutboundServer(profileItem, false) == 0)
+                    {
+                    }
                 }
             }
             else
@@ -1201,6 +1207,33 @@ public static class ConfigDbHandler
     /// <param name="config">Current configuration</param>
     /// <param name="indexId">Index ID of the profile to remove</param>
     /// <returns>0 if successful</returns>
+    public static bool TryGetManagedConfigFilePath(string? fileName, out string fullPath)
+    {
+        fullPath = string.Empty;
+        if (string.IsNullOrWhiteSpace(fileName)
+            || fileName is "." or ".."
+            || fileName.Contains('/')
+            || fileName.Contains('\\')
+            || fileName.Contains(':')
+            || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+            || !string.Equals(fileName, fileName.TrimEnd(' ', '.'), StringComparison.Ordinal)
+            || Path.GetFileName(fileName) != fileName)
+        {
+            return false;
+        }
+
+        var configDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Utils.GetConfigPath()));
+        var candidate = Path.GetFullPath(Path.Combine(configDir, fileName));
+        if (!string.Equals(Path.GetDirectoryName(candidate), configDir,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        fullPath = candidate;
+        return true;
+    }
+
     private static async Task<int> RemoveProfileItem(string indexId)
     {
         try
@@ -1210,9 +1243,10 @@ public static class ConfigDbHandler
             {
                 return 0;
             }
-            if (item.ConfigType == EConfigType.Custom)
+            if (item.ConfigType is EConfigType.Custom or EConfigType.Outbound
+                && TryGetManagedConfigFilePath(item.Address, out var filePath))
             {
-                File.Delete(Utils.GetConfigPath(item.Address));
+                File.Delete(filePath);
             }
 
             await SQLiteHelper.Instance.DeleteAsync(item);
@@ -2122,7 +2156,10 @@ public static class ConfigDbHandler
         }
         foreach (var item in customProfile)
         {
-            File.Delete(Utils.GetConfigPath(item.Address));
+            if (TryGetManagedConfigFilePath(item.Address, out var filePath))
+            {
+                File.Delete(filePath);
+            }
         }
 
         return 0;

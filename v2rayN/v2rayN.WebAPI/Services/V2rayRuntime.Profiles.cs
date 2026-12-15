@@ -114,6 +114,7 @@ public sealed partial class V2rayRuntime
             }
         }
 
+        string? managedCustomPath = null;
         if (profile.ConfigType.IsGroupType())
         {
             profile.CoreType ??= ECoreType.Xray;
@@ -139,7 +140,8 @@ public sealed partial class V2rayRuntime
         }
         else if (profile.ConfigType is EConfigType.Custom or EConfigType.Outbound)
         {
-            if (string.IsNullOrWhiteSpace(profile.Remarks) || string.IsNullOrWhiteSpace(profile.Address))
+            if (string.IsNullOrWhiteSpace(profile.Remarks)
+                || !TryValidateManagedCustomProfileAddress(profile.Address, out managedCustomPath))
             {
                 return OperationView.Fail("profile_validation_failed", ApiMessageKeys.ProfileInvalid);
             }
@@ -159,6 +161,10 @@ public sealed partial class V2rayRuntime
         int result;
         try
         {
+            if (isNew && profile.ConfigType is EConfigType.Custom or EConfigType.Outbound && managedCustomPath is not null)
+            {
+                profile.Address = managedCustomPath;
+            }
             result = await _mutations.RunAsync(() => profile.ConfigType.IsGroupType()
                 ? ConfigDbHandler.AddServerCommon(profile)
                 : profile.ConfigType switch
@@ -234,6 +240,26 @@ public sealed partial class V2rayRuntime
 
     internal static bool IsConfigTypeUnchanged(ProfileItem input, ProfileItem existing) =>
         input.ConfigType == existing.ConfigType;
+
+    internal static bool TryValidateManagedCustomProfileAddress(string? address, out string managedPath)
+    {
+        managedPath = string.Empty;
+        if (!ConfigDbHandler.TryGetManagedConfigFilePath(address, out var fullPath))
+        {
+            return false;
+        }
+
+        var fileName = Path.GetFileName(fullPath);
+        if (string.Equals(fileName, WebAuthFileName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(fileName, Global.ConfigFileName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(fileName, "guiNDB.db", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        managedPath = fullPath;
+        return true;
+    }
 
     public async Task<OperationView> DeleteProfilesAsync(IEnumerable<string> profileIds)
     {
