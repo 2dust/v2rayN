@@ -989,14 +989,34 @@ public class Utils
 
     private static Dictionary<string, string> GetSystemHosts(string hostFile)
     {
+        try
+        {
+            if (File.Exists(hostFile))
+            {
+                return ParseSystemHosts(File.ReadAllText(hostFile));
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+
+        return new Dictionary<string, string>();
+    }
+
+    /// <summary>
+    /// Parse the content of a hosts file ("ip hostname [aliases...]" per line) into a hostname to ip map.
+    /// </summary>
+    public static Dictionary<string, string> ParseSystemHosts(string? hostsContent)
+    {
         var systemHosts = new Dictionary<string, string>();
         try
         {
-            if (!File.Exists(hostFile))
+            if (hostsContent.IsNullOrEmpty())
             {
                 return systemHosts;
             }
-            var hosts = File.ReadAllText(hostFile).Replace("\r", "");
+            var hosts = hostsContent.Replace("\r", "");
             var hostsList = hosts.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
             foreach (var host in hostsList)
@@ -1028,7 +1048,6 @@ public class Utils
                 }
 
                 var ipAddress = hostItem[0];
-                var domain = hostItem[1];
 
                 // Validate IP address
                 if (!IsIpAddress(ipAddress))
@@ -1036,13 +1055,17 @@ public class Utils
                     continue;
                 }
 
-                // Validate domain name
-                if (domain.IsNullOrEmpty() || domain.Length > 255)
+                // The address belongs to the canonical hostname and to every alias after it
+                foreach (var domain in hostItem.Skip(1))
                 {
-                    continue;
-                }
+                    // Validate domain name
+                    if (domain.Length > 255)
+                    {
+                        continue;
+                    }
 
-                systemHosts[domain] = ipAddress;
+                    systemHosts[domain] = ipAddress;
+                }
             }
 
             return systemHosts;
