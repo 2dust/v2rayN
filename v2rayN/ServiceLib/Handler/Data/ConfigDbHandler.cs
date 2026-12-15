@@ -3213,7 +3213,7 @@ public static class ConfigDbHandler
             {
                 var extra = item.GetProtocolExtra();
 
-                extra = extra with { GroupType = nameof(item.ConfigType) };
+                extra = extra with { GroupType = item.ConfigType.ToString() };
                 groupItems.TryGetValue(item.IndexId, out var groupItem);
                 if (groupItem != null && !groupItem.NotHasChild())
                 {
