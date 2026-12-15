@@ -515,4 +515,103 @@ public class CoreConfigV2rayOutboundTests : CoreConfigV2rayServiceTestsBase
         await outbounds[proxyIndex + 1]!["protocol"]!.GetValue<string>().Should().BeEqualTo("freedom");
         await outbounds[proxyIndex + 1]!["tag"]!.GetValue<string>().Should().BeEqualTo("custom-direct-hop");
     }
+
+    [Test]
+    public async Task GenerateClientConfigContent_FullConfigTemplateWithProxyDetourAndSockopt_ShouldApplyDetourWithoutThrowing()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        config.CoreBasicItem.BindInterface = "eth0";
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.Xray, "n-pub", "public-socks");
+        node.Address = "1.2.3.4";
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with
+        {
+            FullConfigTemplate = new FullConfigTemplateItem
+            {
+                Enabled = true,
+                CoreType = ECoreType.Xray,
+                Config = """{"outbounds":[]}""",
+                ProxyDetour = "detour-out",
+            },
+        };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var generatedConfig = JsonNode.Parse(result.Data!.ToString()!)!;
+        var proxy = generatedConfig["outbounds"]!.AsArray()
+            .First(outbound => outbound!["tag"]!.GetValue<string>() == Global.ProxyTag)!;
+        await proxy["streamSettings"]!["sockopt"]!["dialerProxy"]!.GetValue<string>().Should().BeEqualTo("detour-out");
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_FullConfigTemplateWithProxyDetour_ShouldSkipPrivateFlatAddress()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.Xray, "n-local", "local-socks");
+        node.Address = "127.0.0.1";
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with
+        {
+            FullConfigTemplate = new FullConfigTemplateItem
+            {
+                Enabled = true,
+                CoreType = ECoreType.Xray,
+                Config = """{"outbounds":[]}""",
+                ProxyDetour = "detour-out",
+            },
+        };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var generatedConfig = JsonNode.Parse(result.Data!.ToString()!)!;
+        var proxy = generatedConfig["outbounds"]!.AsArray()
+            .First(outbound => outbound!["tag"]!.GetValue<string>() == Global.ProxyTag)!;
+        await (proxy["streamSettings"]?["sockopt"]?["dialerProxy"] is null).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_FullConfigTemplateWithProxyDetour_ShouldCheckWireGuardPeerEndpoint()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var privateWg = new ProfileItem
+        {
+            IndexId = "n-wg-priv",
+            ConfigType = EConfigType.WireGuard,
+            CoreType = ECoreType.Xray,
+            Remarks = "wg-private",
+            Address = "192.168.1.5",
+            Port = 51820,
+            Password = "private-key",
+        };
+        privateWg.SetProtocolExtra(new ProtocolExtraItem
+        {
+            WgPublicKey = "public-key",
+            WgInterfaceAddress = "10.0.0.2/32",
+            WgMtu = 1420,
+        });
+
+        var privateContext = CoreConfigTestFactory.CreateContext(config, privateWg, ECoreType.Xray) with
+        {
+            FullConfigTemplate = new FullConfigTemplateItem
+            {
+                Enabled = true,
+                CoreType = ECoreType.Xray,
+                Config = """{"outbounds":[]}""",
+                ProxyDetour = "detour-out",
+            },
+        };
+
+        var privateResult = new CoreConfigV2rayService(privateContext).GenerateClientConfigContent();
+        await privateResult.Success.Should().BeTrue().Because($"ret msg: {privateResult.Msg}");
+        var privateCfg = JsonNode.Parse(privateResult.Data!.ToString()!)!;
+        var privateProxy = privateCfg["outbounds"]!.AsArray()
+            .First(outbound => outbound!["tag"]!.GetValue<string>() == Global.ProxyTag)!;
+        await (privateProxy["streamSettings"]?["sockopt"]?["dialerProxy"] is null).Should().BeTrue();
+    }
 }

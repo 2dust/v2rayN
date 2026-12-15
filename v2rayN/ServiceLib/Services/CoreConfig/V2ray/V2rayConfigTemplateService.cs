@@ -229,11 +229,9 @@ public partial class CoreConfigV2rayService
                 }
             }
             else if (!fullConfigTemplate.ProxyDetour.IsNullOrEmpty()
-                && (outbound["streamSettings"]?["sockopt"]?["dialerProxy"].ToString().IsNullOrEmpty() ?? true))
+                && (outbound?["streamSettings"]?["sockopt"]?["dialerProxy"]?.ToString().IsNullOrEmpty() ?? true))
             {
-                var outboundAddress = outbound["settings"]?["servers"]?.AsArray()?.FirstOrDefault()?["address"]?.ToString()
-                    ?? outbound["settings"]?["vnext"]?.AsArray()?.FirstOrDefault()?["address"]?.ToString()
-                    ?? string.Empty;
+                var outboundAddress = GetOutboundAddress(outbound);
                 if (!Utils.IsPrivateNetwork(outboundAddress))
                 {
                     //FillDialerProxy(outbound, fullConfigTemplate.ProxyDetour);
@@ -333,5 +331,48 @@ public partial class CoreConfigV2rayService
         }
 
         return !IPAddress.TryParse(outboundAddress, out var address) || !IPAddress.IsLoopback(address);
+    }
+
+    private static string GetOutboundAddress(JsonNode? outbound)
+    {
+        var settings = outbound?["settings"];
+        if (settings is null)
+        {
+            return string.Empty;
+        }
+
+        if (settings["address"] is JsonValue addressValue)
+        {
+            return addressValue.ToString();
+        }
+
+        var peerEndpoint = (settings["peers"] as JsonArray)?.FirstOrDefault()?["endpoint"]?.ToString();
+        if (!peerEndpoint.IsNullOrEmpty())
+        {
+            return ExtractEndpointHost(peerEndpoint);
+        }
+
+        return (settings["servers"] as JsonArray)?.FirstOrDefault()?["address"]?.ToString()
+            ?? (settings["vnext"] as JsonArray)?.FirstOrDefault()?["address"]?.ToString()
+            ?? string.Empty;
+    }
+
+    private static string ExtractEndpointHost(string endpoint)
+    {
+        var trimmed = endpoint.Trim();
+        if (trimmed.StartsWith('['))
+        {
+            var closeBracket = trimmed.IndexOf(']');
+            return closeBracket > 1 ? trimmed[1..closeBracket] : trimmed;
+        }
+
+        var firstColon = trimmed.IndexOf(':');
+        var lastColon = trimmed.LastIndexOf(':');
+        if (firstColon > 0 && firstColon == lastColon)
+        {
+            return trimmed[..lastColon];
+        }
+
+        return trimmed;
     }
 }
