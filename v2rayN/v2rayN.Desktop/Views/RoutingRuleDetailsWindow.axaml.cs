@@ -81,6 +81,18 @@ public partial class RoutingRuleDetailsWindow : WindowBase<RoutingRuleDetailsVie
             block.MenuItem = menuItem;
             flyout.Items.Add(menuItem);
         }
+
+        var allItem = new MenuItem { Header = ResUI.TbRuleFieldAll };
+        allItem.Click += (_, _) =>
+        {
+            foreach (var block in _conditionBlocks)
+            {
+                block.Row.IsVisible = true;
+            }
+            RefreshLayout();
+        };
+        flyout.Items.Add(new Separator());
+        flyout.Items.Add(allItem);
         return flyout;
     }
 

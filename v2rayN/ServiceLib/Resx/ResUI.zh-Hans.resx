@@ -2065,4 +2065,7 @@
   <data name="TbRuleFieldOutboundTag" xml:space="preserve">
     <value>出站标签</value>
   </data>
+  <data name="TbRuleFieldAll" xml:space="preserve">
+    <value>全部</value>
+  </data>
 </root>

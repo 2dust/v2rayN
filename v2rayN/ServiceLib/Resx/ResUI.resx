@@ -2073,4 +2073,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbRuleFieldOutboundTag" xml:space="preserve">
     <value>Outbound Tag</value>
   </data>
+  <data name="TbRuleFieldAll" xml:space="preserve">
+    <value>All</value>
+  </data>
 </root>
