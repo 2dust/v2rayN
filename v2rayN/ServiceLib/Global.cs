@@ -831,15 +831,18 @@ public class Global
 
     // Prefixes must leave room for a peer address (max /126); the sing-box system
     // stack derives a gateway from the first prefix and rejects single-address prefixes.
+    // Use RFC 9637 documentation prefixes (3fff::/20) rather than ULA (fc00::/7) so that
+    // RFC 6724 Rule 5 (::/0 label 1 vs fc00::/7 label 13) does not demote IPv6 below
+    // IPv4 on dual-stack hosts when ::/0 is routed through the TUN interface.
     public static readonly IReadOnlyList<string> TunIPv6Address =
     [
-        "fc00::172:18:0:1/126",
-        "fc00::172:31:0:1/126",
-        "fc00::172:20:0:1/126",
-        "fc00::172:16:0:1/126",
-        "fc00::192:168:100:1/126",
-        "fc00::10:10:14:1/126",
-        "fc00::10:1:0:1/126",
-        "fc00::10:0:0:1/126",
+        "3fff::172:18:0:1/126",
+        "3fff::172:31:0:1/126",
+        "3fff::172:20:0:1/126",
+        "3fff::172:16:0:1/126",
+        "3fff::192:168:100:1/126",
+        "3fff::10:10:14:1/126",
+        "3fff::10:1:0:1/126",
+        "3fff::10:0:0:1/126",
     ];
 }

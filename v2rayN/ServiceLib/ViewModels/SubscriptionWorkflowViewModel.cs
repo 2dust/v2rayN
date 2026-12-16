@@ -127,7 +127,7 @@ public partial class SubscriptionWorkflowViewModel : MyReactiveObject
             });
 
             var success = await Task.Run(() => handler.RunAsync(options));
-            var resultMessage = ResUI.LvSubscriptionWorkflowCompleted;          
+            var resultMessage = ResUI.LvSubscriptionWorkflowCompleted;
             NoticeManager.Instance.SendMessageAndEnqueue(resultMessage);
         }
         catch (Exception ex)

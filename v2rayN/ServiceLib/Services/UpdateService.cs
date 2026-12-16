@@ -208,14 +208,19 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         {
             case EGitHubReleaseStage.LatestRedirect:
                 return string.Format(ResUI.MsgCheckUpdateViaLatest, progress.CoreType);
+
             case EGitHubReleaseStage.ReleasesApi:
                 return string.Format(ResUI.MsgCheckUpdateViaApi, progress.CoreType);
+
             case EGitHubReleaseStage.ReleasesApiFailed:
                 return string.Format(ResUI.MsgCheckUpdateViaApiFailed, progress.CoreType);
+
             case EGitHubReleaseStage.GitRefs:
                 return string.Format(ResUI.MsgCheckUpdateViaGitRefs, progress.CoreType);
+
             case EGitHubReleaseStage.GitRefsFailed:
                 return string.Format(ResUI.MsgCheckUpdateViaGitRefsFailed, progress.CoreType);
+
             default:
                 return string.Empty;
         }
