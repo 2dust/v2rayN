@@ -205,4 +205,26 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
             await routes.Any(route => route.Contains(IPAddress.Parse(address))).Should().BeTrue();
         }
     }
+
+    [Test]
+    public async Task TunIPv6AddressPresets_ShouldUseNonULAGlobalScopePrefixes()
+    {
+        // RFC 6724 assigns fc00::/7 (ULA) label 13 while ::/0 has label 1; using ULA on a
+        // TUN interface that owns ::/0 causes Rule 5 to demote IPv6 below IPv4 on dual-stack hosts.
+        var ula = IPNetwork.Parse("fc00::/7");
+        var rfc9637 = IPNetwork.Parse("3fff::/20");
+
+        await Global.TunIPv6Address.Should().NotBeEmpty();
+        foreach (var cidr in Global.TunIPv6Address)
+        {
+            var parts = cidr.Split('/');
+            var addr = IPAddress.Parse(parts[0]);
+            var prefixLength = int.Parse(parts[1]);
+
+            await addr.AddressFamily.Should().BeEqualTo(AddressFamily.InterNetworkV6);
+            await prefixLength.Should().BeLessThanOrEqualTo(126);
+            await ula.Contains(addr).Should().BeFalse();
+            await rfc9637.Contains(addr).Should().BeTrue();
+        }
+    }
 }
