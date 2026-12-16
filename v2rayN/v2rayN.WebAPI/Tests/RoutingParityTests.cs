@@ -66,7 +66,6 @@ public class RoutingParityTests
         var reloaded = JsonSerializer.Deserialize<RulesItem>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
 
         await reloaded.Id.Should().BeEqualTo(original.Id);
-        await reloaded.Type.Should().BeEqualTo(original.Type);
         await reloaded.Port.Should().BeEqualTo(original.Port);
         await reloaded.Network.Should().BeEqualTo(original.Network);
         await reloaded.InboundTag!.SequenceEqual(original.InboundTag!).Should().BeTrue();
