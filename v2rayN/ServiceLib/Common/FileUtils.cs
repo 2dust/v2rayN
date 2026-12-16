@@ -102,7 +102,7 @@ public static class FileUtils
                     {
                         continue;
                     }
-                    entry.ExtractToFile(Path.Combine(toPath, entry.Name), true);
+                    ZipEntryUtils.ExtractToFile(entry, Path.Combine(toPath, entry.Name));
                 }
                 catch (IOException ex)
                 {

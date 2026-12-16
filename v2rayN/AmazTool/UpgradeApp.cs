@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
+using ServiceLib.Common;
 
 namespace AmazTool;
 
@@ -122,7 +123,7 @@ internal class UpgradeApp
         {
             try
             {
-                entry.ExtractToFile(outputPath, true);
+                ZipEntryUtils.ExtractToFile(entry, outputPath);
                 return true;
             }
             catch
