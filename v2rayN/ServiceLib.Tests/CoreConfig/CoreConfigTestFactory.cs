@@ -24,6 +24,7 @@ internal static class CoreConfigTestFactory
                 },
             GuiItem = new GUIItem { EnableStatistics = false, DisplayRealTimeSpeed = false, EnableLog = false },
             MsgUIItem = new MsgUIItem(),
+            SubscriptionWorkflowItem = new(),
             UiItem =
                 new UIItem
                 {

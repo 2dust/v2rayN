@@ -1,3 +1,5 @@
+using System.Diagnostics;
+
 namespace ServiceLib.Tests.Handler;
 
 // launchd terminates the processes of a LaunchAgent job when the job is unloaded. When v2rayN was
@@ -39,6 +41,46 @@ public class AutoStartupHandlerTests
             await calls.Any(call => call.StartsWith("unload")).Should().BeFalse();
             await File.Exists(plistPath).Should().BeFalse();
         });
+    }
+
+    [Test]
+    public async Task Windows_BuildDeleteSchtasksArguments_ShouldPassDiscreteArgumentsToArgumentList()
+    {
+        var buildDeleteArgs = typeof(AutoStartupHandler).GetMethod(
+            "BuildDeleteSchtasksArguments",
+            BindingFlags.Static | BindingFlags.NonPublic)!;
+        var createStartInfo = typeof(AutoStartupHandler).GetMethod(
+            "CreateSchtasksStartInfo",
+            BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        const string taskName = "v2rayN_1234567890abcdef";
+        var args = (string[])buildDeleteArgs.Invoke(null, [taskName])!;
+        var psi = (ProcessStartInfo)createStartInfo.Invoke(null, [args])!;
+
+        await psi.FileName.Should().BeEqualTo("schtasks.exe");
+        await psi.UseShellExecute.Should().BeFalse();
+        await psi.CreateNoWindow.Should().BeTrue();
+        await psi.RedirectStandardOutput.Should().BeTrue();
+        await psi.RedirectStandardError.Should().BeTrue();
+        await psi.ArgumentList.SequenceEqual(["/Delete", "/TN", taskName, "/F"]).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task Windows_BuildCreateSchtasksArguments_ShouldPassDiscreteArgumentsToArgumentList()
+    {
+        var buildCreateArgs = typeof(AutoStartupHandler).GetMethod(
+            "BuildCreateSchtasksArguments",
+            BindingFlags.Static | BindingFlags.NonPublic)!;
+        var createStartInfo = typeof(AutoStartupHandler).GetMethod(
+            "CreateSchtasksStartInfo",
+            BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        const string taskName = "v2rayN_1234567890abcdef";
+        const string xmlPath = @"C:\temp\task with spaces.xml";
+        var args = (string[])buildCreateArgs.Invoke(null, [taskName, xmlPath])!;
+        var psi = (ProcessStartInfo)createStartInfo.Invoke(null, [args])!;
+
+        await psi.ArgumentList.SequenceEqual(["/Create", "/TN", taskName, "/XML", xmlPath, "/F"]).Should().BeTrue();
     }
 
     private static async Task InvokeMacOS(string methodName)

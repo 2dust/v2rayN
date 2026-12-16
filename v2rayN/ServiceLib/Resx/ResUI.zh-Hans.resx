@@ -2038,4 +2038,31 @@
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>已移除 {0} 个不安全的配置</value>
   </data>
+  <data name="TbRuleConditionHeader" xml:space="preserve">
+    <value>匹配条件 (AND)</value>
+  </data>
+  <data name="TbRuleFieldDomain" xml:space="preserve">
+    <value>域名</value>
+  </data>
+  <data name="TbRuleFieldIp" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="TbRuleFieldPort" xml:space="preserve">
+    <value>端口</value>
+  </data>
+  <data name="TbRuleFieldNetwork" xml:space="preserve">
+    <value>网络</value>
+  </data>
+  <data name="TbRuleFieldProtocol" xml:space="preserve">
+    <value>协议</value>
+  </data>
+  <data name="TbRuleFieldInboundTag" xml:space="preserve">
+    <value>入站标签</value>
+  </data>
+  <data name="TbRuleFieldProcess" xml:space="preserve">
+    <value>进程</value>
+  </data>
+  <data name="TbRuleFieldOutboundTag" xml:space="preserve">
+    <value>出站标签</value>
+  </data>
 </root>
