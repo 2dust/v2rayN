@@ -3,6 +3,9 @@ namespace ServiceLib.Manager;
 public class PacManager
 {
     private const string Tag = "PacManager";
+    private const int MaxConcurrentClients = 16;
+    private static readonly TimeSpan ClientIoTimeout = TimeSpan.FromSeconds(5);
+    private readonly SemaphoreSlim _clientGate = new(MaxConcurrentClients, MaxConcurrentClients);
     private CancellationTokenSource? _cts;
     private int _pacPort;
     private TcpListener? _tcpListener;
@@ -20,7 +23,7 @@ public class PacManager
 
         Stop();
         var cts = new CancellationTokenSource();
-        var listener = TcpListener.Create(pacPort);
+        var listener = new TcpListener(IPAddress.Loopback, pacPort);
         listener.Start();
 
         _cts = cts;
@@ -60,22 +63,27 @@ public class PacManager
 
     private async Task ListenLoopAsync(TcpListener listener, CancellationToken token)
     {
-        var buffer = new byte[1024];
         try
         {
             while (!token.IsCancellationRequested)
             {
+                await _clientGate.WaitAsync(token).ConfigureAwait(false);
+                TcpClient client;
                 try
                 {
-                    using var client = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
-                    await using var stream = client.GetStream();
-                    _ = await stream.ReadAsync(buffer, token).ConfigureAwait(false);
-                    await stream.WriteAsync(_writeContent, token).ConfigureAwait(false);
-                    await stream.FlushAsync(token).ConfigureAwait(false);
+                    client = await listener.AcceptTcpClientAsync(token).ConfigureAwait(false);
                 }
                 catch
                 {
+                    _clientGate.Release();
+                    if (token.IsCancellationRequested)
+                    {
+                        break;
+                    }
+                    continue;
                 }
+
+                _ = HandleClientAsync(client, token);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
@@ -88,6 +96,35 @@ public class PacManager
         finally
         {
             listener.Stop();
+        }
+    }
+
+    private async Task HandleClientAsync(TcpClient client, CancellationToken token)
+    {
+        try
+        {
+            using (client)
+            using (var clientCts = CancellationTokenSource.CreateLinkedTokenSource(token))
+            {
+                clientCts.CancelAfter(ClientIoTimeout);
+                await using var stream = client.GetStream();
+                var buffer = new byte[1024];
+                var bytesRead = await stream.ReadAsync(buffer, clientCts.Token).ConfigureAwait(false);
+                if (bytesRead == 0)
+                {
+                    return;
+                }
+                var content = _writeContent;
+                await stream.WriteAsync(content, clientCts.Token).ConfigureAwait(false);
+                await stream.FlushAsync(clientCts.Token).ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _clientGate.Release();
         }
     }
 
