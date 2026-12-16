@@ -4186,6 +4186,87 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Match Conditions (AND) 的本地化字符串。
+        /// </summary>
+        public static string TbRuleConditionHeader {
+            get {
+                return ResourceManager.GetString("TbRuleConditionHeader", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Domain 的本地化字符串。
+        /// </summary>
+        public static string TbRuleFieldDomain {
+            get {
+                return ResourceManager.GetString("TbRuleFieldDomain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Inbound Tag 的本地化字符串。
+        /// </summary>
+        public static string TbRuleFieldInboundTag {
+            get {
+                return ResourceManager.GetString("TbRuleFieldInboundTag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 IP 的本地化字符串。
+        /// </summary>
+        public static string TbRuleFieldIp {
+            get {
+                return ResourceManager.GetString("TbRuleFieldIp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Network 的本地化字符串。
+        /// </summary>
+        public static string TbRuleFieldNetwork {
+            get {
+                return ResourceManager.GetString("TbRuleFieldNetwork", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Outbound Tag 的本地化字符串。
+        /// </summary>
+        public static string TbRuleFieldOutboundTag {
+            get {
+                return ResourceManager.GetString("TbRuleFieldOutboundTag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Port 的本地化字符串。
+        /// </summary>
+        public static string TbRuleFieldPort {
+            get {
+                return ResourceManager.GetString("TbRuleFieldPort", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Process 的本地化字符串。
+        /// </summary>
+        public static string TbRuleFieldProcess {
+            get {
+                return ResourceManager.GetString("TbRuleFieldProcess", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Protocol 的本地化字符串。
+        /// </summary>
+        public static string TbRuleFieldProtocol {
+            get {
+                return ResourceManager.GetString("TbRuleFieldProtocol", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Domain + IP + Proc Name + Port + Protocol + Inbound Tag =&gt; Outbound 的本地化字符串。
         /// </summary>
         public static string TbRuleMatchingTips {

@@ -2319,10 +2319,17 @@ public static class ConfigDbHandler
                 }
             case EMove.Position:
                 {
-                    var removeItem = rules[index];
+                    if (pos < 0 || pos >= count)
+                    {
+                        return -1;
+                    }
+                    if (pos == index)
+                    {
+                        return 0;
+                    }
                     var item = JsonUtils.DeepCopy(rules[index]);
+                    rules.RemoveAt(index);
                     rules.Insert(pos, item);
-                    rules.Remove(removeItem);
                     break;
                 }
         }
