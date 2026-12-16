@@ -172,7 +172,7 @@ public class GitHubReleaseSourceTests
 
                 var route = _routes.TryGetValue(path, out var mapped)
                     ? mapped
-                    : (Status: 404, Body: string.Empty, Location: (string?)null);
+                    : (Status: 404, Body: string.Empty, Location: null);
                 var payload = Encoding.UTF8.GetBytes(method == "HEAD" ? string.Empty : route.Body);
                 var builder = new StringBuilder()
                     .Append($"HTTP/1.1 {route.Status} Status\r\n")

@@ -292,11 +292,11 @@ public class SubscriptionWorkflowItem
 {
     public List<string>? SubIds { get; set; }
 
-    public bool UseProxy { get; set; }
+    public bool UseProxy { get; set; } = true;
 
     public bool AutoTestAfterUpdateSubscription { get; set; } = true;
 
-    public bool AutoRemoveInvalidAfterTest { get; set; }
+    public bool AutoRemoveInvalidAfterTest { get; set; } = true;
 
     public bool AutoSortAfterTest { get; set; } = true;
 }
