@@ -77,6 +77,14 @@ public class CoreUpdateWorkflowTests
     }
 
     [Test]
+    [Arguments(true, "completed")]
+    [Arguments(false, "failed")]
+    public async Task CoreUpdateTerminalPhaseMatchesOutcome(bool success, string expectedPhase)
+    {
+        await CoreUpdateWorkflow.GetTerminalPhase(success).Should().BeEqualTo(expectedPhase);
+    }
+
+    [Test]
     public async Task FailedStagingNeverInvokesApply()
     {
         var applied = false;

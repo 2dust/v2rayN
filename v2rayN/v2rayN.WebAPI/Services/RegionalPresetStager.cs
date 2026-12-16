@@ -201,6 +201,7 @@ internal sealed class RegionalPresetStager(
         item.Enabled = true;
         item.Url = string.Empty;
         item.IsActive = false;
+        item.RuleVersion = RoutingItem.CurrentRuleVersion;
         item.RuleNum = rules.Count;
         item.RuleSet = JsonUtils.Serialize(rules, false);
         return item;

@@ -37,6 +37,7 @@ public class RegionalPresetStagingTests
         await staged.Routing.TemplateVersion.Should().BeEqualTo("R1");
         await staged.Routing.Items.Count.Should().BeEqualTo(1);
         await staged.Routing.Items[0].Remarks.Should().BeEqualTo("R1-Region rules");
+        await staged.Routing.Items[0].RuleVersion.Should().BeEqualTo(RoutingItem.CurrentRuleVersion);
         await existingDns[0].NormalDNS.Should().BeEqualTo("existing-xray-data");
         await requestedUrls.Count.Should().BeEqualTo(7);
     }
