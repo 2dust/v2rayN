@@ -45,7 +45,9 @@ public sealed partial class V2rayRuntime
         return OperationView.Ok(ApiMessageKeys.CommonCompleted, new { subscriptionId = Config.SubIndexId });
     }
 
-    public async Task<OperationView> ImportProfilesAsync(ProfileImportRequest request)
+    public async Task<OperationView> ImportProfilesAsync(
+        ProfileImportRequest request,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Content))
         {
@@ -66,7 +68,7 @@ public sealed partial class V2rayRuntime
                 await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
             }
             return imported;
-        });
+        }, cancellationToken);
         if (count <= 0)
         {
             return OperationView.Fail("profile_import_empty", ApiMessageKeys.ProfileInvalid, new { imported = Math.Max(count, 0) });
@@ -74,6 +76,10 @@ public sealed partial class V2rayRuntime
 
         _events.Publish("profiles-changed", new { subscriptionId = groupId });
         AddLog("profile", $"Imported {count} profile(s).");
+        if (request.IsSubscription)
+        {
+            await ReconcileCoreRuntimeWithinOperationAsync("profile import", _operations.ShutdownToken);
+        }
         return OperationView.Ok(ApiMessageKeys.ProfileImported, new { imported = count });
     }
 

@@ -45,13 +45,15 @@ public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
 
         var subRules = combinedRules[0].rules!;
         await subRules.Should().Contain(r => r.domain != null && r.domain.Contains("combined.example.com"));
-        await subRules.Should().Contain(r => r.geoip != null && r.geoip.Contains("cn"));
+        await subRules.Should().Contain(r => r.rule_set != null && r.rule_set.Contains("geoip-cn") && r.geoip == null);
         await subRules.Should().Contain(r => r.process_name != null && r.process_name.Contains(Utils.GetExeName("browser")));
         await subRules.Should().Contain(r => r.port != null && r.port.Contains(443));
+        await (cfg.route.rule_set ?? []).Should().Contain(rs => rs.tag == "geoip-cn");
 
         // the conditions must not be emitted as separate top-level rules (that would be OR semantics)
         await cfg.route.rules.Any(r => r.domain != null && r.domain.Contains("combined.example.com")).Should().BeFalse();
         await cfg.route.rules.Any(r => r.geoip != null).Should().BeFalse();
+        await cfg.route.rules.Any(r => r.rule_set != null && r.rule_set.Contains("geoip-cn")).Should().BeFalse();
         await cfg.route.rules.Any(r => r.process_name != null).Should().BeFalse();
     }
 
@@ -97,8 +99,136 @@ public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
 
         var ipRule = subRules.Single(r => r.type == "logical" && r.mode == "or");
         var ipSubRules = ipRule.rules!;
-        await ipSubRules.Should().Contain(r => r.geoip != null && r.geoip.Contains("cn"));
+        await ipSubRules.Should().Contain(r => r.rule_set != null && r.rule_set.Contains("geoip-cn") && r.geoip == null);
         await ipSubRules.Should().Contain(r => r.invert == true && r.ip_cidr != null && r.ip_cidr.Contains("1.1.1.1"));
+        await (cfg.route.rule_set ?? []).Should().Contain(rs => rs.tag == "geoip-cn");
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_RoutingRule_NegatedIpWithBaseCondition_ShouldWrapInLogicalAndAndConvertRuleset()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-neg-ip-port",
+                Remarks = "negated-ip-with-port",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Port = "443",
+                        Network = "tcp",
+                        Ip = ["!geoip:cn"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+
+        var combined = cfg.route.rules
+            .Single(r => r.type == "logical" && r.mode == "and" && r.outbound == Global.DirectTag);
+        var subRules = combined.rules!;
+        await subRules.Should().Contain(r => r.invert != true && r.port != null && r.port.Contains(443) && r.network != null && r.network.Contains("tcp"));
+        await subRules.Should().Contain(r => r.invert == true && r.port == null && r.network == null && r.geoip == null && r.rule_set != null && r.rule_set.Contains("geoip-cn"));
+        await (cfg.route.rule_set ?? []).Should().Contain(rs => rs.tag == "geoip-cn");
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_RoutingRule_NegatedIpWithoutBaseCondition_ShouldStayFlatAndConvertRuleset()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-neg-ip-flat",
+                Remarks = "negated-ip-flat",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Ip = ["!geoip:cn"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+
+        var flatRule = cfg.route.rules
+            .Single(r => r.type == null && r.invert == true && r.outbound == Global.DirectTag);
+        await (flatRule.geoip is null).Should().BeTrue();
+        await (flatRule.rule_set ?? []).Should().Contain("geoip-cn");
+        await (cfg.route.rule_set ?? []).Should().Contain(rs => rs.tag == "geoip-cn");
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_RoutingRule_CombinedGeositeAndGeoip_ShouldConvertBothNestedRulesets()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-combine-geo",
+                Remarks = "combine-geosite-geoip",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Domain = ["geosite:cn"],
+                        Ip = ["geoip:cn", "!1.1.1.1"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+
+        var combined = cfg.route.rules
+            .Single(r => r.type == "logical" && r.mode == "and" && r.outbound == Global.DirectTag);
+        var subRules = combined.rules!;
+        await subRules.Should().Contain(r => r.geosite == null && r.rule_set != null && r.rule_set.Contains("geosite-cn"));
+        var ipLogical = subRules.Single(r => r.type == "logical" && r.mode == "or");
+        await ipLogical.rules!.Should().Contain(r => r.geoip == null && r.rule_set != null && r.rule_set.Contains("geoip-cn"));
+        await (cfg.route.rule_set ?? []).Should().Contain(rs => rs.tag == "geosite-cn");
+        await (cfg.route.rule_set ?? []).Should().Contain(rs => rs.tag == "geoip-cn");
     }
 
     [Test]

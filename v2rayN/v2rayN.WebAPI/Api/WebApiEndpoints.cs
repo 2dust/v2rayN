@@ -98,8 +98,8 @@ public static class WebApiEndpoints
                 ? ApiReplies.NotFound("profile_not_found", ApiMessageKeys.ProfileNotFound)
                 : ApiReplies.Ok(profile, ApiMessageKeys.ProfileDetailLoaded);
         });
-        app.MapPost("/api/profiles/import", async (ProfileImportRequest request, V2rayRuntime runtime) =>
-            ApiReplies.Operation(await runtime.ImportProfilesAsync(request)));
+        app.MapPost("/api/profiles/import", async (ProfileImportRequest request, V2rayRuntime runtime, CancellationToken cancellationToken) =>
+            ApiReplies.Operation(await runtime.ImportProfilesAsync(request, cancellationToken)));
         app.MapPost("/api/profiles", async (ProfileItem profile, V2rayRuntime runtime) =>
             ApiReplies.Operation(await runtime.SaveProfileAsync(profile)));
         app.MapPut("/api/profiles/{id}", async (string id, ProfileItem profile, V2rayRuntime runtime) =>

@@ -820,6 +820,8 @@ public static class ConfigDbHandler
                               //Security = t.Security,
                               Network = t.Network,
                               StreamSecurity = t.StreamSecurity,
+                              Subid = t.Subid,
+                              SubRemarks = t.SubRemarks,
                               Delay = t33?.Delay ?? 0,
                               Speed = t33?.Speed ?? 0,
                               Sort = t33?.Sort ?? 0,
@@ -845,7 +847,7 @@ public static class ConfigDbHandler
                 EServerColName.DelayVal => lstProfile.OrderBy(t => t.Delay).ToList(),
                 EServerColName.SpeedVal => lstProfile.OrderBy(t => t.Speed).ToList(),
                 EServerColName.IpInfo => lstProfile.OrderBy(t => t.IpInfo).ToList(),
-                EServerColName.SubRemarks => lstProfile.OrderBy(t => t.Subid).ToList(),
+                EServerColName.SubRemarks => lstProfile.OrderBy(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderBy(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderBy(t => t.TodayUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderBy(t => t.TotalDown).ToList(),
@@ -866,7 +868,7 @@ public static class ConfigDbHandler
                 EServerColName.DelayVal => lstProfile.OrderByDescending(t => t.Delay).ToList(),
                 EServerColName.SpeedVal => lstProfile.OrderByDescending(t => t.Speed).ToList(),
                 EServerColName.IpInfo => lstProfile.OrderByDescending(t => t.IpInfo).ToList(),
-                EServerColName.SubRemarks => lstProfile.OrderByDescending(t => t.Subid).ToList(),
+                EServerColName.SubRemarks => lstProfile.OrderByDescending(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderByDescending(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderByDescending(t => t.TodayUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderByDescending(t => t.TotalDown).ToList(),
@@ -883,7 +885,7 @@ public static class ConfigDbHandler
         {
             case EServerColName.DelayVal:
                 {
-                    var maxSort = lstProfile.Max(t => t.Sort) + 10;
+                    var maxSort = (lstProfile.Count + 1) * 10;
                     foreach (var item in lstProfile.Where(item => item.Delay <= 0))
                     {
                         ProfileExManager.Instance.SetSort(item.IndexId, maxSort);
@@ -893,7 +895,7 @@ public static class ConfigDbHandler
                 }
             case EServerColName.SpeedVal:
                 {
-                    var maxSort = lstProfile.Max(t => t.Sort) + 10;
+                    var maxSort = (lstProfile.Count + 1) * 10;
                     foreach (var item in lstProfile.Where(item => item.Speed <= 0))
                     {
                         ProfileExManager.Instance.SetSort(item.IndexId, maxSort);
