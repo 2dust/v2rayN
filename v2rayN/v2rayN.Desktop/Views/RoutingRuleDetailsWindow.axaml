@@ -8,259 +8,382 @@
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{x:Static resx:ResUI.menuRoutingRuleDetailsSetting}"
-    Width="900"
-    Height="600"
+    Width="880"
+    Height="480"
+    MinWidth="720"
+    MinHeight="360"
     x:DataType="vms:RoutingRuleDetailsViewModel"
     Design.DataContext="{x:Static dd:DesignData.RoutingRuleDetails}"
     ShowInTaskbar="False"
     WindowStartupLocation="CenterScreen"
     mc:Ignorable="d">
+    <Window.Styles>
+        <Style Selector="TextBlock.fieldLabel">
+            <Setter Property="Width" Value="96" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorText2}" />
+            <Setter Property="FontSize" Value="{DynamicResource SemiFontSizeSmall}" />
+        </Style>
+        <Style Selector="Border.conditionRow">
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorBorder}" />
+            <Setter Property="BorderThickness" Value="0,1,0,0" />
+        </Style>
+        <Style Selector="Button.removeCondition">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="MinWidth" Value="24" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="FontSize" Value="{DynamicResource ButtonDefaultFontSize}" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Theme" Value="{DynamicResource BorderlessButton}" />
+            <Setter Property="Content" Value="×" />
+            <Setter Property="ToolTip.Tip" Value="{x:Static resx:ResUI.menuSubDelete}" />
+        </Style>
+    </Window.Styles>
+
     <DockPanel>
-        <Grid
-            Margin="{StaticResource Margin4}"
-            ColumnDefinitions="Auto,Auto,*"
-            DockPanel.Dock="Top"
-            RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto">
-            <TextBlock
-                Grid.Row="0"
-                Grid.Column="0"
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.LvRemarks}" />
-            <TextBox
-                x:Name="txtRemarks"
-                Grid.Row="0"
-                Grid.Column="1"
-                Width="300"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left" />
-            <StackPanel
-                Grid.Row="0"
-                Grid.Column="2"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Center"
-                Orientation="Horizontal">
-                <ToggleSwitch
-                    x:Name="togEnabled"
-                    Margin="{StaticResource Margin4}"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Center" />
-
-            </StackPanel>
-
-            <TextBlock
-                Grid.Row="1"
-                Grid.Column="0"
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRuleType}" />
-            <ComboBox
-                x:Name="cmbRuleType"
-                Grid.Row="1"
-                Grid.Column="1"
-                Width="300"
-                Margin="{StaticResource Margin4}"
-                MaxDropDownHeight="1000" />
-            <TextBlock
-                Grid.Row="1"
-                Grid.Column="2"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRuleTypeTips}"
-                TextWrapping="Wrap" />
-
-            <TextBlock
-                Grid.Row="2"
-                Grid.Column="0"
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                Text="outboundTag" />
-            <ComboBox
-                Name="cmbOutboundTag"
-                Grid.Row="2"
-                Grid.Column="1"
-                Width="300"
-                Margin="{StaticResource Margin4}"
-                IsEditable="True" />
-            <StackPanel
-                Grid.Row="2"
-                Grid.Column="2"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Center"
-                Orientation="Horizontal">
-                <Button
-                    x:Name="btnSelectProfile"
-                    Margin="0,0,8,0"
-                    Content="{x:Static resx:ResUI.TbSelectProfile}" />
+        <Border
+            Margin="8,8,8,0"
+            Padding="8,6"
+            BorderBrush="{DynamicResource SemiColorBorder}"
+            BorderThickness="1"
+            CornerRadius="4"
+            DockPanel.Dock="Top">
+            <Grid ColumnDefinitions="96,*,Auto" RowDefinitions="Auto,Auto">
                 <TextBlock
+                    Grid.Row="0"
+                    Grid.Column="0"
+                    Classes="fieldLabel"
+                    Text="{x:Static resx:ResUI.LvRemarks}" />
+                <TextBox
+                    x:Name="txtRemarks"
+                    Grid.Row="0"
+                    Grid.Column="1"
+                    Margin="0,0,8,0"
+                    VerticalContentAlignment="Center" />
+                <StackPanel
+                    Grid.Row="0"
+                    Grid.Column="2"
                     VerticalAlignment="Center"
-                    Text="{x:Static resx:ResUI.TbRuleOutboundTagTip}"
-                    TextWrapping="Wrap" />
-            </StackPanel>
+                    Orientation="Horizontal"
+                    Spacing="6">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource SemiColorText2}"
+                        Text="{x:Static resx:ResUI.TbRuleType}" />
+                    <ComboBox
+                        x:Name="cmbRuleType"
+                        Width="120"
+                        MaxDropDownHeight="1000"
+                        ToolTip.Tip="{x:Static resx:ResUI.TbRuleTypeTips}" />
+                    <ToggleSwitch x:Name="togEnabled" VerticalAlignment="Center" />
+                </StackPanel>
 
-            <TextBlock
-                Grid.Row="3"
-                Grid.Column="0"
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                Text="port" />
-            <TextBox
-                x:Name="txtPort"
-                Grid.Row="3"
-                Grid.Column="1"
-                Width="300"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left" />
-            <TextBlock
-                Grid.Row="3"
-                Grid.Column="2"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRuleMatchingTips}"
-                TextWrapping="Wrap" />
-
-            <TextBlock
-                Grid.Row="4"
-                Grid.Column="0"
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                Text="protocol" />
-            <ListBox
-                x:Name="clbProtocol"
-                Grid.Row="4"
-                Grid.Column="1"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left"
-                SelectionMode="Multiple,Toggle"
-                Theme="{DynamicResource CardCheckGroupListBox}" />
-            <TextBlock
-                Grid.Row="4"
-                Grid.Column="2"
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                TextWrapping="Wrap">
-                <HyperlinkButton Classes="WithIcon" Click="linkRuleobjectDoc_Click">
+                <TextBlock
+                    Grid.Row="1"
+                    Grid.Column="0"
+                    Margin="0,4,0,0"
+                    Classes="fieldLabel"
+                    Text="{x:Static resx:ResUI.TbRuleFieldOutboundTag}" />
+                <Grid
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Margin="0,4,8,0"
+                    ColumnDefinitions="*,Auto">
+                    <ComboBox
+                        x:Name="cmbOutboundTag"
+                        Grid.Column="0"
+                        HorizontalAlignment="Stretch"
+                        IsEditable="True"
+                        ToolTip.Tip="{x:Static resx:ResUI.TbRuleOutboundTagTip}" />
+                    <Button
+                        x:Name="btnSelectProfile"
+                        Grid.Column="1"
+                        Margin="4,0,0,0"
+                        Content="{x:Static resx:ResUI.TbSelectProfile}" />
+                </Grid>
+                <HyperlinkButton
+                    Grid.Row="1"
+                    Grid.Column="2"
+                    Margin="0,4,0,0"
+                    VerticalAlignment="Center"
+                    Classes="WithIcon"
+                    Click="linkRuleobjectDoc_Click">
                     <TextBlock Text="{x:Static resx:ResUI.TbRuleobjectDoc}" />
                 </HyperlinkButton>
-            </TextBlock>
+            </Grid>
+        </Border>
 
-            <TextBlock
-                Grid.Row="5"
+        <Grid
+            Margin="8,6,8,8"
+            ColumnDefinitions="Auto,*,Auto"
+            DockPanel.Dock="Bottom">
+            <CheckBox
+                x:Name="chkAutoSort"
                 Grid.Column="0"
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                Text="inboundTag" />
-            <ListBox
-                x:Name="clbInboundTag"
-                Grid.Row="5"
-                Grid.Column="1"
-                Margin="{StaticResource Margin4}"
-                SelectionMode="Multiple,Toggle"
-                Theme="{DynamicResource CardCheckGroupListBox}" />
-            <TextBlock
-                Grid.Row="5"
-                Grid.Column="2"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRoutingInboundTagTips}"
-                TextWrapping="Wrap" />
-
-            <TextBlock
-                Grid.Row="6"
-                Grid.Column="0"
-                Margin="{StaticResource Margin4}"
-                VerticalAlignment="Center"
-                Text="network" />
-            <ComboBox
-                x:Name="cmbNetwork"
-                Grid.Row="6"
-                Grid.Column="1"
-                Width="300"
-                Margin="{StaticResource Margin4}"
-                MaxDropDownHeight="1000" />
-            <TextBlock
-                Grid.Row="6"
-                Grid.Column="2"
-                Margin="{StaticResource Margin4}"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Center"
-                Text="{x:Static resx:ResUI.TbRoutingTips}"
-                TextWrapping="Wrap" />
-        </Grid>
-
-        <StackPanel
-            Margin="{StaticResource Margin4}"
-            HorizontalAlignment="Right"
-            DockPanel.Dock="Bottom"
-            Orientation="Horizontal">
-            <StackPanel
-                Width="600"
-                HorizontalAlignment="Center"
                 VerticalAlignment="Center">
-                <CheckBox x:Name="chkAutoSort">
-                    <TextBlock Text="{x:Static resx:ResUI.TbAutoSort}" />
-                </CheckBox>
-            </StackPanel>
-            <Button
-                x:Name="btnSave"
-                MinWidth="100"
-                Content="{x:Static resx:ResUI.TbConfirm}"
-                IsDefault="True" />
-            <Button
-                x:Name="btnCancel"
-                MinWidth="100"
-                Margin="{StaticResource MarginLr8}"
-                Content="{x:Static resx:ResUI.TbCancel}"
-                IsCancel="True" />
-        </StackPanel>
-
-        <Grid Margin="{StaticResource Margin4}" ColumnDefinitions="1*,10,1*,10,1*">
-            <HeaderedContentControl
-                Grid.Column="0"
-                BorderBrush="Gray"
-                BorderThickness="1"
-                CornerRadius="4"
-                Header="{x:Static resx:ResUI.TbRoutingRuleDomain}">
-                <TextBox
-                    Name="txtDomain"
-                    VerticalAlignment="Stretch"
-                    AcceptsReturn="True"
-                    Classes="TextArea"
-                    TextWrapping="Wrap" />
-            </HeaderedContentControl>
-            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
-            <HeaderedContentControl
+                <TextBlock Text="{x:Static resx:ResUI.TbAutoSort}" />
+            </CheckBox>
+            <StackPanel
                 Grid.Column="2"
-                BorderBrush="Gray"
-                BorderThickness="1"
-                CornerRadius="4"
-                Header="{x:Static resx:ResUI.TbRoutingRuleIP}">
-                <TextBox
-                    Name="txtIP"
-                    VerticalAlignment="Stretch"
-                    AcceptsReturn="True"
-                    Classes="TextArea"
-                    TextWrapping="Wrap" />
-            </HeaderedContentControl>
-            <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" />
-            <HeaderedContentControl
-                Grid.Column="4"
-                BorderBrush="Gray"
-                BorderThickness="1"
-                CornerRadius="4"
-                Header="{x:Static resx:ResUI.TbRoutingRuleProcess}">
-                <TextBox
-                    Name="txtProcess"
-                    VerticalAlignment="Stretch"
-                    AcceptsReturn="True"
-                    Classes="TextArea"
-                    TextWrapping="Wrap" />
-            </HeaderedContentControl>
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button
+                    x:Name="btnSave"
+                    MinWidth="84"
+                    Content="{x:Static resx:ResUI.TbConfirm}"
+                    IsDefault="True" />
+                <Button
+                    x:Name="btnCancel"
+                    MinWidth="84"
+                    Content="{x:Static resx:ResUI.TbCancel}"
+                    IsCancel="True" />
+            </StackPanel>
         </Grid>
+
+        <Border
+            Margin="8,6,8,0"
+            BorderBrush="{DynamicResource SemiColorBorder}"
+            BorderThickness="1"
+            CornerRadius="4">
+            <DockPanel>
+                <Border
+                    Padding="8,4"
+                    Background="{DynamicResource SemiColorFill1}"
+                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderThickness="0,0,0,1"
+                    DockPanel.Dock="Top">
+                    <Grid ColumnDefinitions="Auto,*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            FontSize="{DynamicResource SemiFontSizeSmall}"
+                            FontWeight="SemiBold"
+                            Foreground="{DynamicResource SemiColorText2}"
+                            Text="{x:Static resx:ResUI.TbRuleConditionHeader}"
+                            ToolTip.Tip="{x:Static resx:ResUI.TbRuleMatchingTips}" />
+                        <Button
+                            x:Name="btnAddCondition"
+                            Grid.Column="2"
+                            Width="26"
+                            Height="24"
+                            MinWidth="26"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            Classes="IconButton"
+                            ToolTip.Tip="{x:Static resx:ResUI.menuSubAdd}">
+                            <PathIcon
+                                Width="12"
+                                Height="12"
+                                Data="{StaticResource SemiIconPlus}" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border x:Name="pnlEmptyConditions" Padding="8,20">
+                            <TextBlock
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource SemiColorText2}"
+                                Text="{x:Static resx:ResUI.TbRuleMatchingTips}"
+                                TextWrapping="Wrap" />
+                        </Border>
+
+                        <Border
+                            x:Name="rowDomain"
+                            Classes="conditionRow"
+                            IsVisible="False">
+                            <Grid ColumnDefinitions="96,*,28">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="0,4,0,0"
+                                    VerticalAlignment="Top"
+                                    Classes="fieldLabel"
+                                    Text="{x:Static resx:ResUI.TbRuleFieldDomain}" />
+                                <TextBox
+                                    x:Name="txtDomain"
+                                    Grid.Column="1"
+                                    AcceptsReturn="True"
+                                    Classes="TextArea"
+                                    MaxLines="8"
+                                    MinLines="3"
+                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                    TextWrapping="Wrap"
+                                    ToolTip.Tip="{x:Static resx:ResUI.TbRoutingTips}" />
+                                <Button
+                                    x:Name="btnRemoveDomain"
+                                    Grid.Column="2"
+                                    Classes="removeCondition" />
+                            </Grid>
+                        </Border>
+
+                        <Border
+                            x:Name="rowIp"
+                            Classes="conditionRow"
+                            IsVisible="False">
+                            <Grid ColumnDefinitions="96,*,28">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="0,4,0,0"
+                                    VerticalAlignment="Top"
+                                    Classes="fieldLabel"
+                                    Text="{x:Static resx:ResUI.TbRuleFieldIp}" />
+                                <TextBox
+                                    x:Name="txtIP"
+                                    Grid.Column="1"
+                                    AcceptsReturn="True"
+                                    Classes="TextArea"
+                                    MaxLines="8"
+                                    MinLines="3"
+                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                    TextWrapping="Wrap"
+                                    ToolTip.Tip="{x:Static resx:ResUI.TbRoutingTips}" />
+                                <Button
+                                    x:Name="btnRemoveIp"
+                                    Grid.Column="2"
+                                    Classes="removeCondition" />
+                            </Grid>
+                        </Border>
+
+                        <Border
+                            x:Name="rowPort"
+                            Classes="conditionRow"
+                            IsVisible="False">
+                            <Grid ColumnDefinitions="96,*,28">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Classes="fieldLabel"
+                                    Text="{x:Static resx:ResUI.TbRuleFieldPort}" />
+                                <TextBox
+                                    x:Name="txtPort"
+                                    Grid.Column="1"
+                                    VerticalContentAlignment="Center"
+                                    PlaceholderText="80,443,1000-2000"
+                                    ToolTip.Tip="{x:Static resx:ResUI.TbRoutingTips}" />
+                                <Button
+                                    x:Name="btnRemovePort"
+                                    Grid.Column="2"
+                                    Classes="removeCondition" />
+                            </Grid>
+                        </Border>
+
+                        <Border
+                            x:Name="rowNetwork"
+                            Classes="conditionRow"
+                            IsVisible="False">
+                            <Grid ColumnDefinitions="96,*,28">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Classes="fieldLabel"
+                                    Text="{x:Static resx:ResUI.TbRuleFieldNetwork}" />
+                                <ComboBox
+                                    x:Name="cmbNetwork"
+                                    Grid.Column="1"
+                                    Width="160"
+                                    HorizontalAlignment="Left"
+                                    MaxDropDownHeight="1000" />
+                                <Button
+                                    x:Name="btnRemoveNetwork"
+                                    Grid.Column="2"
+                                    Classes="removeCondition" />
+                            </Grid>
+                        </Border>
+
+                        <Border
+                            x:Name="rowProtocol"
+                            Classes="conditionRow"
+                            IsVisible="False">
+                            <Grid ColumnDefinitions="96,*,28">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="0,4,0,0"
+                                    VerticalAlignment="Top"
+                                    Classes="fieldLabel"
+                                    Text="{x:Static resx:ResUI.TbRuleFieldProtocol}" />
+                                <ListBox
+                                    x:Name="clbProtocol"
+                                    Grid.Column="1"
+                                    MaxHeight="72"
+                                    SelectionMode="Multiple,Toggle"
+                                    Theme="{DynamicResource CardCheckGroupListBox}">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                </ListBox>
+                                <Button
+                                    x:Name="btnRemoveProtocol"
+                                    Grid.Column="2"
+                                    Classes="removeCondition" />
+                            </Grid>
+                        </Border>
+
+                        <Border
+                            x:Name="rowInboundTag"
+                            Classes="conditionRow"
+                            IsVisible="False">
+                            <Grid ColumnDefinitions="96,*,28">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="0,4,0,0"
+                                    VerticalAlignment="Top"
+                                    Classes="fieldLabel"
+                                    Text="{x:Static resx:ResUI.TbRuleFieldInboundTag}" />
+                                <ListBox
+                                    x:Name="clbInboundTag"
+                                    Grid.Column="1"
+                                    MaxHeight="72"
+                                    SelectionMode="Multiple,Toggle"
+                                    Theme="{DynamicResource CardCheckGroupListBox}"
+                                    ToolTip.Tip="{x:Static resx:ResUI.TbRoutingInboundTagTips}">
+                                    <ListBox.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ListBox.ItemsPanel>
+                                </ListBox>
+                                <Button
+                                    x:Name="btnRemoveInboundTag"
+                                    Grid.Column="2"
+                                    Classes="removeCondition" />
+                            </Grid>
+                        </Border>
+
+                        <Border
+                            x:Name="rowProcess"
+                            Classes="conditionRow"
+                            IsVisible="False">
+                            <Grid ColumnDefinitions="96,*,28">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Margin="0,4,0,0"
+                                    VerticalAlignment="Top"
+                                    Classes="fieldLabel"
+                                    Text="{x:Static resx:ResUI.TbRuleFieldProcess}" />
+                                <TextBox
+                                    x:Name="txtProcess"
+                                    Grid.Column="1"
+                                    AcceptsReturn="True"
+                                    Classes="TextArea"
+                                    MaxLines="8"
+                                    MinLines="3"
+                                    ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                    TextWrapping="Wrap"
+                                    ToolTip.Tip="{x:Static resx:ResUI.TbRoutingTips}" />
+                                <Button
+                                    x:Name="btnRemoveProcess"
+                                    Grid.Column="2"
+                                    Classes="removeCondition" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
     </DockPanel>
 </Window>
