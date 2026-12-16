@@ -27,7 +27,7 @@ public class SubscriptionValidationTests
     public async Task ExplicitSubscriptionRequiresUrlAndUnknownTypesAreRejected()
     {
         var missingUrl = new SubscriptionInput("Subscription", " ", Type: ESubItemType.Subscription);
-        var unknownType = new SubscriptionInput("Group", "", Type: (ESubItemType)0);
+        var unknownType = new SubscriptionInput("Group", "", Type: 0);
 
         await V2rayRuntime.TryValidateSubscription(missingUrl, out var urlCode, out _).Should().BeFalse();
         await urlCode.Should().BeEqualTo("subscription_url_invalid");

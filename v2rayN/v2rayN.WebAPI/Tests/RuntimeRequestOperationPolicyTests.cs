@@ -59,4 +59,24 @@ public class RuntimeRequestOperationPolicyTests
         await RuntimeRequestOperationPolicy.Classify("POST", "/api/core/start")
             .Should().BeEqualTo(RuntimeRequestOperationKind.Shared);
     }
+
+    [Test]
+    [Arguments("POST", "/api/core-updates/batch", nameof(RuntimeRequestOperationKind.Background))]
+    [Arguments("POST", "/api/Core-Updates/Batch", nameof(RuntimeRequestOperationKind.Background))]
+    [Arguments("POST", "/api/Backup/Restore", nameof(RuntimeRequestOperationKind.Background))]
+    [Arguments("POST", "/api/backup/webdav/RESTORE", nameof(RuntimeRequestOperationKind.Background))]
+    [Arguments("POST", "/api/settings/Regional-Presets/Default", nameof(RuntimeRequestOperationKind.Background))]
+    [Arguments("POST", "/api/Core-Updates/Xray/Update", nameof(RuntimeRequestOperationKind.Background))]
+    [Arguments("GET", "/api/Status", nameof(RuntimeRequestOperationKind.Observation))]
+    [Arguments("GET", "/api/Backup/Download", nameof(RuntimeRequestOperationKind.Exclusive))]
+    [Arguments("PUT", "/api/Settings/Apply", nameof(RuntimeRequestOperationKind.ExclusiveReadOnly))]
+    public async Task RouteClassificationMatchesAspNetCoreCaseInsensitively(
+        string method,
+        string path,
+        string expectedKind)
+    {
+        var expected = Enum.Parse<RuntimeRequestOperationKind>(expectedKind);
+        await RuntimeRequestOperationPolicy.Classify(method, path)
+            .Should().BeEqualTo(expected);
+    }
 }
