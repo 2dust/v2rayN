@@ -424,7 +424,7 @@ public partial class CoreConfigSingboxService
             if (conditions.Count == 1)
             {
                 var condition = conditions[0];
-                if (condition.type != "logical")
+                if (condition.type != "logical" && condition.invert != true)
                 {
                     MergeBaseCondition(condition, baseRule);
                     ApplyOutbound(condition, item.OutboundTag);
