@@ -1986,4 +1986,16 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
     <value>git references برای {0} در دسترس نیست</value>
   </data>
+  <data name="TbSettingsTunDirectProcesses" xml:space="preserve">
+    <value>برنامه‌های مستقیم (بدون پروکسی)</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesAddApp" xml:space="preserve">
+    <value>افزودن برنامه...</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesAddFolder" xml:space="preserve">
+    <value>افزودن پوشه...</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesTip" xml:space="preserve">
+    <value>هر مورد در یک خط: نام برنامه (game.exe)، مسیر کامل فایل exe یا مسیر یک پوشه (همهٔ برنامه‌های داخل آن). این برنامه‌ها بدون عبور از پروکسی و مستقیم از کارت شبکه متصل می‌شوند.</value>
+  </data>
 </root>

@@ -2043,4 +2043,16 @@
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>Удалено небезопасных конфигураций: {0}</value>
   </data>
+  <data name="TbSettingsTunDirectProcesses" xml:space="preserve">
+    <value>Прямые приложения (без прокси)</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesAddApp" xml:space="preserve">
+    <value>Добавить приложение...</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesAddFolder" xml:space="preserve">
+    <value>Добавить папку...</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesTip" xml:space="preserve">
+    <value>По одному в строке: имя приложения (game.exe), полный путь к exe или путь к папке (все приложения в ней). Эти приложения обходят прокси и подключаются напрямую через физический сетевой адаптер.</value>
+  </data>
 </root>

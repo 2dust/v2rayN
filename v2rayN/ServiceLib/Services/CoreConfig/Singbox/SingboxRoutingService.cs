@@ -81,6 +81,26 @@ public partial class CoreConfigSingboxService
                     });
                 }
 
+                // TUN direct apps: bypass the proxy and leave directly via the physical interface.
+                // Placed before sniff / clash_mode / UDP 443 reject so it wins in every routing mode.
+                var directProcessRegex = TunDirectProcessUtils.ToSingboxRegex(_config.TunModeItem.DirectProcesses);
+                if (directProcessRegex.Count > 0)
+                {
+                    // Their own DNS packets are answered by sing-box (see GenDnsRules, direct DNS server),
+                    // instead of being sent "direct" to the TUN-side DNS address where nothing answers.
+                    _coreConfig.route.rules.Add(new()
+                    {
+                        port = [53],
+                        action = "hijack-dns",
+                        process_path_regex = directProcessRegex,
+                    });
+                    _coreConfig.route.rules.Add(new()
+                    {
+                        outbound = Global.DirectTag,
+                        process_path_regex = directProcessRegex,
+                    });
+                }
+
                 // ICMP Routing
                 var icmpRouting = _config.TunModeItem.IcmpRouting ?? "";
                 if (!Global.TunIcmpRoutingPolicies.Contains(icmpRouting))

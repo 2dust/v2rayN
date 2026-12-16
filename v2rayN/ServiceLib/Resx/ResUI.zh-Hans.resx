@@ -2038,4 +2038,16 @@
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>已移除 {0} 个不安全的配置</value>
   </data>
+  <data name="TbSettingsTunDirectProcesses" xml:space="preserve">
+    <value>直连应用（绕过代理）</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesAddApp" xml:space="preserve">
+    <value>添加程序...</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesAddFolder" xml:space="preserve">
+    <value>添加文件夹...</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesTip" xml:space="preserve">
+    <value>每行一个：程序名（game.exe）、exe 完整路径或文件夹路径（其中的所有程序）。这些应用将绕过代理，通过物理网卡直接连接。</value>
+  </data>
 </root>

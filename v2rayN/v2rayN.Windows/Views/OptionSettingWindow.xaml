@@ -1155,6 +1155,7 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -1351,6 +1352,52 @@
                             Margin="{StaticResource Margin8}"
                             HorizontalAlignment="Left"
                             Style="{StaticResource DefComboBox}" />
+
+                        <TextBlock
+                            Grid.Row="13"
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin8}"
+                            VerticalAlignment="Top"
+                            Style="{StaticResource ToolbarTextBlock}"
+                            Text="{x:Static resx:ResUI.TbSettingsTunDirectProcesses}" />
+                        <TextBox
+                            x:Name="txtTunDirectProcesses"
+                            Grid.Row="13"
+                            Grid.Column="1"
+                            MinWidth="400"
+                            MaxWidth="600"
+                            Margin="{StaticResource Margin8}"
+                            VerticalAlignment="Stretch"
+                            AcceptsReturn="True"
+                            BorderThickness="1"
+                            HorizontalScrollBarVisibility="Auto"
+                            MaxLines="14"
+                            MinLines="5"
+                            Style="{StaticResource DefTextBox}"
+                            TextWrapping="NoWrap"
+                            VerticalScrollBarVisibility="Auto" />
+                        <StackPanel
+                            Grid.Row="13"
+                            Grid.Column="2"
+                            Margin="{StaticResource Margin4}"
+                            VerticalAlignment="Top">
+                            <Button
+                                x:Name="btnTunDirectAddApp"
+                                Margin="{StaticResource Margin4}"
+                                Content="{x:Static resx:ResUI.TbSettingsTunDirectProcessesAddApp}"
+                                Style="{StaticResource DefButton}" />
+                            <Button
+                                x:Name="btnTunDirectAddFolder"
+                                Margin="{StaticResource Margin4}"
+                                Content="{x:Static resx:ResUI.TbSettingsTunDirectProcessesAddFolder}"
+                                Style="{StaticResource DefButton}" />
+                            <TextBlock
+                                MaxWidth="260"
+                                Margin="{StaticResource Margin4}"
+                                Style="{StaticResource ToolbarTextBlock}"
+                                Text="{x:Static resx:ResUI.TbSettingsTunDirectProcessesTip}"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
                     </Grid>
                 </ScrollViewer>
             </TabItem>

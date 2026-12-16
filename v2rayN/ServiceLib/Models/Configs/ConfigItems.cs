@@ -146,6 +146,9 @@ public class TunModeItem
     public List<string>? RouteExcludeAddress { get; set; }
     public string IPv4Address { get; set; }
     public string IPv6Address { get; set; }
+
+    // Apps (exe name, exe path or folder) that bypass the proxy and go out directly while TUN is enabled
+    public List<string>? DirectProcesses { get; set; }
 }
 
 public class SpeedTestItem

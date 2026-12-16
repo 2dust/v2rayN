@@ -34,6 +34,18 @@ public partial class CoreConfigV2rayService
                     port = "53",
                     outboundTag = Global.DnsOutboundTag,
                 });
+                // TUN direct apps (exe names and full exe paths), after the DNS rule above
+                var directProcesses = TunDirectProcessUtils.Normalize(_config.TunModeItem.DirectProcesses)
+                    .Where(p => !TunDirectProcessUtils.IsFolder(p))
+                    .ToList();
+                if (directProcesses.Count > 0)
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        process = directProcesses,
+                        outboundTag = Global.DirectTag,
+                    });
+                }
             }
             if (_coreConfig.routing?.rules != null)
             {

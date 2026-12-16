@@ -5158,6 +5158,42 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Direct apps (bypass proxy) 的本地化字符串。
+        /// </summary>
+        public static string TbSettingsTunDirectProcesses {
+            get {
+                return ResourceManager.GetString("TbSettingsTunDirectProcesses", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Add app... 的本地化字符串。
+        /// </summary>
+        public static string TbSettingsTunDirectProcessesAddApp {
+            get {
+                return ResourceManager.GetString("TbSettingsTunDirectProcessesAddApp", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 Add folder... 的本地化字符串。
+        /// </summary>
+        public static string TbSettingsTunDirectProcessesAddFolder {
+            get {
+                return ResourceManager.GetString("TbSettingsTunDirectProcessesAddFolder", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 One per line: app name (game.exe), full exe path, or a folder path (every app inside it). These apps bypass the proxy and connect directly through the physical network adapter. 的本地化字符串。
+        /// </summary>
+        public static string TbSettingsTunDirectProcessesTip {
+            get {
+                return ResourceManager.GetString("TbSettingsTunDirectProcessesTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 DNS mode 的本地化字符串。
         /// </summary>
         public static string TbSettingsTunDnsMode {

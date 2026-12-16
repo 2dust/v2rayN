@@ -174,6 +174,20 @@ public partial class CoreConfigSingboxService
             });
         }
 
+        // DNS queries sent by TUN direct apps use the direct DNS server
+        if (context.IsTunEnabled)
+        {
+            var directProcessRegex = TunDirectProcessUtils.ToSingboxRegex(_config.TunModeItem.DirectProcesses);
+            if (directProcessRegex.Count > 0)
+            {
+                _coreConfig.dns.rules.Add(new()
+                {
+                    server = Global.SingboxDirectDNSTag,
+                    process_path_regex = directProcessRegex,
+                });
+            }
+        }
+
         _coreConfig.dns.rules.AddRange([
             new Rule4Sbox
             {
@@ -607,6 +621,21 @@ public partial class CoreConfigSingboxService
         localDnsServer.tag = tag;
 
         dns4Sbox.servers.Add(localDnsServer);
+
+        // DNS queries sent by TUN direct apps use the local DNS server
+        if (context.IsTunEnabled)
+        {
+            var directProcessRegex = TunDirectProcessUtils.ToSingboxRegex(_config.TunModeItem.DirectProcesses);
+            if (directProcessRegex.Count > 0)
+            {
+                dns4Sbox.rules.Insert(0, new()
+                {
+                    server = tag,
+                    process_path_regex = directProcessRegex,
+                });
+            }
+        }
+
         var protectDomainRule = BuildProtectDomainRule();
         if (protectDomainRule != null)
         {

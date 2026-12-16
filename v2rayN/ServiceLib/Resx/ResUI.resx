@@ -2046,4 +2046,16 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>{0} insecure configs have been removed</value>
   </data>
+  <data name="TbSettingsTunDirectProcesses" xml:space="preserve">
+    <value>Direct apps (bypass proxy)</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesAddApp" xml:space="preserve">
+    <value>Add app...</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesAddFolder" xml:space="preserve">
+    <value>Add folder...</value>
+  </data>
+  <data name="TbSettingsTunDirectProcessesTip" xml:space="preserve">
+    <value>One per line: app name (game.exe), full exe path, or a folder path (every app inside it). These apps bypass the proxy and connect directly through the physical network adapter.</value>
+  </data>
 </root>

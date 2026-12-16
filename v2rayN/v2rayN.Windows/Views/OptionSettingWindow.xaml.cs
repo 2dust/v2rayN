@@ -14,6 +14,8 @@ public partial class OptionSettingWindow
 
         clbdestOverride.SelectionChanged += ClbdestOverride_SelectionChanged;
         btnBrowseCustomSystemProxyPacPath.Click += BtnBrowseCustomSystemProxyPacPath_Click;
+        btnTunDirectAddApp.Click += BtnTunDirectAddApp_Click;
+        btnTunDirectAddFolder.Click += BtnTunDirectAddFolder_Click;
 
         clbdestOverride.ItemsSource = Global.destOverrideProtocols;
         _config.Inbound.First().DestOverride?.ForEach(it =>
@@ -136,6 +138,7 @@ public partial class OptionSettingWindow
             this.Bind(ViewModel, vm => vm.TunRouteExcludeAddress, v => v.txtRouteExcludeAddress.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.TunIPv4Address, v => v.cmbIpv4Address.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.TunIPv6Address, v => v.cmbIpv6Address.Text).DisposeWith(disposables);
+            this.Bind(ViewModel, vm => vm.TunDirectProcesses, v => v.txtTunDirectProcesses.Text).DisposeWith(disposables);
 
             this.Bind(ViewModel, vm => vm.CoreType1, v => v.cmbCoreType1.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.CoreType2, v => v.cmbCoreType2.Text).DisposeWith(disposables);
@@ -226,5 +229,38 @@ public partial class OptionSettingWindow
         }
 
         txtCustomSystemProxyPacPath.Text = fileName;
+    }
+
+    private void AddTunDirectProcesses(IEnumerable<string> items)
+    {
+        var list = TunDirectProcessUtils.ParseText(txtTunDirectProcesses.Text);
+        list.AddRange(items);
+        txtTunDirectProcesses.Text = string.Join(Environment.NewLine, TunDirectProcessUtils.Normalize(list));
+    }
+
+    private void BtnTunDirectAddApp_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Multiselect = true,
+            Filter = "exe|*.exe|All|*.*",
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            AddTunDirectProcesses(dialog.FileNames);
+        }
+    }
+
+    private void BtnTunDirectAddFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Multiselect = true,
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            // Trailing separator marks the entry as a folder
+            AddTunDirectProcesses(dialog.FolderNames.Select(f => f.TrimEnd('\\') + "\\"));
+        }
     }
 }
