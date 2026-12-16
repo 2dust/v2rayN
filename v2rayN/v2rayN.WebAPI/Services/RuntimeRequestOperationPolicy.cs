@@ -13,13 +13,14 @@ internal static class RuntimeRequestOperationPolicy
 {
     public static RuntimeRequestOperationKind Classify(string method, string path)
     {
-        var normalizedPath = path.TrimEnd('/');
+        var normalizedPath = path.TrimEnd('/').ToLowerInvariant();
         var isPost = string.Equals(method, "POST", StringComparison.OrdinalIgnoreCase);
         var isGet = string.Equals(method, "GET", StringComparison.OrdinalIgnoreCase);
 
         if (isPost
-            && (normalizedPath is "/api/core/xray/update" or "/api/core/geo/update" or "/api/web-updates/update" or "/api/speedtests"
-                or "/api/subscriptions/update" or "/api/backup/restore" or "/api/backup/webdav/restore"
+            && (normalizedPath is "/api/core/xray/update" or "/api/core/geo/update" or "/api/core-updates/batch"
+                or "/api/web-updates/update" or "/api/speedtests" or "/api/subscriptions/update"
+                or "/api/backup/restore" or "/api/backup/webdav/restore"
                 || normalizedPath.StartsWith("/api/settings/regional-presets/", StringComparison.Ordinal)
                 || (normalizedPath.StartsWith("/api/core-updates/", StringComparison.Ordinal)
                     && normalizedPath.EndsWith("/update", StringComparison.Ordinal))
