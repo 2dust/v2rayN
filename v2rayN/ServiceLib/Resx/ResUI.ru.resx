@@ -1104,6 +1104,9 @@
   <data name="TbPath7" xml:space="preserve">
     <value>Пароль obfs</value>
   </data>
+  <data name="TbRuleMatchingTips" xml:space="preserve">
+    <value>Домен + IP + имя процесса + порт + протокол + входящий тег =&gt; исходящий тег</value>
+  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>Автоматическая прокрутка в конец</value>
   </data>
@@ -2042,5 +2045,32 @@
   </data>
   <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
     <value>Удалено небезопасных конфигураций: {0}</value>
+  </data>
+  <data name="TbRuleConditionHeader" xml:space="preserve">
+    <value>Условия совпадения (AND)</value>
+  </data>
+  <data name="TbRuleFieldDomain" xml:space="preserve">
+    <value>Домен</value>
+  </data>
+  <data name="TbRuleFieldIp" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="TbRuleFieldPort" xml:space="preserve">
+    <value>Порт</value>
+  </data>
+  <data name="TbRuleFieldNetwork" xml:space="preserve">
+    <value>Сеть</value>
+  </data>
+  <data name="TbRuleFieldProtocol" xml:space="preserve">
+    <value>Протокол</value>
+  </data>
+  <data name="TbRuleFieldInboundTag" xml:space="preserve">
+    <value>Входящий тег</value>
+  </data>
+  <data name="TbRuleFieldProcess" xml:space="preserve">
+    <value>Процесс</value>
+  </data>
+  <data name="TbRuleFieldOutboundTag" xml:space="preserve">
+    <value>Исходящий тег</value>
   </data>
 </root>
