@@ -1104,6 +1104,9 @@
   <data name="TbPath7" xml:space="preserve">
     <value>پسورد obfs</value>
   </data>
+  <data name="TbRuleMatchingTips" xml:space="preserve">
+    <value>دامنه + IP + نام پروسه + پورت + پروتکل + تگ ورودی =&gt; خروجی</value>
+  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>خودکار ScrollToEnd</value>
   </data>
@@ -1818,6 +1821,9 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="MsgInsecureConfiguration" xml:space="preserve">
     <value>پیکربندی ناامن شناسایی شد: AllowInsecure فعال است اما هیچ گواهی‌ای ارائه نشده است. این ممکن است منجر به حمله‌ی MITM شود.</value>
   </data>
+  <data name="MsgInsecureXrayNode" xml:space="preserve">
+    <value>پیکربندی ناامن شناسایی شد: اتصال VLESS به یک آدرس عمومی از TLS، REALITY یا رمزگذاری استفاده نمی‌کند.</value>
+  </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
     <value>آدرس Realm</value>
   </data>
@@ -1985,5 +1991,86 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
     <value>git references برای {0} در دسترس نیست</value>
+  </data>
+  <data name="TbFinalOutboundTag" xml:space="preserve">
+    <value>خروجی نهایی</value>
+  </data>
+  <data name="RoutingRuleCatchAllNotAllowed" xml:space="preserve">
+    <value>قانون بدون هیچ شرطی مجاز نیست. به‌جای آن، این خروجی را به‌عنوان خروجی نهایی تنظیم کنید.</value>
+  </data>
+  <data name="RoutingRuleCatchAllMigrated" xml:space="preserve">
+    <value>قانونی که همه‌ی ترافیک را شامل می‌شد به خروجی نهایی تبدیل شد.</value>
+  </data>
+  <data name="MsgFinalOutboundNodeNotFound" xml:space="preserve">
+    <value>نود خروجی نهایی {0} پیدا نشد. فقط از نود پروکسی استفاده می‌شود.</value>
+  </data>
+  <data name="MsgFinalOutboundNodeWarning" xml:space="preserve">
+    <value>هشدار نود خروجی نهایی {0}: {1}</value>
+  </data>
+  <data name="MsgFinalOutboundNodeError" xml:space="preserve">
+    <value>خطای نود خروجی نهایی {0}: {1}. فقط از نود پروکسی استفاده می‌شود.</value>
+  </data>
+  <data name="LvSubscriptionWorkflow" xml:space="preserve">
+    <value>گردش‌کار به‌روزرسانی اشتراک</value>
+  </data>
+  <data name="LvSubscriptionWorkflowUpdateWithProxy" xml:space="preserve">
+    <value>به‌روزرسانی با پروکسی</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoTest" xml:space="preserve">
+    <value>آزمایش تأخیر واقعی پس از به‌روزرسانی</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoRemoveInvalid" xml:space="preserve">
+    <value>حذف موارد نامعتبر</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoSort" xml:space="preserve">
+    <value>مرتب‌سازی بر اساس تأخیر</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRun" xml:space="preserve">
+    <value>اجرای گردش‌کار</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRunTips" xml:space="preserve">
+    <value>گردش‌کار در پس‌زمینه در حال اجراست، لطفاً صبور باشید</value>
+  </data>
+  <data name="LvSubscriptionWorkflowCompleted" xml:space="preserve">
+    <value>گردش‌کار به پایان رسید</value>
+  </data>
+  <data name="LvSubscriptionWorkflowSelectNone" xml:space="preserve">
+    <value>لطفاً یک اشتراک انتخاب کنید</value>
+  </data>
+  <data name="LvSubscriptionWorkflowNoSubscriptions" xml:space="preserve">
+    <value>هیچ اشتراک فعالی وجود ندارد</value>
+  </data>
+  <data name="menuRemoveInsecureServer" xml:space="preserve">
+    <value>حذف پیکربندی‌های ناامن</value>
+  </data>
+  <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
+    <value>{0} پیکربندی ناامن حذف شد</value>
+  </data>
+  <data name="TbRuleConditionHeader" xml:space="preserve">
+    <value>شرط‌های تطابق (AND)</value>
+  </data>
+  <data name="TbRuleFieldDomain" xml:space="preserve">
+    <value>دامنه</value>
+  </data>
+  <data name="TbRuleFieldIp" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="TbRuleFieldPort" xml:space="preserve">
+    <value>پورت</value>
+  </data>
+  <data name="TbRuleFieldNetwork" xml:space="preserve">
+    <value>شبکه</value>
+  </data>
+  <data name="TbRuleFieldProtocol" xml:space="preserve">
+    <value>پروتکل</value>
+  </data>
+  <data name="TbRuleFieldInboundTag" xml:space="preserve">
+    <value>تگ ورودی</value>
+  </data>
+  <data name="TbRuleFieldProcess" xml:space="preserve">
+    <value>پروسه</value>
+  </data>
+  <data name="TbRuleFieldOutboundTag" xml:space="preserve">
+    <value>تگ خروجی</value>
   </data>
 </root>
