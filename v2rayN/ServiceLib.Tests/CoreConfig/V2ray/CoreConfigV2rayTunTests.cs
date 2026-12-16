@@ -3,6 +3,22 @@ namespace ServiceLib.Tests.CoreConfig.V2ray;
 public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
 {
     [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task GenerateClientConfigContent_Tun_ShouldKeepRouteOnlyIndependentOfMixed(bool tunRouteOnly)
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        await config.TunModeItem.XrayRouteOnly.Should().BeTrue();
+        config.TunModeItem.XrayRouteOnly = tunRouteOnly;
+        config.Inbound.First().RouteOnly = !tunRouteOnly;
+
+        var cfg = await GenerateConfig(config);
+
+        await cfg.inbounds.Single(i => i.protocol == "tun").sniffing.routeOnly.Should().BeEqualTo(tunRouteOnly);
+        await cfg.inbounds.Single(i => i.protocol == "mixed").sniffing.routeOnly.Should().BeEqualTo(!tunRouteOnly);
+    }
+
+    [Test]
     [Arguments(false)]
     [Arguments(true)]
     public async Task GenerateClientConfigContent_Tun_ShouldRouteIPv6IntoTunnel(bool enableIPv6Address)

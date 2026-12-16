@@ -1163,6 +1163,22 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            Margin="{StaticResource Margin8}"
+                            VerticalAlignment="Center"
+                            Style="{StaticResource ToolbarTextBlock}">
+                            <Run Text="{x:Static resx:ResUI.TbSettingsRouteOnly}" />
+                            <Run Text="(Xray)" />
+                        </TextBlock>
+                        <ToggleButton
+                            x:Name="togXrayRouteOnly"
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Margin="{StaticResource Margin8}"
+                            HorizontalAlignment="Left" />
+
+                        <TextBlock
                             Grid.Row="2"
                             Grid.Column="0"
                             Margin="{StaticResource Margin8}"
