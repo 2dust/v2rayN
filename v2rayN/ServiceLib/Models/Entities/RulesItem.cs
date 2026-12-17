@@ -3,7 +3,6 @@ namespace ServiceLib.Models.Entities;
 public class RulesItem
 {
     public string Id { get; set; }
-    public string? Type { get; set; }
     public string? Port { get; set; }
     public string? Network { get; set; }
     public List<string>? InboundTag { get; set; }
