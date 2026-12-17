@@ -227,6 +227,50 @@ public static class FileUtils
         }
     }
 
+    public static bool DeleteConfigFile(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName)
+            || fileName is "." or ".."
+            || fileName.Contains('/')
+            || fileName.Contains('\\')
+            || fileName.Contains(':')
+            || fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
+            || !string.Equals(fileName, fileName.TrimEnd(' ', '.'), StringComparison.Ordinal)
+            || Path.GetFileName(fileName) != fileName)
+        {
+            return false;
+        }
+
+        if (string.Equals(fileName, Global.ConfigFileName, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(fileName, "guiNDB.db", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        var configDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Utils.GetConfigPath()));
+        var fullPath = Path.GetFullPath(Path.Combine(configDir, fileName));
+        if (!string.Equals(Path.GetDirectoryName(fullPath), configDir,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        try
+        {
+            if (File.Exists(fullPath))
+            {
+                File.Delete(fullPath);
+                return true;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+
+        return false;
+    }
+
     /// <summary>
     /// Creates a Linux shell file with the specified contents.
     /// </summary>
