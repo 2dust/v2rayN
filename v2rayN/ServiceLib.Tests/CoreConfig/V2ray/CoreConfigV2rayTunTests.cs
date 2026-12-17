@@ -207,6 +207,41 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
     }
 
     [Test]
+    public async Task GenerateClientConfigContent_LinuxTun_ShouldDefaultAutoSystemDnsToGatewayOn()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsLinux = true };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var tunInbound = cfg.inbounds.FirstOrDefault(i => i.protocol == "tun");
+        await tunInbound.Should().NotBeNull();
+        await tunInbound!.settings.autoSystemDnsToGateway.Should().BeTrue();
+    }
+
+    [Test]
+    public async Task GenerateClientConfigContent_LinuxTun_ShouldHonorAutoSystemDnsToGatewayDisabled()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        config.TunModeItem.AutoSystemDnsToGateway = false;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsLinux = true };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var tunInbound = cfg.inbounds.FirstOrDefault(i => i.protocol == "tun");
+        await tunInbound.Should().NotBeNull();
+        await tunInbound!.settings.autoSystemDnsToGateway.Should().BeFalse();
+    }
+
+    [Test]
     public async Task TunIPv6AddressPresets_ShouldUseNonULAGlobalScopePrefixes()
     {
         // RFC 6724 assigns fc00::/7 (ULA) label 13 while ::/0 has label 1; using ULA on a
