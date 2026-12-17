@@ -987,88 +987,40 @@ public class Utils
         return Guid.TryParse(strSrc, out _);
     }
 
-    private static Dictionary<string, string> GetSystemHosts(string hostFile)
-    {
-        try
-        {
-            if (File.Exists(hostFile))
-            {
-                return ParseSystemHosts(File.ReadAllText(hostFile));
-            }
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-        }
-
-        return new Dictionary<string, string>();
-    }
-
-    /// <summary>
-    /// Parse the content of a hosts file ("ip hostname [aliases...]" per line) into a hostname to ip map.
-    /// </summary>
-    public static Dictionary<string, string> ParseSystemHosts(string? hostsContent)
+    public static Dictionary<string, string> GetSystemHosts(string hostFile)
     {
         var systemHosts = new Dictionary<string, string>();
         try
         {
-            if (hostsContent.IsNullOrEmpty())
+            if (!File.Exists(hostFile))
             {
                 return systemHosts;
             }
-            var hosts = hostsContent.Replace("\r", "");
-            var hostsList = hosts.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
-            foreach (var host in hostsList)
+            foreach (var rawLine in File.ReadLines(hostFile))
             {
-                // Trim whitespace
-                var line = host.Trim();
-
-                // Skip comments and empty lines
-                if (line.IsNullOrEmpty() || line.StartsWith("#"))
-                {
-                    continue;
-                }
-
-                // Strip inline comments
-                var commentIndex = line.IndexOf('#');
-                if (commentIndex >= 0)
-                {
-                    line = line.Substring(0, commentIndex).Trim();
-                }
+                var commentIndex = rawLine.IndexOf('#');
+                var line = (commentIndex >= 0 ? rawLine[..commentIndex] : rawLine).Trim();
                 if (line.IsNullOrEmpty())
                 {
                     continue;
                 }
 
-                var hostItem = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                if (hostItem.Length < 2)
+                var hostItem = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+                if (hostItem.Length < 2 || !IsIpAddress(hostItem[0]))
                 {
                     continue;
                 }
 
                 var ipAddress = hostItem[0];
-
-                // Validate IP address
-                if (!IsIpAddress(ipAddress))
-                {
-                    continue;
-                }
-
-                // The address belongs to the canonical hostname and to every alias after it
                 foreach (var domain in hostItem.Skip(1))
                 {
-                    // Validate domain name
-                    if (domain.Length > 255)
+                    if (domain.Length <= 255)
                     {
-                        continue;
+                        systemHosts[domain] = ipAddress;
                     }
-
-                    systemHosts[domain] = ipAddress;
                 }
             }
-
-            return systemHosts;
         }
         catch (Exception ex)
         {
