@@ -4195,6 +4195,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 All 的本地化字符串。
+        /// </summary>
+        public static string TbRuleFieldAll {
+            get {
+                return ResourceManager.GetString("TbRuleFieldAll", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Domain 的本地化字符串。
         /// </summary>
         public static string TbRuleFieldDomain {
