@@ -987,7 +987,7 @@ public class Utils
         return Guid.TryParse(strSrc, out _);
     }
 
-    private static Dictionary<string, string> GetSystemHosts(string hostFile)
+    public static Dictionary<string, string> GetSystemHosts(string hostFile)
     {
         var systemHosts = new Dictionary<string, string>();
         try
@@ -996,56 +996,31 @@ public class Utils
             {
                 return systemHosts;
             }
-            var hosts = File.ReadAllText(hostFile).Replace("\r", "");
-            var hostsList = hosts.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
 
-            foreach (var host in hostsList)
+            foreach (var rawLine in File.ReadLines(hostFile))
             {
-                // Trim whitespace
-                var line = host.Trim();
-
-                // Skip comments and empty lines
-                if (line.IsNullOrEmpty() || line.StartsWith("#"))
-                {
-                    continue;
-                }
-
-                // Strip inline comments
-                var commentIndex = line.IndexOf('#');
-                if (commentIndex >= 0)
-                {
-                    line = line.Substring(0, commentIndex).Trim();
-                }
+                var commentIndex = rawLine.IndexOf('#');
+                var line = (commentIndex >= 0 ? rawLine[..commentIndex] : rawLine).Trim();
                 if (line.IsNullOrEmpty())
                 {
                     continue;
                 }
 
-                var hostItem = line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                if (hostItem.Length < 2)
+                var hostItem = line.Split([' ', '\t'], StringSplitOptions.RemoveEmptyEntries);
+                if (hostItem.Length < 2 || !IsIpAddress(hostItem[0]))
                 {
                     continue;
                 }
 
                 var ipAddress = hostItem[0];
-                var domain = hostItem[1];
-
-                // Validate IP address
-                if (!IsIpAddress(ipAddress))
+                foreach (var domain in hostItem.Skip(1))
                 {
-                    continue;
+                    if (domain.Length <= 255)
+                    {
+                        systemHosts[domain] = ipAddress;
+                    }
                 }
-
-                // Validate domain name
-                if (domain.IsNullOrEmpty() || domain.Length > 255)
-                {
-                    continue;
-                }
-
-                systemHosts[domain] = ipAddress;
             }
-
-            return systemHosts;
         }
         catch (Exception ex)
         {
