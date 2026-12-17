@@ -33,6 +33,20 @@ public class TaskManager
                 Logging.SaveLog("ScheduledTasks - UpdateTaskRunSubscription", ex);
             }
 
+            //Return unused memory to the OS: every 5 minutes while hidden in the tray,
+            //every 30 minutes while the window is shown
+            if (numOfExecuted % (AppManager.Instance.ShowInTaskbar ? 30 : 5) == 0)
+            {
+                try
+                {
+                    MemoryUtils.Trim();
+                }
+                catch (Exception ex)
+                {
+                    Logging.SaveLog("ScheduledTasks - TrimMemory", ex);
+                }
+            }
+
             //Execute once 20 minute
             if (numOfExecuted % 20 == 0)
             {

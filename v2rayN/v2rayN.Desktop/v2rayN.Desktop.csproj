@@ -10,6 +10,19 @@
 		<CETCompat>false</CETCompat>
 	</PropertyGroup>
 
+	<!-- Memory footprint: this is a mostly idle tray app with a small live heap, so favour a small
+	     footprint over GC throughput. Background GC keeps an extra thread and lets the heap grow
+	     while it marks; tiered PGO keeps an extra instrumented copy of hot methods. -->
+	<PropertyGroup>
+		<ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+		<TieredPGO>false</TieredPGO>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<!-- 0-9: higher values make the GC compact more readily to keep fragmentation low. -->
+		<RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+	</ItemGroup>
+
     <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-x64' Or '$(RuntimeIdentifier)' == 'osx-arm64'">
         <RuntimeHostConfigurationOption Include="System.Net.Security.UseNetworkFramework" Value="true" />
     </ItemGroup>

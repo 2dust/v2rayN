@@ -10,6 +10,8 @@ public partial class MsgView : ReactiveUserControl<MsgViewModel>
     {
         InitializeComponent();
         txtMsg.TextArea.TextView.Options.EnableHyperlinks = false;
+        // Read-only log view: don't keep a copy of every appended chunk in the undo history.
+        txtMsg.Document.UndoStack.SizeLimit = 0;
 
         this.WhenActivated(disposables =>
         {

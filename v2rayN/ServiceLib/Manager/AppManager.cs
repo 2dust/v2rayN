@@ -31,7 +31,21 @@ public sealed class AppManager
 
     public string LinuxSudoPwd { get; set; }
 
-    public bool ShowInTaskbar { get; set; }
+    public bool ShowInTaskbar
+    {
+        get;
+        set
+        {
+            var hiding = field && !value;
+            field = value;
+            if (hiding)
+            {
+                // The window just went to the tray: release what the UI was holding once it has
+                // finished tearing down.
+                MemoryUtils.TrimInBackground(TimeSpan.FromSeconds(5));
+            }
+        }
+    }
 
     public ECoreType RunningCoreType { get; set; }
 
