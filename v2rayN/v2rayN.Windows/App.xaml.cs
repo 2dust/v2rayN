@@ -9,6 +9,7 @@ namespace v2rayN;
 public partial class App
 {
     public static EventWaitHandle ProgramStarted;
+    private IDisposable? _exitRegistration;
 
     public App()
     {
@@ -45,6 +46,11 @@ public partial class App
 
         AppManager.Instance.InitComponents();
 
+        _exitRegistration = AppManager.Instance.RegisterTerminationHandlers(
+            requestAppShutdown: RequestWindowsShutdown,
+            forceExit: null,
+            registerPosixSignals: true);
+
         RxAppBuilder.CreateReactiveUIBuilder()
             .WithWpf()
             .BuildApp();
@@ -79,9 +85,24 @@ public partial class App
         Logging.SaveLog("TaskScheduler_UnobservedTaskException", e.Exception);
     }
 
+    private void RequestWindowsShutdown()
+    {
+        try
+        {
+            AppManager.Instance.Shutdown(true);
+            Dispatcher.BeginInvoke(() => Shutdown());
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("RequestWindowsShutdown", ex);
+        }
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         Logging.SaveLog("OnExit");
+        AppManager.Instance.WaitForExitCleanup();
+        _exitRegistration?.Dispose();
         base.OnExit(e);
         Process.GetCurrentProcess().Kill();
     }

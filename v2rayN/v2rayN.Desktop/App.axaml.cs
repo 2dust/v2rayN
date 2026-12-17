@@ -23,6 +23,8 @@ public partial class App : Application
         {
             if (!Design.IsDesignMode)
             {
+                desktop.ShutdownRequested += Desktop_ShutdownRequested;
+                desktop.Exit += Desktop_Exit;
                 AppManager.Instance.InitComponents();
                 DataContext = StatusBarViewModel.Instance;
             }
@@ -157,6 +159,16 @@ public partial class App : Application
         {
             Logging.SaveLog("MenuAddServerViaClipboardClick", ex);
         }
+    }
+
+    private void Desktop_ShutdownRequested(object? sender, ShutdownRequestedEventArgs e)
+    {
+        AppManager.Instance.BeginExitCleanup();
+    }
+
+    private void Desktop_Exit(object? sender, ControlledApplicationLifetimeExitEventArgs e)
+    {
+        AppManager.Instance.WaitForExitCleanup();
     }
 
     private async void MenuExit_Click(object? sender, EventArgs e)
