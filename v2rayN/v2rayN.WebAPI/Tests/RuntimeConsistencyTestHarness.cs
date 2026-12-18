@@ -23,7 +23,7 @@ internal sealed class RuntimeConsistencyTestHarness : IAsyncDisposable
     private readonly string _configPath;
     private readonly byte[]? _existingConfigContent;
 
-    public RuntimeConsistencyTestHarness()
+    public RuntimeConsistencyTestHarness(IConfiguration? configuration = null)
     {
         _previousLocalData = Environment.GetEnvironmentVariable(Global.LocalAppData);
         _previousConfig = ConfigField.GetValue(ConfigState.Instance);
@@ -54,7 +54,7 @@ internal sealed class RuntimeConsistencyTestHarness : IAsyncDisposable
         Runtime = new V2rayRuntime(
             Events,
             Logs,
-            new ConfigurationBuilder().Build(),
+            configuration ?? new ConfigurationBuilder().Build(),
             null!,
             Operations);
         Core = new FakeCore(Config);

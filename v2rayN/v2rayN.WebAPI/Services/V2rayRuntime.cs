@@ -1555,7 +1555,10 @@ public sealed partial class V2rayRuntime(
             return false;
         }
 
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(3);
+        // The default 3s budget is too short on slow devices (e.g. ARM SBCs) where the core
+        // needs longer to open its listener; allow overriding via V2RAYN_WEB_CORE_START_TIMEOUT_SECONDS.
+        var timeoutSeconds = Math.Clamp(_configuration.GetValue("V2RAYN_WEB_CORE_START_TIMEOUT_SECONDS", 3), 1, 300);
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(timeoutSeconds);
         while (DateTimeOffset.UtcNow < deadline)
         {
             if (await IsListeningAsync(port, cancellationToken))
