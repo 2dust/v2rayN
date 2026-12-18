@@ -1589,14 +1589,16 @@ public sealed partial class V2rayRuntime(
             {
                 return "A required Core process exited or could not be tracked before listener readiness.";
             }
-            if (await IsListeningAsync(port, cancellationToken))
+            using var probe = new TcpClient(AddressFamily.InterNetwork);
+            if (await IsListeningAsync(probe, port, cancellationToken))
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (clock.GetElapsedTime(started) >= timeout)
                 {
                     break;
                 }
-                if (TestHooks?.IsListening is null && !CoreListenerOwner.Matches(port, processes))
+                if (TestHooks?.IsListening is null
+                    && !CoreListenerOwner.Matches(port, processes, ((IPEndPoint)probe.Client.LocalEndPoint!).Port))
                 {
                     return "Could not verify that a tracked Core owns the proxy listener.";
                 }
@@ -1616,6 +1618,12 @@ public sealed partial class V2rayRuntime(
 
     private async Task<bool> IsListeningAsync(int port, CancellationToken cancellationToken)
     {
+        using var client = new TcpClient(AddressFamily.InterNetwork);
+        return await IsListeningAsync(client, port, cancellationToken);
+    }
+
+    private async Task<bool> IsListeningAsync(TcpClient client, int port, CancellationToken cancellationToken)
+    {
         if (TestHooks?.IsListening is { } isListening)
         {
             return await isListening(port, cancellationToken);
@@ -1623,10 +1631,9 @@ public sealed partial class V2rayRuntime(
 
         try
         {
-            using var client = new TcpClient();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromMilliseconds(250));
-            await client.ConnectAsync("127.0.0.1", port, timeout.Token);
+            await client.ConnectAsync(IPAddress.Loopback, port, timeout.Token);
             return true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

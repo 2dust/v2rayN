@@ -8,7 +8,7 @@ internal static class CoreListenerOwner
 {
     // A successful loopback connection alone can belong to a competing process.
     // Inspect both families because a dual-stack wildcard also accepts IPv4.
-    internal static bool Matches(int port, int[] processIds)
+    internal static bool Matches(int port, int[] processIds, int probePort)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -22,8 +22,14 @@ internal static class CoreListenerOwner
 
         try
         {
-            var portHex = port.ToString("X4");
+            const string mappedLoopback = "0000000000000000FFFF00000100007F";
+            const string mappedAny = "0000000000000000FFFF000000000000";
+            const string ipv6Any = "00000000000000000000000000000000";
+            var portHex = $":{port:X4}";
+            var probePeer = $"{mappedLoopback}:{probePort:X4}";
             var sockets = new HashSet<string>();
+            var wildcards = new HashSet<string>();
+            var acceptedAsMapped = false;
             foreach (var table in new[] { "/proc/net/tcp", "/proc/net/tcp6" })
             {
                 if (!File.Exists(table))
@@ -33,18 +39,35 @@ internal static class CoreListenerOwner
                 foreach (var line in File.ReadLines(table))
                 {
                     var fields = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                    if (fields.Length < 10 || fields[3] != "0A")
+                    if (fields.Length < 10 || !fields[1].EndsWith(portHex, StringComparison.Ordinal))
                     {
                         continue;
                     }
-                    var endpoint = fields[1].Split(':');
-                    // /proc stores each address word in host byte order. Match loopback and wildcard binds.
-                    if (endpoint.Length == 2 && endpoint[1] == portHex
-                        && endpoint[0] is "0100007F" or "00000000" or "00000000000000000000000000000000" or "0000000000000000FFFF00000100007F")
+                    // /proc stores each address word in host byte order on Linux x64/arm64.
+                    var address = fields[1][..^portHex.Length];
+                    if (fields[3] == "01" && address == mappedLoopback && fields[2] == probePeer)
+                    {
+                        acceptedAsMapped = true;
+                    }
+                    if (fields[3] != "0A")
+                    {
+                        continue;
+                    }
+                    if (address is "0100007F" or "00000000" or mappedLoopback or mappedAny)
                     {
                         sockets.Add($"socket:[{fields[9]}]");
                     }
+                    else if (address == ipv6Any)
+                    {
+                        wildcards.Add($"socket:[{fields[9]}]");
+                    }
                 }
+            }
+            // tcp6 does not expose IPV6_V6ONLY. Only consider :: when the server side
+            // of this exact IPv4 probe is mapped and no explicit IPv4 listener exists.
+            if (sockets.Count == 0 && acceptedAsMapped)
+            {
+                sockets = wildcards;
             }
             return processIds.Any(pid => Directory.EnumerateFiles($"/proc/{pid}/fd")
                 .Any(path => new FileInfo(path).LinkTarget is string target && sockets.Contains(target)));
