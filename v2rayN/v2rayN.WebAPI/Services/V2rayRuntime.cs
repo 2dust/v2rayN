@@ -8,6 +8,7 @@ using ServiceLib.Handler.Builder;
 using ServiceLib.Helper;
 using ServiceLib.Services;
 using v2rayN.WebAPI.Adapters;
+using v2rayN.WebAPI.Configuration;
 using v2rayN.WebAPI.Contracts;
 
 namespace v2rayN.WebAPI.Services;
@@ -954,6 +955,28 @@ public sealed partial class V2rayRuntime(
 
     private async Task<CoreLaunchPreflightResult> BuildAndValidateCoreLaunchAsync(ProfileItem profile)
     {
+        var result = await ValidateCoreLaunchAsync(profile);
+        if (!result.Success)
+        {
+            return result;
+        }
+        try
+        {
+            var budget = new CoreStartupBudget(_configuration[CoreStartupBudget.Key]);
+            return result with { ListenerTimeout = budget.Listener };
+        }
+        catch (ArgumentException exception)
+        {
+            AddLog("core", exception.Message);
+            return result with
+            {
+                Failure = OperationView.Fail("core_start_failed", ApiMessageKeys.CoreStartFailed, new { detail = exception.Message }),
+            };
+        }
+    }
+
+    private async Task<CoreLaunchPreflightResult> ValidateCoreLaunchAsync(ProfileItem profile)
+    {
         if (TestHooks?.BuildPreflight is { } buildPreflight)
         {
             return await buildPreflight(profile);
@@ -1076,13 +1099,13 @@ public sealed partial class V2rayRuntime(
                         expectedConfigPaths));
                 }
             }
-            var started = await WaitForListenerAsync(port, cancellationToken);
+            // LoadCore has finished both launches. The captured identity set cannot grow.
+            var requiredProcesses = built.PreSocksResult is null ? 1 : 2;
+            var failure = await WaitForListenerAsync(port, requiredProcesses, preflight.ListenerTimeout, cancellationToken);
             var processIds = GetActiveCoreProcessIds();
-            if (!started || processIds.Length == 0)
+            if (failure is not null || processIds.Length < requiredProcesses)
             {
-                var failure = !started
-                    ? "The Core process did not open its configured proxy listener."
-                    : "The Web runtime could not identify a live Core child process.";
+                failure ??= "A required Core process exited during startup.";
                 try
                 {
                     await StopCoreAndConfirmAsync(CancellationToken.None);
@@ -1548,27 +1571,47 @@ public sealed partial class V2rayRuntime(
         return null;
     }
 
-    private async Task<bool> WaitForListenerAsync(int port, CancellationToken cancellationToken)
+    private async Task<string?> WaitForListenerAsync(
+        int port, int requiredProcesses, TimeSpan timeout, CancellationToken cancellationToken)
     {
         if (port is <= 0 or > 65535)
         {
-            return false;
+            return "Invalid Core listener port.";
         }
 
-        // The default 3s budget is too short on slow devices (e.g. ARM SBCs) where the core
-        // needs longer to open its listener; allow overriding via V2RAYN_WEB_CORE_START_TIMEOUT_SECONDS.
-        var timeoutSeconds = Math.Clamp(_configuration.GetValue("V2RAYN_WEB_CORE_START_TIMEOUT_SECONDS", 3), 1, 300);
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(timeoutSeconds);
-        while (DateTimeOffset.UtcNow < deadline)
+        var clock = TestHooks?.ListenerClock ?? TimeProvider.System;
+        var started = clock.GetTimestamp();
+        while (clock.GetElapsedTime(started) < timeout)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            var processes = GetActiveCoreProcessIds();
+            if (processes.Length < requiredProcesses)
+            {
+                return "A required Core process exited or could not be tracked before listener readiness.";
+            }
             if (await IsListeningAsync(port, cancellationToken))
             {
-                return true;
+                cancellationToken.ThrowIfCancellationRequested();
+                if (clock.GetElapsedTime(started) >= timeout)
+                {
+                    break;
+                }
+                if (TestHooks?.IsListening is null && !CoreListenerOwner.Matches(port, processes))
+                {
+                    return "Could not verify that a tracked Core owns the proxy listener.";
+                }
+                return null;
             }
-            await Task.Delay(100, cancellationToken);
+            var remaining = timeout - clock.GetElapsedTime(started);
+            if (remaining <= TimeSpan.Zero)
+            {
+                break;
+            }
+            var delay = remaining < TimeSpan.FromMilliseconds(100) ? remaining : TimeSpan.FromMilliseconds(100);
+            await (TestHooks?.ListenerDelay?.Invoke(delay, cancellationToken) ?? Task.Delay(delay, cancellationToken));
         }
 
-        return false;
+        return $"The Core process did not open its configured proxy listener within {timeout.TotalSeconds} seconds.";
     }
 
     private async Task<bool> IsListeningAsync(int port, CancellationToken cancellationToken)
