@@ -1,3 +1,4 @@
+using v2rayN.WebAPI.Configuration;
 using v2rayN.WebAPI.Launcher;
 
 namespace v2rayN.WebAPI.Tests;
@@ -309,6 +310,40 @@ public class WebRestartCoordinatorTests
         "/usr/bin/setsid",
         ["/opt/v2rayN.WebAPI", WebLaunchOptions.BackgroundChildFlag],
         "/opt");
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task SlowReplacementGetsExtraHealthTimeButOldOwnerDoesNot(bool oldOwner)
+    {
+        const string path = "instance.lock";
+        var clock = new ManualTimeProvider();
+        var ownership = new FakeOwnershipProbe();
+        ownership.Set(path, true, 123);
+        var replacement = new FakeReplacementProcess(456);
+        var starter = new FakeProcessStarter(() => (replacement, true));
+        var coordinator = new NativeWebRestartCoordinator(new FakeHealthProbe(456), starter, ownership,
+            timeout: new CoreStartupBudget("90").Restart,
+            delay: (duration, token) =>
+            {
+                clock.Advance(duration);
+                if (!oldOwner && clock.GetTimestamp() == TimeSpan.FromSeconds(34).Ticks)
+                {
+                    ownership.Set(path, false, null);
+                }
+                if (clock.GetTimestamp() >= TimeSpan.FromSeconds(134).Ticks)
+                {
+                    ownership.Set(path, true, replacement.Id);
+                }
+                return Task.CompletedTask;
+            }, timeProvider: clock);
+        var result = await coordinator.StartReplacementAfterOwnerReleaseAsync(
+            path, new Uri("http://127.0.0.1:5080/api/health"), NewCommand());
+        await result.Success.Should().BeEqualTo(!oldOwner);
+        await starter.StartCount.Should().BeEqualTo(oldOwner ? 0 : 1);
+        await replacement.Killed.Should().BeFalse();
+        await clock.GetTimestamp().Should().BeEqualTo(TimeSpan.FromSeconds(oldOwner ? 35 : 134).Ticks);
+    }
 
     private sealed class FakeOwnershipProbe : IWebInstanceOwnershipProbe
     {

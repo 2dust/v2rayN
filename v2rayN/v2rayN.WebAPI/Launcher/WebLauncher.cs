@@ -99,7 +99,8 @@ public static class ExistingInstanceHandler
         Uri healthUri,
         IWebHealthProbe healthProbe,
         TimeSpan waitTimeout,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        TimeProvider? clock = null)
     {
         if (WebInstanceLock.TryAcquire(lockPath, writeOwner: false, out var probe))
         {
@@ -107,7 +108,8 @@ public static class ExistingInstanceHandler
             return new ExistingInstanceResult(false);
         }
 
-        var timeout = Stopwatch.StartNew();
+        clock ??= TimeProvider.System;
+        var started = clock.GetTimestamp();
         do
         {
             var ownerProcessId = WebInstanceLock.ReadOwnerProcessId(lockPath);
@@ -125,7 +127,7 @@ public static class ExistingInstanceHandler
 
             await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
         }
-        while (timeout.Elapsed < waitTimeout);
+        while (clock.GetElapsedTime(started) < waitTimeout);
 
         throw new TimeoutException("The existing v2rayN.WebAPI instance holds its lock but did not become healthy.");
     }
@@ -135,14 +137,15 @@ public sealed record ExistingInstanceResult(bool Existing);
 
 public sealed class WebLauncher
 {
-    private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(30);
+    private readonly TimeSpan _startupTimeout;
     private static readonly TimeSpan HealthPollInterval = TimeSpan.FromMilliseconds(200);
 
     private readonly IWebHealthProbe _healthProbe;
     private readonly LauncherLocale _locale;
 
-    public WebLauncher(IWebHealthProbe healthProbe, LauncherLocale locale)
+    public WebLauncher(IWebHealthProbe healthProbe, LauncherLocale locale, TimeSpan startupTimeout)
     {
+        _startupTimeout = startupTimeout;
         _healthProbe = healthProbe;
         _locale = locale;
     }
@@ -162,7 +165,7 @@ public sealed class WebLauncher
                     instanceLockPath,
                     healthUri,
                     _healthProbe,
-                    StartupTimeout,
+                    _startupTimeout,
                     cancellationToken);
             if (existing.Existing)
             {
@@ -187,7 +190,7 @@ public sealed class WebLauncher
         }
 
         var timeout = Stopwatch.StartNew();
-        while (timeout.Elapsed < StartupTimeout && !cancellationToken.IsCancellationRequested)
+        while (timeout.Elapsed < _startupTimeout && !cancellationToken.IsCancellationRequested)
         {
             var ownerProcessId = WebInstanceLock.ReadOwnerProcessId(instanceLockPath);
             var lockHeld = WebInstanceLock.IsHeld(instanceLockPath);
