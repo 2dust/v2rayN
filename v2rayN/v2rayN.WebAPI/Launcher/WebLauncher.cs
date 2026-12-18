@@ -99,8 +99,7 @@ public static class ExistingInstanceHandler
         Uri healthUri,
         IWebHealthProbe healthProbe,
         TimeSpan waitTimeout,
-        CancellationToken cancellationToken = default,
-        TimeProvider? clock = null)
+        CancellationToken cancellationToken = default)
     {
         if (WebInstanceLock.TryAcquire(lockPath, writeOwner: false, out var probe))
         {
@@ -108,8 +107,7 @@ public static class ExistingInstanceHandler
             return new ExistingInstanceResult(false);
         }
 
-        clock ??= TimeProvider.System;
-        var started = clock.GetTimestamp();
+        var timeout = Stopwatch.StartNew();
         do
         {
             var ownerProcessId = WebInstanceLock.ReadOwnerProcessId(lockPath);
@@ -127,7 +125,7 @@ public static class ExistingInstanceHandler
 
             await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
         }
-        while (clock.GetElapsedTime(started) < waitTimeout);
+        while (timeout.Elapsed < waitTimeout);
 
         throw new TimeoutException("The existing v2rayN.WebAPI instance holds its lock but did not become healthy.");
     }

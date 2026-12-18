@@ -679,22 +679,19 @@ internal static class NativeWebUpdateHelper
         return Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start the updated Web application.");
     }
 
-    internal static async Task<bool> WaitForExpectedHealthAsync(
+    private static async Task<bool> WaitForExpectedHealthAsync(
         NativeWebUpdatePlan plan,
         Process process,
         string expectedVersion,
-        TimeSpan timeout,
-        IWebHealthProbe? healthProbe = null,
-        TimeProvider? clock = null)
+        TimeSpan timeout)
     {
-        healthProbe ??= new HttpWebHealthProbe();
-        clock ??= TimeProvider.System;
+        var healthProbe = new HttpWebHealthProbe();
         var healthUri = new Uri(plan.HealthUri);
-        var started = clock.GetTimestamp();
+        var elapsed = Stopwatch.StartNew();
         int? lastOwnerProcessId = null;
         var lastHealth = new WebHealthProbeResult(false, null);
         var lastRuntimeIntentSatisfied = false;
-        while (clock.GetElapsedTime(started) < timeout)
+        while (elapsed.Elapsed < timeout)
         {
             if (WebInstanceLock.IsHeld(plan.InstanceLockPath))
             {

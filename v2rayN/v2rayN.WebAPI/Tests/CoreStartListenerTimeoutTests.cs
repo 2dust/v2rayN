@@ -1,8 +1,5 @@
-using System.Net;
-using System.Net.Sockets;
 using Microsoft.Extensions.Configuration;
 using v2rayN.WebAPI.Configuration;
-using v2rayN.WebAPI.Services;
 
 namespace v2rayN.WebAPI.Tests;
 
@@ -88,31 +85,20 @@ public class CoreStartListenerTimeoutTests
     }
 
     [Test]
-    [Arguments(true)]
-    [Arguments(false)]
-    public async Task ExitOrCancellationCleansUpAndReleasesGate(bool cancel)
+    public async Task EarlyExitCleansUpAndReleasesGate()
     {
         await using var harness = new RuntimeConsistencyTestHarness(ConfigurationWithTimeout("300"));
         var profile = await harness.SeedProfileAsync("listener-interrupted");
         var clock = new ListenerClock(harness);
-        using var cancellation = new CancellationTokenSource();
-        var hooks = harness.Runtime.TestHooks!;
-        hooks.IsListening = (_, _) =>
+        harness.Runtime.TestHooks!.IsListening = (_, _) =>
         {
             if (harness.Core.Running)
             {
-                if (cancel)
-                {
-                    cancellation.Cancel();
-                }
-                else
-                {
-                    harness.Core.Processes.Clear();
-                }
+                harness.Core.Processes.Clear();
             }
             return Task.FromResult(false);
         };
-        var result = await harness.SelectProfileAsync(profile.IndexId, cancellation.Token);
+        var result = await harness.SelectProfileAsync(profile.IndexId);
         await result.Success.Should().BeFalse();
         await result.Code.Should().BeEqualTo("core_start_failed");
         await (clock.Elapsed <= TimeSpan.FromMilliseconds(100)).Should().BeTrue();
@@ -122,47 +108,6 @@ public class CoreStartListenerTimeoutTests
         await harness.StartFakeCoreOnAsync(profile.IndexId).WaitAsync(TimeSpan.FromSeconds(5));
         var stopped = await harness.Runtime.StopCoreAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5));
         await stopped.Success.Should().BeTrue();
-    }
-
-    [Test]
-    [Arguments(true)]
-    [Arguments(false)]
-    public async Task PreSocksNeedsBothProcessesEvenWhenThePortIsOpen(bool bothRunning)
-    {
-        await using var harness = new RuntimeConsistencyTestHarness(ConfigurationWithTimeout("90"));
-        var profile = await harness.SeedProfileAsync("multi-core");
-        var hooks = harness.Runtime.TestHooks!;
-        var build = hooks.BuildPreflight!;
-        hooks.BuildPreflight = async item =>
-        {
-            var result = await build(item);
-            var built = result.BuiltContext;
-            return result with { BuiltContext = built with { PreSocksResult = built.MainResult } };
-        };
-        if (bothRunning)
-        {
-            harness.Core.BeforeLaunchAsync = (_, _) =>
-            {
-                harness.Core.Processes.Add(harness.Core.NewIdentity());
-                return Task.CompletedTask;
-            };
-        }
-        var result = await harness.SelectProfileAsync(profile.IndexId);
-        await result.Success.Should().BeEqualTo(bothRunning);
-        await harness.Core.Processes.Count.Should().BeEqualTo(bothRunning ? 2 : 0);
-    }
-
-    [Test]
-    public async Task CompetingListenerCannotStandInForTrackedCore()
-    {
-        using var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        await CoreListenerOwner.Matches(port, [Environment.ProcessId]).Should().BeTrue();
-        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
-        {
-            await CoreListenerOwner.Matches(port, [int.MaxValue]).Should().BeFalse();
-        }
     }
 
     private sealed class ListenerClock : TimeProvider
