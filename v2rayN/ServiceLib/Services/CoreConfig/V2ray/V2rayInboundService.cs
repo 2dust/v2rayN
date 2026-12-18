@@ -98,61 +98,45 @@ public partial class CoreConfigV2rayService
 
                 if (_config.TunModeItem.RouteExcludeAddress is { Count: > 0 })
                 {
-                    var excludeList = new List<IPNetwork2>();
-                    foreach (var raw in _config.TunModeItem.RouteExcludeAddress)
+                    var wholeInternet = IPNetwork2.Parse("0.0.0.0/0");
+                    var wholeInternetV6 = IPNetwork2.Parse("::/0");
+
+                    var excludeList = _config.TunModeItem.RouteExcludeAddress
+                        .Select(x => IPNetwork2.TryParse(x?.Trim(), out var net) ? net : null)
+                        .Where(x => x != null)
+                        .ToList();
+
+                    var includeList = new List<IPNetwork2> { wholeInternet };
+                    var includeListV6 = routeIPv6
+                        ? new List<IPNetwork2> { wholeInternetV6 }
+                        : new List<IPNetwork2>();
+
+                    foreach (var exclude in excludeList)
                     {
-                        var trimmed = raw?.Trim();
-                        if (trimmed.IsNullOrEmpty())
+                        var temp = new List<IPNetwork2>();
+                        if (exclude.AddressFamily == AddressFamily.InterNetwork)
                         {
-                            continue;
+                            foreach (var net in includeList)
+                            {
+                                temp.AddRange(net.Subtract(exclude));
+                            }
+                            includeList = temp;
                         }
-                        if (IPNetwork2.TryParse(trimmed, out var parsed) && parsed != null)
+                        else if (exclude.AddressFamily == AddressFamily.InterNetworkV6)
                         {
-                            excludeList.Add(parsed);
-                        }
-                        else
-                        {
-                            Logging.SaveLog(_tag, new FormatException($"Invalid RouteExcludeAddress entry ignored: '{raw}'"));
+                            foreach (var net in includeListV6)
+                            {
+                                temp.AddRange(net.Subtract(exclude));
+                            }
+                            includeListV6 = temp;
                         }
                     }
 
-                    if (excludeList.Count > 0)
-                    {
-                        var wholeInternet = IPNetwork2.Parse("0.0.0.0/0");
-                        var wholeInternetV6 = IPNetwork2.Parse("::/0");
+                    includeList = IPNetwork2.Supernet(includeList.ToArray()).ToList();
+                    includeListV6 = IPNetwork2.Supernet(includeListV6.ToArray()).ToList();
 
-                        var includeList = new List<IPNetwork2> { wholeInternet };
-                        var includeListV6 = routeIPv6
-                            ? new List<IPNetwork2> { wholeInternetV6 }
-                            : new List<IPNetwork2>();
-
-                        foreach (var exclude in excludeList)
-                        {
-                            var temp = new List<IPNetwork2>();
-                            if (exclude.AddressFamily == AddressFamily.InterNetwork)
-                            {
-                                foreach (var net in includeList)
-                                {
-                                    temp.AddRange(net.Subtract(exclude));
-                                }
-                                includeList = temp;
-                            }
-                            else if (exclude.AddressFamily == AddressFamily.InterNetworkV6)
-                            {
-                                foreach (var net in includeListV6)
-                                {
-                                    temp.AddRange(net.Subtract(exclude));
-                                }
-                                includeListV6 = temp;
-                            }
-                        }
-
-                        includeList = IPNetwork2.Supernet(includeList.ToArray()).ToList();
-                        includeListV6 = IPNetwork2.Supernet(includeListV6.ToArray()).ToList();
-
-                        tunInbound.settings.autoSystemRoutingTable = includeList.Select(x => x.ToString())
-                            .Concat(includeListV6.Select(x => x.ToString())).ToList();
-                    }
+                    tunInbound.settings.autoSystemRoutingTable = includeList.Select(x => x.ToString())
+                        .Concat(includeListV6.Select(x => x.ToString())).ToList();
                 }
 
                 _coreConfig.inbounds.Add(tunInbound);
