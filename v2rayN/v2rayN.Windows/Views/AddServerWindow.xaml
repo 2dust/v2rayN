@@ -1887,10 +1887,8 @@
                                     Margin="{StaticResource Margin4}"
                                     VerticalAlignment="Center"
                                     Style="{StaticResource ToolbarTextBlock}"
-                                    TextWrapping="Wrap">
-                                    <Run Text="{x:Static resx:ResUI.TbCertSha256Tips}" />
-                                    <Run FontWeight="Bold" Text="{x:Static resx:ResUI.TbXrayOnly}" />
-                                </TextBlock>
+                                    Text="{x:Static resx:ResUI.TbCertSha256Tips}"
+                                    TextWrapping="Wrap" />
                                 <TextBox
                                     x:Name="txtCertSha256Pinning"
                                     Width="400"
