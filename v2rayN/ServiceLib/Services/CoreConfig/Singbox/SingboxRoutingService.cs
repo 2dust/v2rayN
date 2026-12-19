@@ -139,7 +139,11 @@ public partial class CoreConfigSingboxService
                     {
                         protocol = ["tls"],
                         action = "route-options",
-                        tls_record_fragment = true,
+                        tls_fragment = new()
+                        {
+                            segment = true,
+                            record = true,
+                        },
                     });
                 }
             }
@@ -158,7 +162,11 @@ public partial class CoreConfigSingboxService
                     _coreConfig.route.rules.Add(new()
                     {
                         action = "route-options",
-                        tls_record_fragment = true,
+                        tls_fragment = new()
+                        {
+                            segment = true,
+                            record = true,
+                        },
                     });
                 }
             }

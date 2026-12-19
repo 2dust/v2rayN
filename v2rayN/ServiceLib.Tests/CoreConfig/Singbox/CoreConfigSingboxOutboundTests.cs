@@ -307,7 +307,6 @@ public class CoreConfigSingboxOutboundTests : CoreConfigSingboxServiceTestsBase
         await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
         var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
         var tls = cfg.outbounds.First(o => o.tag == Global.ProxyTag).tls!;
-        await (tls.fragment == true).Should().BeEqualTo(expected);
-        await (tls.record_fragment == true).Should().BeEqualTo(expected);
+        await (tls.fragment != null).Should().BeEqualTo(expected);
     }
 }

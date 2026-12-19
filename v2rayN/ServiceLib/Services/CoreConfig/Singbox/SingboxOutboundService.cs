@@ -482,8 +482,11 @@ public partial class CoreConfigSingboxService
             // sing-box rejects fragment on naive outbounds.
             if (_config.CoreBasicItem.EnableFragment == true && _node.ConfigType != EConfigType.Naive)
             {
-                tls.fragment = true;
-                tls.record_fragment = true;
+                tls.fragment = new()
+                {
+                    segment = true,
+                    record = true,
+                };
             }
             if (_node.Fingerprint.IsNotEmpty())
             {
