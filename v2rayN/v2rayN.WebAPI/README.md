@@ -52,6 +52,18 @@ The API option endpoints (including `/api/editor-options` and DNS editor options
 for values derived from ServiceLib; clients should consume these instead of copying enums or
 option lists.
 
+### Core startup on slow devices
+
+`V2RAYN_WEB_CORE_START_TIMEOUT_SECONDS` controls how many seconds the API waits for the Core
+proxy listener on automatic and manual starts. Unset or blank values use 3 seconds.
+Signed 32-bit integers are clamped to 1–300. Other values fail startup.
+
+For example, set `V2RAYN_WEB_CORE_START_TIMEOUT_SECONDS=15` on an ARM device that takes
+several seconds to load GeoData. Use the shell environment, the native executable's
+`.env`, the Compose `.env`, or `/etc/v2rayn-web.env` for systemd. Restart the service
+(or recreate the container) to apply changes. Longer waits also extend background
+startup, native restore and update health checks.
+
 ## Authentication
 
 - `V2RAYN_WEB_API_KEY` is the Management Key. Exchange it only at `POST /api/auth/login`.

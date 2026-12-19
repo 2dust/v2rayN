@@ -108,9 +108,11 @@ internal static class Program
             return 1;
         }
 
+        CoreStartupBudget budget;
         WebCorsPolicy cors;
         try
         {
+            budget = new CoreStartupBudget(builder.Configuration[CoreStartupBudget.Key]);
             cors = new WebCorsPolicy(builder.Configuration[WebCorsPolicy.EnvironmentVariable]);
         }
         catch (ArgumentException exception)
@@ -118,6 +120,8 @@ internal static class Program
             Console.Error.WriteLine(exception.Message);
             return 1;
         }
+        // Detached children and the isolated update helper inherit the effective setting.
+        Environment.SetEnvironmentVariable(CoreStartupBudget.Key, budget.Listener.TotalSeconds.ToString(CultureInfo.InvariantCulture));
         builder.Services.AddSingleton(cors);
         builder.Services.AddCors(options => options.AddPolicy(WebCorsPolicy.PolicyName, cors.Configure));
 
@@ -136,7 +140,7 @@ internal static class Program
                 return 1;
             }
 
-            var launcher = new WebLauncher(new HttpWebHealthProbe(), GetLauncherLocale());
+            var launcher = new WebLauncher(new HttpWebHealthProbe(), GetLauncherLocale(), budget.Launcher);
             var processPath = Environment.ProcessPath;
             if (string.IsNullOrWhiteSpace(processPath))
             {
@@ -201,7 +205,8 @@ internal static class Program
             var coordinator = new NativeWebRestartCoordinator(
                 new HttpWebHealthProbe(),
                 new NativeReplacementProcessStarter(),
-                new FileWebInstanceOwnershipProbe());
+                new FileWebInstanceOwnershipProbe(),
+                timeout: budget.Restart);
             var handoff = await coordinator.StartReplacementAfterOwnerReleaseAsync(
                 GetInstanceLockPath(),
                 replacement.HealthUri,
