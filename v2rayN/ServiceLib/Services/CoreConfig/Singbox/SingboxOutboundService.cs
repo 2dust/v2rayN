@@ -391,6 +391,7 @@ public partial class CoreConfigSingboxService
                                 );
                             endpoint.headers = headers.Count > 0 ? headers : null;
                         }
+                        endpoint.address = Utils.String2List(protocolExtra.WarpAddress)?.Select(s => s.Trim()).ToList();
                         FillOutboundTls(endpoint);
                         break;
                     }
