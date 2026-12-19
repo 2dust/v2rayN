@@ -13,6 +13,8 @@ internal sealed class RuntimeTestHooks
     public Func<ProfileItem, Task<CoreLaunchPreflightResult>>? BuildPreflight { get; set; }
     public Func<ProfileItem, CancellationToken, Task>? LaunchCoreProcess { get; set; }
     public Func<CancellationToken, Task>? StopCore { get; set; }
+    public TimeProvider? ListenerClock { get; set; }
+    public Func<TimeSpan, CancellationToken, Task>? ListenerDelay { get; set; }
     public Func<int, CancellationToken, Task<bool>>? IsListening { get; set; }
     public Func<CoreProcessIdentity[]>? ActiveCoreProcesses { get; set; }
     public Action? ReconcileWaitingForCoreGate { get; set; }
