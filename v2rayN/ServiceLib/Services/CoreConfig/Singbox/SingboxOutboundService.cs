@@ -465,8 +465,11 @@ public partial class CoreConfigSingboxService
             };
             if (_config.CoreBasicItem.EnableFragment == true)
             {
-                tls.fragment = true;
-                tls.record_fragment = true;
+                tls.fragment = new()
+                {
+                    segment = true,
+                    record = true,
+                };
             }
             if (_node.Fingerprint.IsNotEmpty())
             {

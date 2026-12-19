@@ -94,7 +94,7 @@ public class Rule4Sbox
     public List<string>? wifi_bssid { get; set; }
     public bool? rule_set_ip_cidr_match_source { get; set; }
     public bool? rule_set_ip_cidr_accept_empty { get; set; }
-    public bool? tls_record_fragment { get; set; }
+    public Fragment4Sbox? tls_fragment { get; set; }
     public string? preferred_by { get; set; }
     public string? match_response { get; set; } // or bool
     public string? tag { get; set; }
@@ -193,9 +193,7 @@ public class Tls4Sbox
     public List<string>? alpn { get; set; }
     public Utls4Sbox? utls { get; set; }
     public Reality4Sbox? reality { get; set; }
-    public bool? fragment { get; set; }
-    public string? fragment_fallback_delay { get; set; }
-    public bool? record_fragment { get; set; }
+    public Fragment4Sbox? fragment { get; set; }
     public List<string>? certificate_sha256 { get; set; }
     public List<string>? certificate { get; set; }
     public Ech4Sbox? ech { get; set; }
@@ -227,6 +225,13 @@ public class Reality4Sbox
     public bool enabled { get; set; }
     public string public_key { get; set; }
     public string short_id { get; set; }
+}
+
+public class Fragment4Sbox
+{
+    public bool segment { get; set; }
+    // public bool disorder { get; set; }
+    public bool record { get; set; }
 }
 
 public class Transport4Sbox
