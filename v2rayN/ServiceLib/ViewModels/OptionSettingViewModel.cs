@@ -97,7 +97,6 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
     [Reactive] public partial bool TunAutoRoute { get; set; }
     [Reactive] public partial bool TunStrictRoute { get; set; }
     [Reactive] public partial bool XrayRouteOnly { get; set; }
-    [Reactive] public partial string TunStack { get; set; }
     [Reactive] public partial int TunMtu { get; set; }
     [Reactive] public partial bool TunEnableIPv6Address { get; set; }
     [Reactive] public partial string TunIcmpRouting { get; set; }
@@ -228,7 +227,6 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         TunAutoRoute = _config.TunModeItem.AutoRoute;
         TunStrictRoute = _config.TunModeItem.StrictRoute;
         XrayRouteOnly = _config.TunModeItem.XrayRouteOnly;
-        TunStack = _config.TunModeItem.Stack;
         TunMtu = _config.TunModeItem.Mtu;
         TunEnableIPv6Address = _config.TunModeItem.EnableIPv6Address;
         TunIcmpRouting = _config.TunModeItem.IcmpRouting;
@@ -404,7 +402,6 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         _config.TunModeItem.AutoRoute = TunAutoRoute;
         _config.TunModeItem.StrictRoute = TunStrictRoute;
         _config.TunModeItem.XrayRouteOnly = XrayRouteOnly;
-        _config.TunModeItem.Stack = TunStack;
         _config.TunModeItem.Mtu = TunMtu;
         _config.TunModeItem.EnableIPv6Address = TunEnableIPv6Address;
         _config.TunModeItem.IcmpRouting = TunIcmpRouting;
