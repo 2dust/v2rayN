@@ -94,12 +94,13 @@ public class Rule4Sbox
     public List<string>? wifi_bssid { get; set; }
     public bool? rule_set_ip_cidr_match_source { get; set; }
     public bool? rule_set_ip_cidr_accept_empty { get; set; }
-    public bool? tls_record_fragment { get; set; }
-    public string? preferred_by { get; set; }
+    public Fragment4Sbox? tls_fragment { get; set; }
+    public List<string>? preferred_by { get; set; }
     public string? match_response { get; set; } // or bool
     public string? tag { get; set; }
     public bool? race { get; set; }
     public bool? speculative { get; set; }
+    public bool? route_only { get; set; }
 }
 
 public class Inbound4Sbox
@@ -108,12 +109,11 @@ public class Inbound4Sbox
     public string tag { get; set; }
     public string listen { get; set; }
     public int? listen_port { get; set; }
-    public string interface_name { get; set; }
+    public string? interface_name { get; set; }
     public List<string>? address { get; set; }
     public int? mtu { get; set; }
     public bool? auto_route { get; set; }
     public bool? strict_route { get; set; }
-    public string? stack { get; set; }
     public string? dns_mode { get; set; }
     public List<User4Sbox> users { get; set; }
     public List<string>? route_exclude_address { get; set; }
@@ -163,7 +163,7 @@ public class Endpoints4Sbox : BaseServer4Sbox
     public bool? system { get; set; }
     public string? name { get; set; }
     public int? mtu { get; set; }
-    public List<string> address { get; set; }
+    public List<string>? address { get; set; }
     public string private_key { get; set; }
     public int? listen_port { get; set; }
     public string? udp_timeout { get; set; }
@@ -194,9 +194,8 @@ public class Tls4Sbox
     public List<string>? alpn { get; set; }
     public Utls4Sbox? utls { get; set; }
     public Reality4Sbox? reality { get; set; }
-    public bool? fragment { get; set; }
-    public string? fragment_fallback_delay { get; set; }
-    public bool? record_fragment { get; set; }
+    public Fragment4Sbox? fragment { get; set; }
+    public List<string>? certificate_sha256 { get; set; }
     public List<string>? certificate { get; set; }
     public Ech4Sbox? ech { get; set; }
 }
@@ -229,6 +228,13 @@ public class Reality4Sbox
     public bool enabled { get; set; }
     public string public_key { get; set; }
     public string short_id { get; set; }
+}
+
+public class Fragment4Sbox
+{
+    public bool segment { get; set; }
+    // public bool disorder { get; set; }
+    public bool record { get; set; }
 }
 
 public class Transport4Sbox

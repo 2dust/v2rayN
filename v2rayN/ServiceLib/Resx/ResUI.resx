@@ -1083,9 +1083,6 @@
   <data name="TbSettingsTunStrictRoute" xml:space="preserve">
     <value>Strict Route</value>
   </data>
-  <data name="TbSettingsTunStack" xml:space="preserve">
-    <value>Stack</value>
-  </data>
   <data name="TbSettingsTunDnsMode" xml:space="preserve">
     <value>DNS mode</value>
   </data>
@@ -2111,5 +2108,8 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="MsgMuxMinStreamsIgnored" xml:space="preserve">
     <value>MUX uses max_streams mode, min_streams ({0}) will be ignored</value>
+  </data>
+  <data name="TbBridge" xml:space="preserve">
+    <value>Bridge</value>
   </data>
 </root>

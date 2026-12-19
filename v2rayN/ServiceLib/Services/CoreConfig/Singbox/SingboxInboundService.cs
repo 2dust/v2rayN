@@ -53,21 +53,16 @@ public partial class CoreConfigSingboxService
 
             if (context.IsTunEnabled)
             {
-                if (_config.TunModeItem.Mtu <= 0)
+                var tunInbound = JsonUtils.Deserialize<Inbound4Sbox>(EmbedUtils.GetEmbedText(Global.TunSingboxInboundFileName)) ?? new Inbound4Sbox();
+                var tunMtu = _config.TunModeItem.Mtu;
+                if (tunMtu is not (>= 576 and <= 65536))
                 {
-                    _config.TunModeItem.Mtu = Global.TunMtus.First();
+                    tunMtu = Global.TunMtus.First();
                 }
-                if (_config.TunModeItem.Stack.IsNullOrEmpty())
-                {
-                    _config.TunModeItem.Stack = Global.TunStacks.First();
-                }
-
-                var tunInbound = JsonUtils.Deserialize<Inbound4Sbox>(EmbedUtils.GetEmbedText(Global.TunSingboxInboundFileName)) ?? new Inbound4Sbox { };
                 tunInbound.interface_name = context.IsMacOS ? null : "singbox_tun";
-                tunInbound.mtu = _config.TunModeItem.Mtu;
+                tunInbound.mtu = tunMtu;
                 tunInbound.auto_route = _config.TunModeItem.AutoRoute;
                 tunInbound.strict_route = _config.TunModeItem.StrictRoute;
-                tunInbound.stack = _config.TunModeItem.Stack;
                 tunInbound.dns_mode = _config.TunModeItem.DnsMode == Global.TunDnsModeDefault
                     ? null
                     : _config.TunModeItem.DnsMode.NullIfEmpty();

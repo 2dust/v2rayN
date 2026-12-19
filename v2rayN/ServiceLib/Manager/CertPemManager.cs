@@ -419,6 +419,26 @@ public class CertPemManager
         return string.Empty;
     }
 
+    public static string HexToBase64(string hex)
+    {
+        var bytes = Convert.FromHexString(hex);
+        return Convert.ToBase64String(bytes);
+    }
+
+    public static bool TryHexToBase64(string hex, out string base64)
+    {
+        try
+        {
+            base64 = HexToBase64(hex);
+            return true;
+        }
+        catch (FormatException)
+        {
+            base64 = string.Empty;
+            return false;
+        }
+    }
+
     private static readonly Lazy<X509Certificate2Collection> _chromeRootCerts = new(() =>
     {
         var pemText = EmbedUtils.GetEmbedText(Global.ChromeRootCertFileName);

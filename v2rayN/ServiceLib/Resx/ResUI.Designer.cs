@@ -3184,6 +3184,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Bridge 的本地化字符串。
+        /// </summary>
+        public static string TbBridge {
+            get {
+                return ResourceManager.GetString("TbBridge", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Browse 的本地化字符串。
         /// </summary>
         public static string TbBrowse {
@@ -5370,15 +5379,6 @@ namespace ServiceLib.Resx {
         public static string TbSettingsTunMode {
             get {
                 return ResourceManager.GetString("TbSettingsTunMode", resourceCulture);
-            }
-        }
-        
-        /// <summary>
-        ///   查找类似 Stack 的本地化字符串。
-        /// </summary>
-        public static string TbSettingsTunStack {
-            get {
-                return ResourceManager.GetString("TbSettingsTunStack", resourceCulture);
             }
         }
         

@@ -1080,9 +1080,6 @@
   <data name="TbSettingsTunStrictRoute" xml:space="preserve">
     <value>严格路由</value>
   </data>
-  <data name="TbSettingsTunStack" xml:space="preserve">
-    <value>协议栈</value>
-  </data>
   <data name="TbSettingsTunDnsMode" xml:space="preserve">
     <value>DNS 模式</value>
   </data>
@@ -2112,5 +2109,8 @@
   </data>
   <data name="MsgMuxMinStreamsIgnored" xml:space="preserve">
     <value>Mux 使用最大流数量模式，最小流数量 ({0}) 将被忽略</value>
+  </data>
+  <data name="TbBridge" xml:space="preserve">
+    <value>Bridge</value>
   </data>
 </root>
