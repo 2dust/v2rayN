@@ -26,7 +26,6 @@ public partial class OptionSettingWindow
         cmbdefFingerprint.ItemsSource = Global.Fingerprints;
         cmbdefUserAgent.ItemsSource = Global.UserAgent;
         cmbMtu.ItemsSource = Global.TunMtus;
-        cmbStack.ItemsSource = Global.TunStacks;
         cmbDnsMode.ItemsSource = Global.TunDnsModes;
         cmbIcmpRoutingPolicy.ItemsSource = Global.TunIcmpRoutingPolicies;
         cmbIpv4Address.ItemsSource = Global.TunIPv4Address;
@@ -122,7 +121,6 @@ public partial class OptionSettingWindow
             this.Bind(ViewModel, vm => vm.TunAutoRoute, v => v.togAutoRoute.IsChecked).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.TunStrictRoute, v => v.togStrictRoute.IsChecked).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.XrayRouteOnly, v => v.togXrayRouteOnly.IsChecked).DisposeWith(disposables);
-            this.Bind(ViewModel, vm => vm.TunStack, v => v.cmbStack.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.TunMtu, v => v.cmbMtu.Text).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.TunEnableIPv6Address, v => v.togEnableIPv6Address.IsChecked).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.TunIcmpRouting, v => v.cmbIcmpRoutingPolicy.Text).DisposeWith(disposables);

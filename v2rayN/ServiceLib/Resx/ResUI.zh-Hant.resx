@@ -1080,9 +1080,6 @@
   <data name="TbSettingsTunStrictRoute" xml:space="preserve">
     <value>嚴格路由</value>
   </data>
-  <data name="TbSettingsTunStack" xml:space="preserve">
-    <value>協定堆疊</value>
-  </data>
   <data name="TbSettingsTunDnsMode" xml:space="preserve">
     <value>DNS 模式</value>
   </data>

@@ -1077,9 +1077,6 @@
   <data name="TbSettingsTunStrictRoute" xml:space="preserve">
     <value>Строгая маршрутизация</value>
   </data>
-  <data name="TbSettingsTunStack" xml:space="preserve">
-    <value>Сетевой стек</value>
-  </data>
   <data name="TbSettingsTunDnsMode" xml:space="preserve">
     <value>Режим DNS</value>
   </data>

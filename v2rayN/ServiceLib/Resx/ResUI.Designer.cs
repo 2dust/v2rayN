@@ -5374,15 +5374,6 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
-        ///   查找类似 Stack 的本地化字符串。
-        /// </summary>
-        public static string TbSettingsTunStack {
-            get {
-                return ResourceManager.GetString("TbSettingsTunStack", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   查找类似 Strict Route 的本地化字符串。
         /// </summary>
         public static string TbSettingsTunStrictRoute {

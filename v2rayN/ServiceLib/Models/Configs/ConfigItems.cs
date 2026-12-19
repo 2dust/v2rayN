@@ -138,7 +138,6 @@ public class TunModeItem
     public bool AutoRoute { get; set; } = true;
     public bool StrictRoute { get; set; } = true;
     public bool XrayRouteOnly { get; set; } = true;
-    public string Stack { get; set; }
     public int Mtu { get; set; }
     public bool EnableIPv6Address { get; set; }
     public string IcmpRouting { get; set; }
