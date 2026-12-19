@@ -108,12 +108,11 @@ public class Inbound4Sbox
     public string tag { get; set; }
     public string listen { get; set; }
     public int? listen_port { get; set; }
-    public string interface_name { get; set; }
+    public string? interface_name { get; set; }
     public List<string>? address { get; set; }
     public int? mtu { get; set; }
     public bool? auto_route { get; set; }
     public bool? strict_route { get; set; }
-    public string? stack { get; set; }
     public string? dns_mode { get; set; }
     public List<User4Sbox> users { get; set; }
     public List<string>? route_exclude_address { get; set; }

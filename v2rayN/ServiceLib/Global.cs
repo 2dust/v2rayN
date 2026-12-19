@@ -619,13 +619,6 @@ public class Global
         65535
     ];
 
-    public static readonly List<string> TunStacks =
-    [
-        "gvisor",
-        "system",
-        "mixed"
-    ];
-
     public const string TunDnsModeDefault = "Default";
 
     public static readonly List<string> TunDnsModes =

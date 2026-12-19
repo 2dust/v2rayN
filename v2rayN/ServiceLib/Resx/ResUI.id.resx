@@ -1056,9 +1056,6 @@
   <data name="TbSettingsTunStrictRoute" xml:space="preserve">
     <value>Strict Route</value>
   </data>
-  <data name="TbSettingsTunStack" xml:space="preserve">
-    <value>Stack</value>
-  </data>
   <data name="TbSettingsTunDnsMode" xml:space="preserve">
     <value>Mode DNS</value>
   </data>
