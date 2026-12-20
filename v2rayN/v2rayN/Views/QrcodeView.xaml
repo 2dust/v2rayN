@@ -22,7 +22,7 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Image
+            <Image AutomationProperties.Name="{x:Static resx:ResUI.menuShareServer}"
                 x:Name="imgQrcode"
                 Grid.Row="0"
                 Width="{StaticResource QrcodeWidth}"
@@ -30,6 +30,7 @@
                 Stretch="UniformToFill" />
 
             <TextBox
+                AutomationProperties.Name="{x:Static resx:ResUI.LvUrl}"
                 x:Name="txtContent"
                 Grid.Row="1"
                 Width="{StaticResource QrcodeWidth}"

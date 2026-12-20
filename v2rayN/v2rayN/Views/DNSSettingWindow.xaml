@@ -1,4 +1,4 @@
-<base:WindowBase
+﻿<base:WindowBase
     x:Class="v2rayN.Views.DNSSettingWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -79,6 +79,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbDomesticDNS}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbDomesticDNS}"
                             x:Name="cmbDirectDNS"
                             Grid.Row="1"
                             Grid.Column="1"
@@ -103,6 +104,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbRemoteDNS}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbRemoteDNS}"
                             x:Name="cmbRemoteDNS"
                             Grid.Row="2"
                             Grid.Column="1"
@@ -127,6 +129,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbBootstrapDNS}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbBootstrapDNS}"
                             x:Name="cmbBootstrapDNS"
                             Grid.Row="3"
                             Grid.Column="1"
@@ -151,6 +154,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbDirectResolveStrategy}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbDirectResolveStrategy}"
                             x:Name="cmbDirectDNSStrategy"
                             Grid.Row="5"
                             Grid.Column="1"
@@ -175,6 +179,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbRemoteResolveStrategy}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbRemoteResolveStrategy}"
                             x:Name="cmbRemoteDNSStrategy"
                             Grid.Row="6"
                             Grid.Column="1"
@@ -199,6 +204,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbProxyDialResolveStrategy}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbProxyDialResolveStrategy}"
                             x:Name="cmbProxyDialDNSStrategy"
                             Grid.Row="7"
                             Grid.Column="1"
@@ -223,6 +229,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbParallelQuery}" />
                         <ToggleButton
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbParallelQuery}"
                             x:Name="togParallelQuery"
                             Grid.Row="8"
                             Grid.Column="1"
@@ -237,6 +244,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbServeStale}" />
                         <ToggleButton
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbServeStale}"
                             x:Name="togServeStale"
                             Grid.Row="9"
                             Grid.Column="1"
@@ -251,6 +259,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbEnableHappyEyeballs}" />
                         <ToggleButton
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbEnableHappyEyeballs}"
                             x:Name="togEnableHappyEyeballs"
                             Grid.Row="10"
                             Grid.Column="1"
@@ -306,6 +315,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbSettingsUseSystemHosts}" />
                         <ToggleButton
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsUseSystemHosts}"
                             x:Name="togUseSystemHosts"
                             Grid.Row="1"
                             Grid.Column="1"
@@ -320,6 +330,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbAddCommonDNSHosts}" />
                         <ToggleButton
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbAddCommonDNSHosts}"
                             x:Name="togAddCommonHosts"
                             Grid.Row="2"
                             Grid.Column="1"
@@ -340,11 +351,13 @@
                             </Grid.ColumnDefinitions>
 
                             <ToggleButton
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbFakeIP}"
                                 x:Name="togFakeIP"
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin8}"
                                 HorizontalAlignment="Left" />
                             <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbFakeIP}"
                                 x:Name="cmbFakeIPRange"
                                 Grid.Column="1"
                                 Margin="{StaticResource Margin8}"
@@ -374,12 +387,14 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <ToggleButton
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbFakeIPv6}"
                                 x:Name="togFakeIPv6"
                                 Grid.Column="0"
                                 Margin="{StaticResource Margin8}"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Center" />
                             <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbFakeIPv6}"
                                 x:Name="cmbFakeIPv6Range"
                                 Grid.Column="1"
                                 Margin="{StaticResource Margin8}"
@@ -405,6 +420,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbBlockSVCBHTTPSQueries}" />
                         <ToggleButton
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbBlockSVCBHTTPSQueries}"
                             x:Name="togBlockBindingQuery"
                             Grid.Row="5"
                             Grid.Column="1"
@@ -427,6 +443,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbBlockAAAAQueries}" />
                         <ToggleButton
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbBlockAAAAQueries}"
                             x:Name="togBlockAAAAQuery"
                             Grid.Row="6"
                             Grid.Column="1"
@@ -449,6 +466,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbValidateDirectExpectedIPs}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbValidateDirectExpectedIPs}"
                             x:Name="cmbDirectExpectedIPs"
                             Grid.Row="7"
                             Grid.Column="1"
@@ -474,6 +492,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbDNSHostsConfig}" />
                         <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbDNSHostsConfig}"
                             x:Name="txtHosts"
                             Grid.Row="9"
                             Grid.Column="0"
@@ -505,6 +524,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbCustomDNSEnable}" />
                             <ToggleButton
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbCustomDNSEnable}"
                                 x:Name="togRayCustomDNSEnableCompatible"
                                 Margin="{StaticResource Margin8}"
                                 HorizontalAlignment="Left" />
@@ -515,7 +535,10 @@
                                 Margin="{StaticResource Margin8}"
                                 VerticalAlignment="Center"
                                 Style="{StaticResource ToolbarTextBlock}">
-                                <Hyperlink Click="linkDnsObjectDoc_Click">
+                                <Hyperlink
+                                    AutomationProperties.Name="{x:Static resx:ResUI.TbDnsObjectDoc}"
+                                    Click="linkDnsObjectDoc_Click">
+
                                     <TextBlock Text="{x:Static resx:ResUI.TbDnsObjectDoc}" />
                                     <materialDesign:PackIcon Kind="Link" />
                                 </Hyperlink>
@@ -536,6 +559,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbSettingsUseSystemHosts}" />
                             <ToggleButton
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsUseSystemHosts}"
                                 x:Name="togUseSystemHostsCompatible"
                                 Margin="{StaticResource Margin8}"
                                 HorizontalAlignment="Left" />
@@ -548,6 +572,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbSettingsDomainStrategy4Freedom}" />
                             <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsDomainStrategy4Freedom}"
                                 x:Name="cmbdomainStrategy4FreedomCompatible"
                                 Width="150"
                                 Margin="{StaticResource Margin8}"
@@ -561,6 +586,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}" />
                             <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}"
                                 x:Name="cmbdomainDNSAddressCompatible"
                                 Width="150"
                                 Margin="{StaticResource Margin8}"
@@ -577,6 +603,7 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbCustomDnsRay}"
                             x:Name="txtnormalDNSCompatible"
                             Grid.Column="0"
                             VerticalAlignment="Stretch"
@@ -590,6 +617,7 @@
                         <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
 
                         <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsTunMode}"
                             x:Name="txttunDNSCompatible"
                             Grid.Column="2"
                             VerticalAlignment="Stretch"
@@ -618,6 +646,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbCustomDNSEnable}" />
                             <ToggleButton
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbCustomDNSEnable}"
                                 x:Name="togSBCustomDNSEnableCompatible"
                                 Margin="{StaticResource Margin8}"
                                 HorizontalAlignment="Left" />
@@ -628,7 +657,10 @@
                                 Margin="{StaticResource Margin8}"
                                 VerticalAlignment="Center"
                                 Style="{StaticResource ToolbarTextBlock}">
-                                <Hyperlink Click="linkDnsSingboxObjectDoc_Click">
+                                <Hyperlink
+                                    AutomationProperties.Name="{x:Static resx:ResUI.TbDnsSingboxObjectDoc}"
+                                    Click="linkDnsSingboxObjectDoc_Click">
+
                                     <TextBlock Text="{x:Static resx:ResUI.TbDnsSingboxObjectDoc}" />
                                     <materialDesign:PackIcon Kind="Link" />
                                 </Hyperlink>
@@ -649,6 +681,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbSettingsDomainStrategy4Out}" />
                             <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsDomainStrategy4Out}"
                                 x:Name="cmbdomainStrategy4OutCompatible"
                                 Width="150"
                                 Margin="{StaticResource Margin8}"
@@ -662,6 +695,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}" />
                             <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsDomainDNSAddress}"
                                 x:Name="cmbdomainDNSAddress2Compatible"
                                 Width="150"
                                 Margin="{StaticResource Margin8}"
@@ -678,6 +712,7 @@
                         </Grid.ColumnDefinitions>
 
                         <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbCustomDnsSingbox}"
                             x:Name="txtnormalDNS2Compatible"
                             Grid.Column="0"
                             VerticalAlignment="Stretch"
@@ -691,6 +726,7 @@
                         <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
 
                         <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsTunMode}"
                             x:Name="txttunDNS2Compatible"
                             Grid.Column="2"
                             VerticalAlignment="Stretch"

@@ -22,6 +22,7 @@
             Orientation="Horizontal">
 
             <TextBox
+                AutomationProperties.Name="{x:Static resx:ResUI.ConnectionsHostFilterTitle}"
                 x:Name="txtHostFilter"
                 Width="200"
                 Margin="{StaticResource MarginLeftRight8}"
@@ -31,6 +32,7 @@
                 Style="{StaticResource DefTextBox}" />
 
             <Button
+                AutomationProperties.Name="{x:Static resx:ResUI.menuConnectionCloseAll}"
                 x:Name="btnConnectionCloseAll"
                 Width="24"
                 Height="24"
@@ -41,6 +43,7 @@
             </Button>
 
             <Button
+                AutomationProperties.Name="{x:Static resx:ResUI.menuProfileAutofitColumnWidth}"
                 x:Name="btnAutofitColumnWidth"
                 Width="24"
                 Height="24"
@@ -56,12 +59,14 @@
                 Style="{StaticResource ToolbarTextBlock}"
                 Text="{x:Static resx:ResUI.TbAutoRefresh}" />
             <ToggleButton
+                AutomationProperties.Name="{x:Static resx:ResUI.TbAutoRefresh}"
                 x:Name="togAutoRefresh"
                 Margin="{StaticResource MarginLeftRight8}"
                 HorizontalAlignment="Left" />
         </WrapPanel>
 
         <DataGrid
+            AutomationProperties.Name="{x:Static resx:ResUI.TbConnections}"
             x:Name="lstConnections"
             AutoGenerateColumns="False"
             BorderThickness="1"

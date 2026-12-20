@@ -82,6 +82,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.TbRemarks}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbRemarks}"
                     x:Name="txtRemarks"
                     Grid.Row="1"
                     Grid.Column="1"
@@ -97,6 +98,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.TbCoreType}" />
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbCoreType}"
                     x:Name="cmbCoreType"
                     Grid.Row="2"
                     Grid.Column="1"
@@ -123,6 +125,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbPolicyGroupType}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPolicyGroupType}"
                         x:Name="cmbPolicyGroupType"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -160,12 +163,14 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.menuSubscription}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.menuSubscription}"
                         x:Name="cmbSubChildItems"
                         Grid.Row="0"
                         Grid.Column="1"
                         Width="600"
                         Margin="{StaticResource Margin4}"
                         DisplayMemberPath="Remarks"
+                        ItemContainerStyle="{StaticResource AutoNameComboBoxItem}"
                         Style="{StaticResource DefComboBox}" />
                     <TextBlock
                         Grid.Row="0"
@@ -184,6 +189,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.LvFilter}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.LvFilter}"
                         x:Name="cmbFilter"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -197,6 +203,7 @@
 
             <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.menuServerList2}">
                 <DataGrid
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuServerList2}"
                     x:Name="lstChild"
                     AutoGenerateColumns="False"
                     BorderThickness="1"
@@ -276,6 +283,7 @@
             </TabItem>
             <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.menuServerListPreview}">
                 <DataGrid
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuServerListPreview}"
                     x:Name="lstPreviewChild"
                     AutoGenerateColumns="False"
                     BorderThickness="1"

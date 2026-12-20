@@ -81,6 +81,7 @@
                         ToolTip="{x:Static resx:ResUI.MsgServerTitle}" />
                 </WrapPanel>
                 <DataGrid
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuServers}"
                     x:Name="lstProfiles"
                     materialDesign:DataGridAssist.CellPadding="2,2"
                     AutoGenerateColumns="False"

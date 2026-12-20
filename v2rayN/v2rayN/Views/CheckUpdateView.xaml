@@ -30,6 +30,7 @@
                 Style="{StaticResource ToolbarTextBlock}"
                 Text="{x:Static resx:ResUI.TbSettingsEnableUpdateViaProxy}" />
             <ToggleButton
+                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsEnableUpdateViaProxy}"
                 x:Name="togEnableUpdateViaProxy"
                 Margin="{StaticResource Margin8}"
                 HorizontalAlignment="Left" />
@@ -52,6 +53,7 @@
 
         <StackPanel>
             <ListView
+                AutomationProperties.Name="{x:Static resx:ResUI.menuCheckUpdate}"
                 x:Name="lstCheckUpdates"
                 BorderThickness="1"
                 ItemContainerStyle="{StaticResource lvItemSelected}">
@@ -78,6 +80,7 @@
                                     <ColumnDefinition Width="3*" />
                                 </Grid.ColumnDefinitions>
                                 <ToggleButton
+                                    AutomationProperties.Name="{Binding CoreTypeForStorage}"
                                     x:Name="togAutoRefresh"
                                     Grid.Column="0"
                                     Margin="{StaticResource Margin8}"
@@ -90,6 +93,7 @@
                                     Margin="{StaticResource MarginLeftRight4}"
                                     Visibility="{Binding ShowCheckPreRelease, Converter={StaticResource BoolToVisConverter}}">
                                     <ToggleButton
+                                        AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsEnableCheckPreReleaseUpdate}"
                                         Margin="{StaticResource Margin4}"
                                         HorizontalAlignment="Left"
                                         VerticalAlignment="Center"

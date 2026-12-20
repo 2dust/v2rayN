@@ -122,6 +122,7 @@
                             Text="{x:Static resx:ResUI.menuRemoteBackupAndRestore}" />
 
                         <materialDesign:PopupBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.menuRemoteBackupAndRestore}"
                             HorizontalAlignment="Right"
                             StaysOpen="True"
                             Style="{StaticResource MaterialDesignToolForegroundPopupBox}">
@@ -147,6 +148,7 @@
                                         Text="{x:Static resx:ResUI.LvWebDavUrl}" />
 
                                     <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.LvWebDavUrl}"
                                         x:Name="txtWebDavUrl"
                                         Grid.Row="0"
                                         Grid.Column="1"
@@ -164,6 +166,7 @@
                                         Text="{x:Static resx:ResUI.LvWebDavUserName}" />
 
                                     <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.LvWebDavUserName}"
                                         x:Name="txtWebDavUserName"
                                         Grid.Row="1"
                                         Grid.Column="1"
@@ -180,6 +183,7 @@
                                         Text="{x:Static resx:ResUI.LvWebDavPassword}" />
 
                                     <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.LvWebDavPassword}"
                                         x:Name="txtWebDavPassword"
                                         Grid.Row="2"
                                         Grid.Column="1"
@@ -196,6 +200,7 @@
                                         Text="{x:Static resx:ResUI.LvWebDavDirName}" />
 
                                     <TextBox
+                                        AutomationProperties.Name="{x:Static resx:ResUI.LvWebDavDirName}"
                                         x:Name="txtWebDavDirName"
                                         Grid.Row="3"
                                         Grid.Column="1"

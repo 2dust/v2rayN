@@ -33,6 +33,7 @@
                 Style="{StaticResource ToolbarTextBlock}"
                 Text="{x:Static resx:ResUI.menuRulemode}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.menuRulemode}"
                 x:Name="cmbRulemode"
                 Width="100"
                 Margin="{StaticResource MarginLeftRight8}"
@@ -50,6 +51,7 @@
                 Style="{StaticResource ToolbarTextBlock}"
                 Text="{x:Static resx:ResUI.TbSorting}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbSorting}"
                 x:Name="cmbSorting"
                 Width="100"
                 Margin="{StaticResource MarginLeftRight8}"
@@ -60,6 +62,7 @@
             </ComboBox>
 
             <Button
+                AutomationProperties.Name="{x:Static resx:ResUI.menuProxiesReload}"
                 x:Name="menuProxiesReload"
                 Width="24"
                 Height="24"
@@ -70,6 +73,7 @@
             </Button>
 
             <Button
+                AutomationProperties.Name="{x:Static resx:ResUI.menuDelaytest}"
                 x:Name="menuGroupProxiesDelaytest"
                 Width="24"
                 Height="24"
@@ -85,12 +89,14 @@
                 Style="{StaticResource ToolbarTextBlock}"
                 Text="{x:Static resx:ResUI.TbAutoRefresh}" />
             <ToggleButton
+                AutomationProperties.Name="{x:Static resx:ResUI.TbAutoRefresh}"
                 x:Name="togAutoRefresh"
                 Margin="{StaticResource MarginLeftRight8}"
                 HorizontalAlignment="Left" />
         </WrapPanel>
         <DockPanel>
             <ListView
+                AutomationProperties.Name="{x:Static resx:ResUI.TbProxies}"
                 x:Name="lstProxyGroups"
                 Margin="{StaticResource MarginRight8}"
                 BorderThickness="0"
@@ -135,6 +141,7 @@
             </ListView>
 
             <ListView
+                AutomationProperties.Name="{x:Static resx:ResUI.TbProxies}"
                 x:Name="lstProxyDetails"
                 BorderThickness="0"
                 ItemContainerStyle="{StaticResource lvItemSelected}"

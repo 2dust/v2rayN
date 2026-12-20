@@ -75,6 +75,7 @@
                     Text="{x:Static resx:ResUI.TbRemarks}" />
 
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbRemarks}"
                     x:Name="txtRemarks"
                     Grid.Row="1"
                     Grid.Column="1"
@@ -92,6 +93,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.TbAddress}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbAddress}"
                     x:Name="txtAddress"
                     Grid.Row="2"
                     Grid.Column="1"
@@ -126,6 +128,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.TbCoreType}" />
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbCoreType}"
                     x:Name="cmbCoreType"
                     Grid.Row="3"
                     Grid.Column="1"
@@ -170,7 +173,7 @@
                         Grid.Column="1"
                         Margin="{StaticResource Margin4}"
                         Orientation="Horizontal">
-                        <ToggleButton x:Name="togDisplayLog" HorizontalAlignment="Left" />
+                        <ToggleButton x:Name="togDisplayLog" HorizontalAlignment="Left"  AutomationProperties.Name="{x:Static resx:ResUI.TbDisplayLog}"/>
                         <TextBlock
                             Margin="{StaticResource MarginLeftRight8}"
                             VerticalAlignment="Center"
@@ -186,6 +189,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbPreSocksPort}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPreSocksPort}"
                         x:Name="txtPreSocksPort"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -239,6 +243,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="Sing-Box Endpoint" />
                     <ToggleButton
+                        AutomationProperties.Name="Sing-Box Endpoint"
                         x:Name="togSingBoxEndpoint"
                         Grid.Row="0"
                         Grid.Column="1"

@@ -51,6 +51,11 @@ public partial class App
 
         base.OnStartup(e);
 
+        // Screen readers: announce the control that has the keyboard focus, skip the plain containers
+        AutomationFocusTargets.Register();
+        // Tab reaches the selected tab and then its page; Left/Right switch the tabs
+        AutomationTabs.Register();
+
         var mainWindowViewModel = new MainWindowViewModel();
         var viewFor = SimpleViewLocator.Instance.ResolveView(mainWindowViewModel);
         viewFor!.ViewModel = mainWindowViewModel;

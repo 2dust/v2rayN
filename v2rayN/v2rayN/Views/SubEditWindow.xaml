@@ -90,6 +90,7 @@
                     Text="{x:Static resx:ResUI.LvRemarks}" />
 
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvRemarks}"
                     x:Name="txtRemarks"
                     Grid.Row="1"
                     Grid.Column="1"
@@ -107,6 +108,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.LvUrl}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvUrl}"
                     x:Name="txtUrl"
                     Grid.Row="2"
                     Grid.Column="1"
@@ -118,6 +120,7 @@
                     TextWrapping="Wrap" />
 
                 <materialDesign:PopupBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvMoreUrl}"
                     Grid.Row="2"
                     Grid.Column="2"
                     HorizontalAlignment="Left"
@@ -130,6 +133,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.LvMoreUrl}" />
                         <TextBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.LvMoreUrl}"
                             x:Name="txtMoreUrl"
                             Width="400"
                             Margin="{StaticResource Margin4}"
@@ -155,12 +159,14 @@
                     Grid.Column="1"
                     Margin="{StaticResource Margin4}">
                     <ToggleButton
+                        AutomationProperties.Name="{x:Static resx:ResUI.LvEnabled}"
                         x:Name="togEnable"
                         Margin="{StaticResource Margin4}"
                         HorizontalAlignment="Left"
                         DockPanel.Dock="Left" />
 
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.LvAutoUpdateInterval}"
                         x:Name="txtAutoUpdateInterval"
                         Width="100"
                         Margin="{StaticResource Margin4}"
@@ -187,6 +193,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.LvFilter}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvFilter}"
                     x:Name="txtFilter"
                     Grid.Row="5"
                     Grid.Column="1"
@@ -204,6 +211,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.LvConvertTarget}" />
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvConvertTarget}"
                     x:Name="cmbConvertTarget"
                     Grid.Row="6"
                     Grid.Column="1"
@@ -219,6 +227,7 @@
                     VerticalAlignment="Center"
                     Text="{x:Static resx:ResUI.LvUserAgent}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvUserAgent}"
                     x:Name="txtUserAgent"
                     Grid.Row="7"
                     Grid.Column="1"
@@ -236,6 +245,7 @@
                     VerticalAlignment="Center"
                     Text="{x:Static resx:ResUI.LvPreResolve}" />
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvPreResolve}"
                     x:Name="cmbPreResolve"
                     Grid.Row="8"
                     Grid.Column="1"
@@ -253,6 +263,7 @@
                     Text="{x:Static resx:ResUI.LvRequestHeaders}" />
                 <StackPanel Grid.Row="9" Grid.Column="1">
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.LvRequestHeaders}"
                         x:Name="txtRequestHeaders"
                         Margin="{StaticResource Margin4}"
                         AcceptsReturn="True"
@@ -275,6 +286,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.LvSort}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvSort}"
                     x:Name="txtSort"
                     Grid.Row="10"
                     Grid.Column="1"
@@ -293,6 +305,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.LvPrevProfile}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvPrevProfile}"
                     x:Name="txtPrevProfile"
                     Grid.Row="11"
                     Grid.Column="1"
@@ -319,6 +332,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.LvNextProfile}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvNextProfile}"
                     x:Name="txtNextProfile"
                     Grid.Row="12"
                     Grid.Column="1"
@@ -345,6 +359,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.LvCustomCoreType}" />
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvCustomCoreType}"
                     x:Name="cmbCustomCoreType"
                     Grid.Row="13"
                     Grid.Column="1"
@@ -360,6 +375,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.TbPreSocksPort4Sub}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbPreSocksPort4Sub}"
                     x:Name="txtPreSocksPort"
                     Grid.Row="14"
                     Grid.Column="1"
@@ -378,6 +394,7 @@
                     Style="{StaticResource ToolbarTextBlock}"
                     Text="{x:Static resx:ResUI.LvMemo}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvMemo}"
                     x:Name="txtMemo"
                     Grid.Row="15"
                     Grid.Column="1"

@@ -316,6 +316,7 @@
                         </Menu>
 
                         <materialDesign:PopupBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsTheme}"
                             Padding="-2"
                             HorizontalAlignment="Right"
                             StaysOpen="True"
@@ -366,7 +367,9 @@
                             materialDesign:NavigationRailAssist.ShowSelectionBackground="True"
                             Style="{StaticResource MaterialDesignNavigationRailTabControl}"
                             TabStripPlacement="Left">
-                            <TabItem x:Name="tabMsgView1">
+                            <TabItem
+                                x:Name="tabMsgView1"
+                                AutomationProperties.Name="{x:Static resx:ResUI.MsgInformationTitle}">
                                 <TabItem.Header>
                                     <StackPanel>
                                         <materialDesign:PackIcon HorizontalAlignment="Center" Kind="MessageTextOutline" />
@@ -377,7 +380,9 @@
                                     </StackPanel>
                                 </TabItem.Header>
                             </TabItem>
-                            <TabItem x:Name="tabClashProxies1">
+                            <TabItem
+                                x:Name="tabClashProxies1"
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbProxies}">
                                 <TabItem.Header>
                                     <StackPanel>
                                         <materialDesign:PackIcon HorizontalAlignment="Center" Kind="ArrowDecisionOutline" />
@@ -388,7 +393,9 @@
                                     </StackPanel>
                                 </TabItem.Header>
                             </TabItem>
-                            <TabItem x:Name="tabClashConnections1">
+                            <TabItem
+                                x:Name="tabClashConnections1"
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbConnections}">
                                 <TabItem.Header>
                                     <StackPanel>
                                         <materialDesign:PackIcon HorizontalAlignment="Center" Kind="LanConnect" />
@@ -407,7 +414,9 @@
                             materialDesign:NavigationRailAssist.ShowSelectionBackground="True"
                             Style="{StaticResource MaterialDesignNavigationRailTabControl}"
                             TabStripPlacement="Left">
-                            <TabItem x:Name="tabProfiles2">
+                            <TabItem
+                                x:Name="tabProfiles2"
+                                AutomationProperties.Name="{x:Static resx:ResUI.menuServers}">
                                 <TabItem.Header>
                                     <StackPanel>
                                         <materialDesign:PackIcon HorizontalAlignment="Center" Kind="Server" />
@@ -418,7 +427,9 @@
                                     </StackPanel>
                                 </TabItem.Header>
                             </TabItem>
-                            <TabItem x:Name="tabMsgView2">
+                            <TabItem
+                                x:Name="tabMsgView2"
+                                AutomationProperties.Name="{x:Static resx:ResUI.MsgInformationTitle}">
                                 <TabItem.Header>
                                     <StackPanel>
                                         <materialDesign:PackIcon HorizontalAlignment="Center" Kind="MessageTextOutline" />
@@ -429,7 +440,9 @@
                                     </StackPanel>
                                 </TabItem.Header>
                             </TabItem>
-                            <TabItem x:Name="tabClashProxies2">
+                            <TabItem
+                                x:Name="tabClashProxies2"
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbProxies}">
                                 <TabItem.Header>
                                     <StackPanel>
                                         <materialDesign:PackIcon HorizontalAlignment="Center" Kind="ArrowDecisionOutline" />
@@ -440,7 +453,9 @@
                                     </StackPanel>
                                 </TabItem.Header>
                             </TabItem>
-                            <TabItem x:Name="tabClashConnections2">
+                            <TabItem
+                                x:Name="tabClashConnections2"
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbConnections}">
                                 <TabItem.Header>
                                     <StackPanel>
                                         <materialDesign:PackIcon HorizontalAlignment="Center" Kind="LanConnect" />

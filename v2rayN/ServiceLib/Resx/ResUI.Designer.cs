@@ -2876,6 +2876,15 @@ namespace ServiceLib.Resx {
                 return ResourceManager.GetString("TbAutoSort", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   查找类似 Pane splitter 的本地化字符串。
+        /// </summary>
+        public static string TbSplitter {
+            get {
+                return ResourceManager.GetString("TbSplitter", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   查找类似 Block AAAA Queries 的本地化字符串。

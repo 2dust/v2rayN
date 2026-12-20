@@ -83,6 +83,7 @@
                         Text="{x:Static resx:ResUI.TbDisplayGUI}" />
 
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbDisplayGUI}"
                         x:Name="txtGlobalHotkey0"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -100,6 +101,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbClearSystemProxy}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbClearSystemProxy}"
                         x:Name="txtGlobalHotkey1"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -117,6 +119,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSetSystemProxy}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSetSystemProxy}"
                         x:Name="txtGlobalHotkey2"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -133,6 +136,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbNotChangeSystemProxy}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbNotChangeSystemProxy}"
                         x:Name="txtGlobalHotkey3"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -149,6 +153,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSystemProxyPac}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSystemProxyPac}"
                         x:Name="txtGlobalHotkey4"
                         Grid.Row="5"
                         Grid.Column="1"

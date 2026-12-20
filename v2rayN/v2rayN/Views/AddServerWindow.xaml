@@ -88,6 +88,7 @@
                         Grid.Column="2"
                         Orientation="Horizontal">
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbCoreType}"
                             x:Name="cmbCoreType"
                             Width="200"
                             Margin="{StaticResource Margin4}"
@@ -103,6 +104,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbRemarks}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbRemarks}"
                         x:Name="txtRemarks"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -118,6 +120,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbAddress}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbAddress}"
                         x:Name="txtAddress"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -133,6 +136,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbPort}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPort}"
                         x:Name="txtPort"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -172,6 +176,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId}"
                         x:Name="txtId"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -194,6 +199,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbAlterId}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbAlterId}"
                         x:Name="txtAlterId"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -210,6 +216,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSecurity}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSecurity}"
                         x:Name="cmbSecurity"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -225,6 +232,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
                     <ToggleButton
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsMuxEnabled}"
                         x:Name="togmuxEnabled"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -255,6 +263,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId3}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId3}"
                         x:Name="txtId3"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -270,6 +279,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSecurity3}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSecurity3}"
                         x:Name="cmbSecurity3"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -285,6 +295,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbUot}" />
                     <ToggleButton
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbUot}"
                         x:Name="togUotEnabled3"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -299,6 +310,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
                     <ToggleButton
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsMuxEnabled}"
                         x:Name="togmuxEnabled3"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -328,6 +340,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSecurity4}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSecurity4}"
                         x:Name="txtSecurity4"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -343,6 +356,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId4}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId4}"
                         x:Name="txtId4"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -360,6 +374,7 @@
                         Text="{x:Static resx:ResUI.TbHttpOutboundHeaders}"
                         Visibility="Collapsed" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbHttpOutboundHeaders}"
                         x:Name="txtHttpHeadersJson"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -400,6 +415,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId5}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId5}"
                         x:Name="txtId5"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -422,6 +438,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbFlow5}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbFlow5}"
                         x:Name="cmbFlow5"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -437,6 +454,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSecurity5}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSecurity5}"
                         x:Name="txtSecurity5"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -453,6 +471,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
                     <ToggleButton
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsMuxEnabled}"
                         x:Name="togmuxEnabled5"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -483,6 +502,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId3}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId3}"
                         x:Name="txtId6"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -498,6 +518,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbFlow5}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbFlow5}"
                         x:Name="cmbFlow6"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -513,6 +534,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSettingsMuxEnabled}" />
                     <ToggleButton
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsMuxEnabled}"
                         x:Name="togmuxEnabled6"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -546,6 +568,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId3}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId3}"
                         x:Name="txtId7"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -553,6 +576,7 @@
                         Margin="{StaticResource Margin4}"
                         Style="{StaticResource DefTextBox}" />
                     <materialDesign:PopupBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPath7}"
                         Grid.Row="1"
                         Grid.Column="2"
                         HorizontalAlignment="Left"
@@ -566,6 +590,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbPath7}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbPath7}"
                                 x:Name="txtPath7"
                                 Width="400"
                                 Margin="{StaticResource Margin4}"
@@ -577,12 +602,14 @@
                                 Text="{x:Static resx:ResUI.TbGeckoPacketSize}" />
                             <StackPanel Orientation="Horizontal">
                                 <TextBox
+                                    AutomationProperties.Name="Min"
                                     x:Name="txtMinGeckoPacketSize"
                                     Width="90"
                                     Margin="{StaticResource Margin4}"
                                     materialDesign:HintAssist.Hint="Min"
                                     Style="{StaticResource DefTextBox}" />
                                 <TextBox
+                                    AutomationProperties.Name="Max"
                                     x:Name="txtMaxGeckoPacketSize"
                                     Width="90"
                                     Margin="{StaticResource Margin4}"
@@ -595,6 +622,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbHy2RealmUrl}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbHy2RealmUrl}"
                                 x:Name="txtHy2RealmUrl"
                                 Width="400"
                                 Margin="{StaticResource Margin4}"
@@ -617,6 +645,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbPorts7}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPorts7}"
                         x:Name="txtPorts7"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -643,6 +672,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbHopInt7}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbHopInt7}"
                         x:Name="txtHopInt7"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -663,12 +693,14 @@
                         Grid.Column="1"
                         Orientation="Horizontal">
                         <TextBox
+                            AutomationProperties.Name="Up"
                             x:Name="txtUpMbps7"
                             Width="90"
                             Margin="{StaticResource Margin4}"
                             materialDesign:HintAssist.Hint="Up"
                             Style="{StaticResource DefTextBox}" />
                         <TextBox
+                            AutomationProperties.Name="Down"
                             x:Name="txtDownMbps7"
                             Width="90"
                             Margin="{StaticResource Margin4}"
@@ -699,6 +731,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId}"
                         x:Name="txtId8"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -714,6 +747,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId3}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId3}"
                         x:Name="txtSecurity8"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -729,6 +763,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbHeaderType8}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbHeaderType8}"
                         x:Name="cmbCongestionControl8"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -763,6 +798,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbPrivateKey}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPrivateKey}"
                         x:Name="txtId9"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -778,6 +814,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbPublicKey}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPublicKey}"
                         x:Name="txtPublicKey9"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -794,6 +831,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbPreSharedKey}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPreSharedKey}"
                         x:Name="txtPreSharedKey9"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -810,6 +848,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbReserved}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbReserved}"
                         x:Name="txtPath9"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -826,6 +865,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbLocalAddress}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbLocalAddress}"
                         x:Name="txtRequestHost9"
                         Grid.Row="5"
                         Grid.Column="1"
@@ -842,6 +882,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbMtu}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbMtu}"
                         x:Name="txtShortId9"
                         Grid.Row="6"
                         Grid.Column="1"
@@ -859,6 +900,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbDNS}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbDNS}"
                         x:Name="txtDns"
                         Grid.Row="7"
                         Grid.Column="1"
@@ -890,6 +932,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId3}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId3}"
                         x:Name="txtId11"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -922,6 +965,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbUsername}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbUsername}"
                         x:Name="txtId12"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -937,6 +981,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId3}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId3}"
                         x:Name="txtSecurity12"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -957,10 +1002,12 @@
                         VerticalAlignment="Center"
                         Orientation="Horizontal">
                         <ToggleButton
+                            AutomationProperties.Name="QUIC"
                             x:Name="togNaiveQuic12"
                             Margin="{StaticResource Margin4}"
                             HorizontalAlignment="Left" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbHeaderType8}"
                             x:Name="cmbCongestionControl12"
                             Width="200"
                             Margin="{StaticResource Margin4}"
@@ -977,6 +1024,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbInsecureConcurrency}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbInsecureConcurrency}"
                         x:Name="txtInsecureConcurrency12"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -993,6 +1041,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbUot}" />
                     <ToggleButton
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbUot}"
                         x:Name="togUotEnabled12"
                         Grid.Row="5"
                         Grid.Column="1"
@@ -1025,6 +1074,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbUsername}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbUsername}"
                         x:Name="txtId14"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -1040,6 +1090,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbId3}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbId3}"
                         x:Name="txtSecurity14"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -1055,6 +1106,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbPath}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPath}"
                         x:Name="txtPath14"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -1070,6 +1122,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbHttpOutboundHeaders}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbHttpOutboundHeaders}"
                         x:Name="txtHeaders14"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -1091,6 +1144,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbWarp}" />
                     <materialDesign:PopupBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbWarp}"
                         Grid.Row="5"
                         Grid.Column="1"
                         HorizontalAlignment="Left"
@@ -1110,6 +1164,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbPrivateKey}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbPrivateKey}"
                                 x:Name="txtWarpPrivateKey"
                                 Width="400"
                                 Margin="{StaticResource Margin4}"
@@ -1120,6 +1175,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbPublicKey}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbPublicKey}"
                                 x:Name="txtWarpPublicKey"
                                 Width="400"
                                 Margin="{StaticResource Margin4}"
@@ -1130,6 +1186,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbLocalAddress}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbLocalAddress}"
                                 x:Name="txtWarpAddress"
                                 Width="400"
                                 Margin="{StaticResource Margin4}"
@@ -1173,6 +1230,7 @@
                             Style="{StaticResource ToolbarTextBlock}"
                             Text="{x:Static resx:ResUI.TbNetwork}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbNetwork}"
                             x:Name="cmbNetwork"
                             Grid.Column="1"
                             Width="200"
@@ -1206,6 +1264,7 @@
                                     Style="{StaticResource ToolbarTextBlock}"
                                     Text="{x:Static resx:ResUI.TransportHeaderType1}" />
                                 <ComboBox
+                                    AutomationProperties.Name="{x:Static resx:ResUI.TransportHeaderType1}"
                                     x:Name="cmbHeaderTypeRaw"
                                     Grid.Row="0"
                                     Grid.Column="1"
@@ -1234,6 +1293,7 @@
                                     Style="{StaticResource ToolbarTextBlock}"
                                     Text="{x:Static resx:ResUI.TbCamouflageDomain}" />
                                 <TextBox
+                                    AutomationProperties.Name="{x:Static resx:ResUI.TbCamouflageDomain}"
                                     x:Name="txtRequestHostRaw"
                                     Grid.Row="0"
                                     Grid.Column="1"
@@ -1248,6 +1308,7 @@
                                     Style="{StaticResource ToolbarTextBlock}"
                                     Text="{x:Static resx:ResUI.TbPath}" />
                                 <TextBox
+                                    AutomationProperties.Name="{x:Static resx:ResUI.TbPath}"
                                     x:Name="txtPathRaw"
                                     Grid.Row="1"
                                     Grid.Column="1"
@@ -1276,6 +1337,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TransportHeaderType5}" />
                             <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TransportHeaderType5}"
                                 x:Name="cmbHeaderTypeXhttp"
                                 Grid.Row="0"
                                 Grid.Column="1"
@@ -1290,6 +1352,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbHost}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbHost}"
                                 x:Name="txtRequestHostXhttp"
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -1304,6 +1367,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbPath}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbPath}"
                                 x:Name="txtPathXhttp"
                                 Grid.Row="2"
                                 Grid.Column="1"
@@ -1319,6 +1383,7 @@
                                 Text="{x:Static resx:ResUI.TransportExtra}"
                                 TextWrapping="Wrap" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TransportExtra}"
                                 x:Name="txtExtraXhttp"
                                 Grid.Row="3"
                                 Grid.Column="1"
@@ -1351,6 +1416,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TransportHeaderType2}" />
                             <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TransportHeaderType2}"
                                 x:Name="cmbHeaderTypeKcp"
                                 Grid.Row="0"
                                 Grid.Column="1"
@@ -1366,6 +1432,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbMtu}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbMtu}"
                                 x:Name="txtKcpMtu"
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -1381,6 +1448,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="Seed" />
                             <TextBox
+                                AutomationProperties.Name="Seed"
                                 x:Name="txtKcpSeed"
                                 Grid.Row="2"
                                 Grid.Column="1"
@@ -1408,6 +1476,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TransportHeaderType4}" />
                             <ComboBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TransportHeaderType4}"
                                 x:Name="cmbHeaderTypeGrpc"
                                 Grid.Row="0"
                                 Grid.Column="1"
@@ -1422,6 +1491,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TransportRequestHostTip5}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TransportRequestHostTip5}"
                                 x:Name="txtRequestHostGrpc"
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -1436,6 +1506,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TransportPathTip4}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TransportPathTip4}"
                                 x:Name="txtPathGrpc"
                                 Grid.Row="2"
                                 Grid.Column="1"
@@ -1461,6 +1532,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbHost}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbHost}"
                                 x:Name="txtRequestHostWs"
                                 Grid.Row="0"
                                 Grid.Column="1"
@@ -1475,6 +1547,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbPath}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbPath}"
                                 x:Name="txtPathWs"
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -1500,6 +1573,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbHost}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbHost}"
                                 x:Name="txtRequestHostHttpupgrade"
                                 Grid.Row="0"
                                 Grid.Column="1"
@@ -1514,6 +1588,7 @@
                                 Style="{StaticResource ToolbarTextBlock}"
                                 Text="{x:Static resx:ResUI.TbPath}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbPath}"
                                 x:Name="txtPathHttpupgrade"
                                 Grid.Row="1"
                                 Grid.Column="1"
@@ -1537,6 +1612,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbFinalmask}" />
                     <materialDesign:PopupBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbFinalmask}"
                         Grid.Row="0"
                         Grid.Column="1"
                         HorizontalAlignment="Left"
@@ -1545,6 +1621,7 @@
                         Style="{StaticResource MaterialDesignToolForegroundPopupBox}">
                         <StackPanel>
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbFinalmask}"
                                 x:Name="txtFinalmask"
                                 Width="400"
                                 Margin="{StaticResource Margin4}"
@@ -1585,6 +1662,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbStreamSecurity}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbStreamSecurity}"
                         x:Name="cmbStreamSecurity"
                         Grid.Row="0"
                         Grid.Column="1"
@@ -1620,6 +1698,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSNI}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSNI}"
                         x:Name="txtSNI"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -1636,6 +1715,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbFingerprint}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbFingerprint}"
                         x:Name="cmbFingerprint"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -1652,6 +1732,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbAlpn}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbAlpn}"
                         x:Name="cmbAlpn"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -1667,6 +1748,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbAllowInsecure}" />
                     <ToggleButton
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbAllowInsecure}"
                         x:Name="togAllowInsecure"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -1681,6 +1763,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbEchConfigList}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbEchConfigList}"
                         x:Name="txtEchConfigList"
                         Grid.Row="5"
                         Grid.Column="1"
@@ -1697,6 +1780,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbVerifyPeerCertByName}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbVerifyPeerCertByName}"
                         x:Name="txtVerifyPeerCertByName"
                         Grid.Row="6"
                         Grid.Column="1"
@@ -1723,6 +1807,7 @@
                             VerticalAlignment="Center"
                             Style="{StaticResource ToolbarTextBlock}" />
                         <materialDesign:PopupBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbCertPinning}"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Center"
                             StaysOpen="True"
@@ -1757,6 +1842,7 @@
                                     <Run FontWeight="Bold" Text="{x:Static resx:ResUI.TbXrayOnly}" />
                                 </TextBlock>
                                 <TextBox
+                                    AutomationProperties.Name="{x:Static resx:ResUI.TbCertPinning}"
                                     x:Name="txtCertSha256Pinning"
                                     Width="400"
                                     Margin="{StaticResource Margin4}"
@@ -1770,6 +1856,7 @@
                                     Text="{x:Static resx:ResUI.TbFullCertTips}"
                                     TextWrapping="Wrap" />
                                 <TextBox
+                                    AutomationProperties.Name="{x:Static resx:ResUI.TbFullCertTips}"
                                     x:Name="txtCert"
                                     Width="400"
                                     Margin="{StaticResource Margin4}"
@@ -1809,6 +1896,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSNI}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSNI}"
                         x:Name="txtSNI2"
                         Grid.Row="0"
                         Grid.Column="1"
@@ -1825,6 +1913,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbFingerprint}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbFingerprint}"
                         x:Name="cmbFingerprint2"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -1841,6 +1930,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbPublicKey}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPublicKey}"
                         x:Name="txtPublicKey"
                         Grid.Row="2"
                         Grid.Column="1"
@@ -1857,6 +1947,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbShortId}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbShortId}"
                         x:Name="txtShortId"
                         Grid.Row="3"
                         Grid.Column="1"
@@ -1873,6 +1964,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbSpiderX}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbSpiderX}"
                         x:Name="txtSpiderX"
                         Grid.Row="4"
                         Grid.Column="1"
@@ -1889,6 +1981,7 @@
                         Style="{StaticResource ToolbarTextBlock}"
                         Text="{x:Static resx:ResUI.TbMldsa65Verify}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbMldsa65Verify}"
                         x:Name="txtMldsa65Verify"
                         Grid.Row="5"
                         Grid.Column="1"

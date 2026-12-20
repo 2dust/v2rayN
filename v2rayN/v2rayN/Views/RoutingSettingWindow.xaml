@@ -1,4 +1,4 @@
-<base:WindowBase
+﻿<base:WindowBase
     x:Class="v2rayN.Views.RoutingSettingWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -29,8 +29,9 @@
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 ClipToBounds="True"
+                KeyboardNavigation.TabNavigation="Continue"
                 Style="{StaticResource MaterialDesignToolBar}">
-                <Button x:Name="menuRoutingAdvancedAdd2">
+                <Button x:Name="menuRoutingAdvancedAdd2" AutomationProperties.Name="{x:Static resx:ResUI.menuRoutingAdvancedAdd}">
                     <StackPanel Orientation="Horizontal">
                         <materialDesign:PackIcon
                             Margin="{StaticResource MarginRight8}"
@@ -40,7 +41,7 @@
                     </StackPanel>
                 </Button>
                 <Separator />
-                <Button x:Name="menuRoutingAdvancedImportRules2">
+                <Button x:Name="menuRoutingAdvancedImportRules2" AutomationProperties.Name="{x:Static resx:ResUI.menuRoutingAdvancedImportRules}">
                     <StackPanel Orientation="Horizontal">
                         <materialDesign:PackIcon
                             Margin="{StaticResource MarginRight8}"
@@ -68,12 +69,16 @@
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center"
                 Style="{StaticResource ToolbarTextBlock}">
-                <Hyperlink Click="linkdomainStrategy_Click">
+                <Hyperlink
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy}"
+                    Click="linkdomainStrategy_Click">
+
                     <TextBlock Text="{x:Static resx:ResUI.TbdomainStrategy}" />
                     <materialDesign:PackIcon Kind="Link" />
                 </Hyperlink>
             </TextBlock>
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy}"
                 x:Name="cmbdomainStrategy"
                 Grid.Row="0"
                 Grid.Column="1"
@@ -87,12 +92,16 @@
                 Margin="{StaticResource Margin4}"
                 VerticalAlignment="Center"
                 Style="{StaticResource ToolbarTextBlock}">
-                <Hyperlink Click="linkdomainStrategy4Singbox_Click">
+                <Hyperlink
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy4Singbox}"
+                    Click="linkdomainStrategy4Singbox_Click">
+
                     <TextBlock Text="{x:Static resx:ResUI.TbdomainStrategy4Singbox}" />
                     <materialDesign:PackIcon Kind="Link" />
                 </Hyperlink>
             </TextBlock>
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy4Singbox}"
                 x:Name="cmbdomainStrategy4Singbox"
                 Grid.Row="1"
                 Grid.Column="1"
@@ -104,6 +113,7 @@
         <TabControl x:Name="tabAdvanced">
             <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.TbRoutingTabRuleList}">
                 <DataGrid
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuRouting}"
                     x:Name="lstRoutings"
                     AutoGenerateColumns="False"
                     BorderThickness="1"

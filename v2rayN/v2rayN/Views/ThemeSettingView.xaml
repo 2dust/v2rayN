@@ -33,6 +33,7 @@
                 Style="{StaticResource ToolbarTextBlock}"
                 Text="{x:Static resx:ResUI.TbSettingsTheme}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsTheme}"
                 x:Name="cmbCurrentTheme"
                 Grid.Row="1"
                 Grid.Column="1"
@@ -47,12 +48,14 @@
                 Style="{StaticResource ToolbarTextBlock}"
                 Text="{x:Static resx:ResUI.TbSettingsColor}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsColor}"
                 x:Name="cmbSwatches"
                 Grid.Row="2"
                 Grid.Column="1"
                 Width="120"
                 Margin="{StaticResource Margin8}"
                 DisplayMemberPath="Name"
+                ItemContainerStyle="{StaticResource AutoNameComboBoxItem}"
                 Style="{StaticResource DefComboBox}" />
 
             <TextBlock
@@ -62,6 +65,7 @@
                 Style="{StaticResource ToolbarTextBlock}"
                 Text="{x:Static resx:ResUI.TbSettingsFontSize}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsFontSize}"
                 x:Name="cmbCurrentFontSize"
                 Grid.Row="3"
                 Grid.Column="1"
@@ -76,12 +80,14 @@
                 Style="{StaticResource ToolbarTextBlock}"
                 Text="{x:Static resx:ResUI.TbSettingsLanguage}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsLanguage}"
                 x:Name="cmbCurrentLanguage"
                 Grid.Row="4"
                 Grid.Column="1"
                 Width="120"
                 Margin="{StaticResource Margin8}"
                 DisplayMemberPath="Display"
+                ItemContainerStyle="{StaticResource AutoNameComboBoxItem}"
                 SelectedValuePath="Value"
                 Style="{StaticResource DefComboBox}" />
         </Grid>

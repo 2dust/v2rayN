@@ -74,6 +74,7 @@
                 IsChecked="True" />
         </WrapPanel>
         <TextBox
+            AutomationProperties.Name="{x:Static resx:ResUI.MsgInformationTitle}"
             Name="txtMsg"
             VerticalAlignment="Stretch"
             AcceptsReturn="True"

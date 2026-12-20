@@ -6,7 +6,7 @@
     xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
     ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
-        <ResourceDictionary xmlns:system="clr-namespace:System;assembly=mscorlib">
+        <ResourceDictionary xmlns:common="clr-namespace:v2rayN.Common" xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib" xmlns:system="clr-namespace:System;assembly=mscorlib">
             <ResourceDictionary.MergedDictionaries>
                 <materialDesign:BundledTheme
                     BaseTheme="Light"
@@ -87,8 +87,17 @@
             <Style TargetType="{x:Type TextBlock}">
                 <Setter Property="FontWeight" Value="Regular" />
             </Style>
+            <!--  Screen readers: these only host other controls, they have nothing to announce when they take the focus  -->
+            <Style TargetType="{x:Type ContentControl}">
+                <Setter Property="Focusable" Value="False" />
+            </Style>
+            <Style TargetType="{x:Type UserControl}">
+                <Setter Property="Focusable" Value="False" />
+            </Style>
+
             <Style x:Key="lvItemSelected" TargetType="{x:Type ListViewItem}">
                 <Setter Property="Margin" Value="2" />
+                <Setter Property="common:AutomationItemName.Auto" Value="True" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ListViewItem">
@@ -143,11 +152,26 @@
                 <Setter Property="FontSize" Value="{DynamicResource StdFontSize}" />
                 <Setter Property="HorizontalAlignment" Value="Left" />
             </Style>
+            <!--  Screen readers: data-bound items are otherwise announced as item.ToString() ("ServiceLib.Models.Entities.X").
+                  On a DataGrid the helper also names the cells and makes a read-only grid a single tab stop  -->
+            <Style
+                x:Key="AutoNameComboBoxItem"
+                BasedOn="{StaticResource MaterialDesignComboBoxItemStyle}"
+                TargetType="{x:Type ComboBoxItem}">
+                <Setter Property="common:AutomationItemName.Auto" Value="True" />
+            </Style>
             <Style
                 x:Key="DefDataGrid"
                 BasedOn="{StaticResource MaterialDesignDataGrid}"
                 TargetType="{x:Type DataGrid}">
                 <Setter Property="FontSize" Value="{DynamicResource StdFontSize}" />
+                <Setter Property="common:AutomationItemName.Auto" Value="True" />
+            </Style>
+            <!--  Screen readers: the splitters take the Tab key, so they need a name  -->
+            <Style
+                BasedOn="{StaticResource {x:Type GridSplitter}}"
+                TargetType="{x:Type GridSplitter}">
+                <Setter Property="AutomationProperties.Name" Value="{x:Static resx:ResUI.TbSplitter}" />
             </Style>
             <Style
                 x:Key="DefTextBox"
@@ -173,6 +197,7 @@
                 BasedOn="{StaticResource MaterialDesignChoiceChipPrimaryOutlineListBoxItem}"
                 TargetType="{x:Type ListBoxItem}">
                 <Setter Property="Margin" Value="-2,0" />
+                <Setter Property="common:AutomationItemName.Auto" Value="True" />
             </Style>
             <Style
                 x:Key="MyOutlinedTextComboBox"
@@ -218,8 +243,8 @@
             </Style>
             <Style
                 x:Key="ViewGlobal"
-                BasedOn="{StaticResource {x:Type UserControl}}"
                 TargetType="{x:Type UserControl}">
+                <Setter Property="Focusable" Value="False" />
                 <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
                 <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
                 <Setter Property="TextOptions.TextHintingMode" Value="Fixed" />
