@@ -38,6 +38,7 @@
                 </HyperlinkButton>
             </TextBlock>
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy}"
                 x:Name="cmbdomainStrategy"
                 Grid.Row="0"
                 Grid.Column="1"
@@ -56,6 +57,7 @@
                 </HyperlinkButton>
             </TextBlock>
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy4Singbox}"
                 x:Name="cmbdomainStrategy4Singbox"
                 Grid.Row="1"
                 Grid.Column="1"

@@ -29,6 +29,7 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.menuRulemode}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.menuRulemode}"
                 x:Name="cmbRulemode"
                 Width="100"
                 Margin="{StaticResource MarginLr8}">
@@ -44,6 +45,7 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.TbSorting}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbSorting}"
                 x:Name="cmbSorting"
                 Width="100"
                 Margin="{StaticResource MarginLr8}">
@@ -53,6 +55,7 @@
             </ComboBox>
 
             <Button
+                AutomationProperties.Name="{x:Static resx:ResUI.menuProxiesReload}"
                 x:Name="menuProxiesReload"
                 Margin="{StaticResource MarginLr8}"
                 Classes="IconButton Success"
@@ -63,6 +66,7 @@
             </Button>
 
             <Button
+                AutomationProperties.Name="{x:Static resx:ResUI.menuDelaytest}"
                 x:Name="menuGroupProxiesDelaytest"
                 Margin="{StaticResource MarginLr8}"
                 Classes="IconButton Success"
@@ -77,12 +81,14 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.TbAutoRefresh}" />
             <ToggleSwitch
+                AutomationProperties.Name="{x:Static resx:ResUI.TbAutoRefresh}"
                 x:Name="togAutoRefresh"
                 Margin="{StaticResource MarginLr8}"
                 HorizontalAlignment="Left" />
         </WrapPanel>
         <DockPanel>
             <ListBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbProxies}"
                 x:Name="lstProxyGroups"
                 DockPanel.Dock="Left"
                 ItemsSource="{Binding ProxyGroups}">
@@ -110,7 +116,7 @@
                 </ItemsControl.ItemTemplate>
             </ListBox>
 
-            <ListBox x:Name="lstProxyDetails" ItemsSource="{Binding ProxyDetails}">
+            <ListBox x:Name="lstProxyDetails" AutomationProperties.Name="{x:Static resx:ResUI.TbProxies}" ItemsSource="{Binding ProxyDetails}">
                 <ItemsControl.ContextMenu>
                     <ContextMenu>
                         <MenuItem x:Name="menuProxyDelaytest" Header="{x:Static resx:ResUI.menuDelaytest}" />

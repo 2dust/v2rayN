@@ -41,6 +41,7 @@
                     VerticalAlignment="Center"
                     Text="{x:Static resx:ResUI.TbEnableTunAs}" />
                 <ToggleSwitch
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbEnableTunAs}"
                     x:Name="togEnableTun"
                     Margin="{StaticResource Margin4}"
                     HorizontalAlignment="Center"
@@ -53,6 +54,7 @@
                 DockPanel.Dock="Left"
                 Orientation="Horizontal">
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuSystemproxy}"
                     x:Name="cmbSystemProxy"
                     Width="160"
                     Margin="{StaticResource MarginLr8}"
@@ -64,6 +66,7 @@
                 </ComboBox>
 
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuRouting}"
                     x:Name="cmbRoutings2"
                     Width="160"
                     Margin="{StaticResource MarginLr8}"

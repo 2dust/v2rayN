@@ -44,6 +44,7 @@
                 <!--  Top tools  -->
                 <WrapPanel Margin="{StaticResource Margin4}" DockPanel.Dock="Top">
                     <ListBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.menuSubscription}"
                         x:Name="lstGroup"
                         Margin="{StaticResource MarginLr4}"
                         DisplayMemberBinding="{Binding Remarks}"
@@ -57,6 +58,7 @@
                     </ListBox>
 
                     <Button
+                        AutomationProperties.Name="{x:Static resx:ResUI.menuProfileAutofitColumnWidth}"
                         x:Name="btnAutofitColumnWidth"
                         Margin="{StaticResource MarginLr4}"
                         Classes="IconButton Success"
@@ -67,6 +69,7 @@
                     </Button>
 
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.MsgServerTitle}"
                         x:Name="txtServerFilter"
                         Width="200"
                         Margin="{StaticResource MarginLr4}"

@@ -28,6 +28,7 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.LvRemarks}" />
             <TextBox
+                AutomationProperties.Name="{x:Static resx:ResUI.LvRemarks}"
                 x:Name="txtRemarks"
                 Grid.Row="0"
                 Grid.Column="1"
@@ -42,6 +43,7 @@
                 VerticalAlignment="Center"
                 Orientation="Horizontal">
                 <ToggleSwitch
+                    AutomationProperties.Name="Enabled"
                     x:Name="togEnabled"
                     Margin="{StaticResource Margin4}"
                     HorizontalAlignment="Left"
@@ -56,6 +58,7 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.TbRuleType}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbRuleType}"
                 x:Name="cmbRuleType"
                 Grid.Row="1"
                 Grid.Column="1"
@@ -78,6 +81,7 @@
                 VerticalAlignment="Center"
                 Text="outboundTag" />
             <ComboBox
+                AutomationProperties.Name="outboundTag"
                 Name="cmbOutboundTag"
                 Grid.Row="2"
                 Grid.Column="1"
@@ -108,6 +112,7 @@
                 VerticalAlignment="Center"
                 Text="port" />
             <TextBox
+                AutomationProperties.Name="Port"
                 x:Name="txtPort"
                 Grid.Row="3"
                 Grid.Column="1"
@@ -130,6 +135,7 @@
                 VerticalAlignment="Center"
                 Text="protocol" />
             <ListBox
+                AutomationProperties.Name="protocol"
                 x:Name="clbProtocol"
                 Grid.Row="4"
                 Grid.Column="1"
@@ -155,6 +161,7 @@
                 VerticalAlignment="Center"
                 Text="inboundTag" />
             <ListBox
+                AutomationProperties.Name="inboundTag"
                 x:Name="clbInboundTag"
                 Grid.Row="5"
                 Grid.Column="1"
@@ -177,6 +184,7 @@
                 VerticalAlignment="Center"
                 Text="network" />
             <ComboBox
+                AutomationProperties.Name="network"
                 x:Name="cmbNetwork"
                 Grid.Row="6"
                 Grid.Column="1"
@@ -202,7 +210,7 @@
                 Width="600"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center">
-                <CheckBox x:Name="chkAutoSort">
+                <CheckBox x:Name="chkAutoSort" AutomationProperties.Name="{x:Static resx:ResUI.TbAutoSort}">
                     <TextBlock Text="{x:Static resx:ResUI.TbAutoSort}" />
                 </CheckBox>
             </StackPanel>
@@ -226,6 +234,7 @@
                 BorderThickness="1"
                 Header="{x:Static resx:ResUI.TbRoutingRuleDomain}">
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbRoutingRuleDomain}"
                     Name="txtDomain"
                     VerticalAlignment="Stretch"
                     Classes="TextArea"
@@ -239,6 +248,7 @@
                 BorderThickness="1"
                 Header="{x:Static resx:ResUI.TbRoutingRuleIP}">
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbRoutingRuleIP}"
                     Name="txtIP"
                     VerticalAlignment="Stretch"
                     Classes="TextArea"
@@ -252,6 +262,7 @@
                 BorderThickness="1"
                 Header="{x:Static resx:ResUI.TbRoutingRuleProcess}">
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbRoutingRuleProcess}"
                     Name="txtProcess"
                     VerticalAlignment="Stretch"
                     Classes="TextArea"

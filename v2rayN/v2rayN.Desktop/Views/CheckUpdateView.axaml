@@ -31,6 +31,7 @@
                     VerticalAlignment="Center"
                     Text="{x:Static resx:ResUI.TbSettingsEnableUpdateViaProxy}" />
                 <ToggleSwitch
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsEnableUpdateViaProxy}"
                     x:Name="togEnableUpdateViaProxy"
                     Margin="{StaticResource Margin4}"
                     HorizontalAlignment="Left" />
@@ -55,6 +56,7 @@
             Theme="{DynamicResource CardBorder}">
 
             <ListBox
+                AutomationProperties.Name="{x:Static resx:ResUI.menuCheckUpdate}"
                 x:Name="lstCheckUpdates"
                 BorderThickness="1"
                 ItemsSource="{Binding CheckUpdateModels}">
@@ -68,6 +70,7 @@
                         <Panel Width="680" VerticalAlignment="Center">
                             <Grid ColumnDefinitions="1*,3*,1*,3*" RowDefinitions="Auto">
                                 <ToggleSwitch
+                                    AutomationProperties.Name="{Binding CoreTypeForStorage}"
                                     x:Name="togAutoRefresh"
                                     Grid.Column="0"
                                     Margin="{StaticResource Margin4}"

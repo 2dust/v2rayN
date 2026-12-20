@@ -21,6 +21,7 @@
         <DockPanel>
             <WrapPanel Margin="2" DockPanel.Dock="Top">
                 <ListBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.menuSubscription}"
                     x:Name="lstGroup"
                     Margin="{StaticResource MarginLr4}"
                     DisplayMemberBinding="{Binding Remarks}"
@@ -43,6 +44,7 @@
 
                 <StackPanel Orientation="Horizontal">
                     <Button
+                        AutomationProperties.Name="{x:Static resx:ResUI.menuSubEdit}"
                         x:Name="btnEditSub"
                         Margin="{StaticResource MarginLr4}"
                         Classes="IconButton Success"
@@ -52,6 +54,7 @@
                         </Button.Content>
                     </Button>
                     <Button
+                        AutomationProperties.Name="{x:Static resx:ResUI.menuSubAdd}"
                         x:Name="btnAddSub"
                         Margin="{StaticResource MarginLr4}"
                         Classes="IconButton Success"
@@ -62,6 +65,7 @@
                     </Button>
 
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.MsgServerTitle}"
                         x:Name="txtServerFilter"
                         Width="200"
                         Margin="{StaticResource MarginLr4}"
@@ -70,6 +74,7 @@
                         ToolTip.Tip="{x:Static resx:ResUI.MsgServerTitle}" />
 
                     <Button
+                        AutomationProperties.Name="{x:Static resx:ResUI.menuFastRealPing}"
                         x:Name="btnFastRealPing"
                         Margin="{StaticResource MarginLr4}"
                         Classes="IconButton Success"
@@ -79,6 +84,7 @@
                         </Button.Content>
                     </Button>
                     <Button
+                        AutomationProperties.Name="{x:Static resx:ResUI.menuMixedTestServer}"
                         x:Name="menuMixedTestServer"
                         Margin="{StaticResource MarginLr4}"
                         Classes="IconButton Success"
@@ -93,6 +99,7 @@
             </WrapPanel>
 
             <DataGrid
+                AutomationProperties.Name="{x:Static resx:ResUI.menuServers}"
                 x:Name="lstProfiles"
                 AutoGenerateColumns="False"
                 BorderThickness="1"

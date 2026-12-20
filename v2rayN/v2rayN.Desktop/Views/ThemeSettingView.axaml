@@ -19,7 +19,7 @@
         </Style>
     </UserControl.Styles>
 
-    <Button Margin="{StaticResource MarginLr8}" Classes="IconButton">
+    <Button Margin="{StaticResource MarginLr8}" Classes="IconButton" AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsTheme}" >
         <Button.Content>
             <PathIcon Data="{StaticResource SemiIconMore}">
                 <PathIcon.RenderTransform>
@@ -36,6 +36,7 @@
                             VerticalAlignment="Center"
                             Text="{x:Static resx:ResUI.TbSettingsTheme}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsTheme}"
                             x:Name="cmbCurrentTheme"
                             Margin="{StaticResource Margin4}"
                             HorizontalAlignment="Center" />
@@ -46,6 +47,7 @@
                             VerticalAlignment="Center"
                             Text="{x:Static resx:ResUI.TbSettingsFontSize}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsFontSize}"
                             x:Name="cmbCurrentFontSize"
                             Margin="{StaticResource Margin4}"
                             HorizontalAlignment="Center" />
@@ -56,6 +58,7 @@
                             VerticalAlignment="Center"
                             Text="{x:Static resx:ResUI.TbSettingsLanguage}" />
                         <ComboBox
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbSettingsLanguage}"
                             x:Name="cmbCurrentLanguage"
                             Margin="{StaticResource Margin4}"
                             HorizontalAlignment="Center" />

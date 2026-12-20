@@ -19,6 +19,7 @@
             Orientation="Horizontal">
 
             <TextBox
+                AutomationProperties.Name="{x:Static resx:ResUI.MsgFilterTitle}"
                 x:Name="cmbMsgFilter"
                 Width="200"
                 Margin="{StaticResource MarginLr8}"
@@ -27,6 +28,7 @@
                 ToolTip.Tip="{x:Static resx:ResUI.MsgFilterTitle}" />
 
             <Button
+                AutomationProperties.Name="{x:Static resx:ResUI.menuMsgViewCopyAll}"
                 x:Name="btnCopy"
                 Margin="{StaticResource MarginLr8}"
                 Classes="IconButton Success"
@@ -37,6 +39,7 @@
                 </Button.Content>
             </Button>
             <Button
+                AutomationProperties.Name="{x:Static resx:ResUI.menuMsgViewClear}"
                 x:Name="btnClear"
                 Margin="{StaticResource MarginLr8}"
                 Classes="IconButton Success"
@@ -51,6 +54,7 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.TbAutoRefresh}" />
             <ToggleSwitch
+                AutomationProperties.Name="{x:Static resx:ResUI.TbAutoRefresh}"
                 x:Name="togAutoRefresh"
                 Margin="{StaticResource MarginLr8}"
                 HorizontalAlignment="Left"
@@ -61,6 +65,7 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.TbAutoScrollToEnd}" />
             <ToggleSwitch
+                AutomationProperties.Name="{x:Static resx:ResUI.TbAutoScrollToEnd}"
                 x:Name="togScrollToEnd"
                 Margin="{StaticResource MarginLr8}"
                 HorizontalAlignment="Left"

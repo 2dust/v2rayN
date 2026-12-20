@@ -2,12 +2,18 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:avaloniaEdit="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
-    xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia">
+    xmlns:conv="clr-namespace:v2rayN.Desktop.Converters"
+    xmlns:dialogHost="clr-namespace:DialogHostAvalonia;assembly=DialogHost.Avalonia"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib">
     <Design.PreviewWith>
         <Border Padding="20">
             <!--  Add Controls for Previewer Here  -->
         </Border>
     </Design.PreviewWith>
+
+    <Styles.Resources>
+        <conv:ItemNameConverter x:Key="ItemNameConverter" />
+    </Styles.Resources>
 
     <Style Selector="DataGrid">
         <Setter Property="RowHeight" Value="{DynamicResource DataGridRowHeight}" />
@@ -28,12 +34,29 @@
         <Setter Property="AllowAutoHide" Value="False" />
     </Style>
 
+    <!--  Screen readers: without these overrides tabs are exposed as a plain list / list items  -->
     <Style Selector="TabControl">
         <Setter Property="Theme" Value="{StaticResource LineTabControl}" />
+        <Setter Property="AutomationProperties.ControlTypeOverride" Value="Tab" />
     </Style>
 
     <Style Selector="TabStrip">
         <Setter Property="Theme" Value="{StaticResource LineTabStrip}" />
+        <Setter Property="AutomationProperties.ControlTypeOverride" Value="Tab" />
+    </Style>
+
+    <Style Selector="TabItem, TabStripItem">
+        <Setter Property="AutomationProperties.ControlTypeOverride" Value="TabItem" />
+    </Style>
+
+    <!--  Screen readers: data-bound items are otherwise announced as item.ToString() ("ServiceLib.Models.Entities.X")  -->
+    <Style Selector="ComboBoxItem, ListBoxItem, DataGridRow">
+        <Setter Property="AutomationProperties.Name" Value="{ReflectionBinding RelativeSource={RelativeSource Self}, Converter={StaticResource ItemNameConverter}}" />
+    </Style>
+
+    <!--  Screen readers: the splitters take the Tab key, so they need a name  -->
+    <Style Selector="GridSplitter">
+        <Setter Property="AutomationProperties.Name" Value="{x:Static resx:ResUI.TbSplitter}" />
     </Style>
 
     <Style Selector="Button.IconButton">

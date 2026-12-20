@@ -52,6 +52,7 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.TbRemarks}" />
             <TextBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbRemarks}"
                 x:Name="txtRemarks"
                 Grid.Row="1"
                 Grid.Column="1"
@@ -65,6 +66,7 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.TbCoreType}" />
             <ComboBox
+                AutomationProperties.Name="{x:Static resx:ResUI.TbCoreType}"
                 x:Name="cmbCoreType"
                 Grid.Row="2"
                 Grid.Column="1"
@@ -83,6 +85,7 @@
                     VerticalAlignment="Center"
                     Text="{x:Static resx:ResUI.TbPolicyGroupType}" />
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbPolicyGroupType}"
                     x:Name="cmbPolicyGroupType"
                     Grid.Column="1"
                     Width="200"
@@ -107,6 +110,7 @@
                         VerticalAlignment="Center"
                         Text="{x:Static resx:ResUI.menuSubscription}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.menuSubscription}"
                         x:Name="cmbSubChildItems"
                         Grid.Row="0"
                         Grid.Column="1"
@@ -129,6 +133,7 @@
                         VerticalAlignment="Center"
                         Text="{x:Static resx:ResUI.LvFilter}" />
                     <ComboBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.LvFilter}"
                         x:Name="cmbFilter"
                         Grid.Row="1"
                         Grid.Column="1"

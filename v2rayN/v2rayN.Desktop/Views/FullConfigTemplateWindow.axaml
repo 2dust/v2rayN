@@ -62,6 +62,7 @@
                                 VerticalAlignment="Center"
                                 Text="{x:Static resx:ResUI.TbFullConfigTemplateEnable}" />
                             <ToggleSwitch
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbFullConfigTemplateEnable}"
                                 x:Name="rayFullConfigTemplateEnable"
                                 Margin="{StaticResource Margin4}"
                                 HorizontalAlignment="Left" />
@@ -75,6 +76,7 @@
                                 VerticalAlignment="Center"
                                 Text="{x:Static resx:ResUI.TbAddProxyProtocolOutboundOnly}" />
                             <ToggleSwitch
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbAddProxyProtocolOutboundOnly}"
                                 x:Name="togAddProxyProtocolOutboundOnly4Ray"
                                 Margin="{StaticResource Margin4}"
                                 HorizontalAlignment="Left" />
@@ -86,6 +88,7 @@
                                 VerticalAlignment="Center"
                                 Text="{x:Static resx:ResUI.TbSetUpstreamProxyDetour}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSetUpstreamProxyDetour}"
                                 x:Name="txtProxyDetour4Ray"
                                 Width="200"
                                 Margin="{StaticResource Margin4}" />
@@ -99,7 +102,7 @@
                             BorderBrush="Gray"
                             BorderThickness="1"
                             Header="xray config template json">
-                            <views:JsonEditor x:Name="rayFullConfigTemplate" VerticalAlignment="Stretch" />
+                            <views:JsonEditor x:Name="rayFullConfigTemplate" AutomationProperties.Name="{x:Static resx:ResUI.TbRayFullConfigTemplate}" VerticalAlignment="Stretch" />
                         </HeaderedContentControl>
 
                         <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
@@ -109,7 +112,7 @@
                             BorderBrush="Gray"
                             BorderThickness="1"
                             Header="xray tun config template json">
-                            <views:JsonEditor x:Name="rayFullTunConfigTemplate" VerticalAlignment="Stretch" />
+                            <views:JsonEditor x:Name="rayFullTunConfigTemplate" AutomationProperties.Name="xray tun config template json" VerticalAlignment="Stretch" />
                         </HeaderedContentControl>
                     </Grid>
                 </DockPanel>
@@ -140,6 +143,7 @@
                                 VerticalAlignment="Center"
                                 Text="{x:Static resx:ResUI.TbFullConfigTemplateEnable}" />
                             <ToggleSwitch
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbFullConfigTemplateEnable}"
                                 x:Name="sbFullConfigTemplateEnable"
                                 Margin="{StaticResource Margin4}"
                                 HorizontalAlignment="Left" />
@@ -153,6 +157,7 @@
                                 VerticalAlignment="Center"
                                 Text="{x:Static resx:ResUI.TbAddProxyProtocolOutboundOnly}" />
                             <ToggleSwitch
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbAddProxyProtocolOutboundOnly}"
                                 x:Name="togAddProxyProtocolOutboundOnly4Singbox"
                                 Margin="{StaticResource Margin4}"
                                 HorizontalAlignment="Left" />
@@ -164,6 +169,7 @@
                                 VerticalAlignment="Center"
                                 Text="{x:Static resx:ResUI.TbSetUpstreamProxyDetour}" />
                             <TextBox
+                                AutomationProperties.Name="{x:Static resx:ResUI.TbSetUpstreamProxyDetour}"
                                 x:Name="txtProxyDetour4Singbox"
                                 Width="200"
                                 Margin="{StaticResource Margin4}" />
@@ -177,7 +183,7 @@
                             BorderBrush="Gray"
                             BorderThickness="1"
                             Header="sing-box config template json">
-                            <views:JsonEditor x:Name="sbFullConfigTemplate" VerticalAlignment="Stretch" />
+                            <views:JsonEditor x:Name="sbFullConfigTemplate" AutomationProperties.Name="{x:Static resx:ResUI.TbSBFullConfigTemplate}" VerticalAlignment="Stretch" />
                         </HeaderedContentControl>
 
                         <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
@@ -187,7 +193,7 @@
                             BorderBrush="Gray"
                             BorderThickness="1"
                             Header="sing-box tun config template json">
-                            <views:JsonEditor x:Name="sbFullTunConfigTemplate" VerticalAlignment="Stretch" />
+                            <views:JsonEditor x:Name="sbFullTunConfigTemplate" AutomationProperties.Name="sing-box tun config template json" VerticalAlignment="Stretch" />
                         </HeaderedContentControl>
                     </Grid>
                 </DockPanel>

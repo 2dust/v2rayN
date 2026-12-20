@@ -50,6 +50,7 @@
                     Text="{x:Static resx:ResUI.TbRemarks}" />
 
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbRemarks}"
                     x:Name="txtRemarks"
                     Grid.Row="1"
                     Grid.Column="1"
@@ -65,6 +66,7 @@
                     VerticalAlignment="Center"
                     Text="{x:Static resx:ResUI.TbAddress}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbAddress}"
                     x:Name="txtAddress"
                     Grid.Row="2"
                     Grid.Column="1"
@@ -95,6 +97,7 @@
                     VerticalAlignment="Center"
                     Text="{x:Static resx:ResUI.TbCoreType}" />
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbCoreType}"
                     x:Name="cmbCoreType"
                     Grid.Row="3"
                     Grid.Column="1"
@@ -129,6 +132,7 @@
                         Margin="{StaticResource Margin4}"
                         Orientation="Horizontal">
                         <ToggleSwitch
+                            AutomationProperties.Name="{x:Static resx:ResUI.TbDisplayLog}"
                             x:Name="togDisplayLog"
                             Margin="{StaticResource Margin4}"
                             HorizontalAlignment="Left" />
@@ -145,6 +149,7 @@
                         VerticalAlignment="Center"
                         Text="{x:Static resx:ResUI.TbPreSocksPort}" />
                     <TextBox
+                        AutomationProperties.Name="{x:Static resx:ResUI.TbPreSocksPort}"
                         x:Name="txtPreSocksPort"
                         Grid.Row="1"
                         Grid.Column="1"
@@ -185,6 +190,7 @@
                         VerticalAlignment="Center"
                         Text="Sing-Box Endpoint" />
                     <ToggleSwitch
+                        AutomationProperties.Name="Sing-Box Endpoint"
                         x:Name="togSingBoxEndpoint"
                         Grid.Row="0"
                         Grid.Column="1"

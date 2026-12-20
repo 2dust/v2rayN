@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:sys="clr-namespace:System;assembly=netstandard"
     mc:Ignorable="d">
 
@@ -18,6 +19,7 @@
             Height="{StaticResource QrcodeWidth}" />
 
         <TextBox
+            AutomationProperties.Name="{x:Static resx:ResUI.LvUrl}"
             x:Name="txtContent"
             Grid.Row="1"
             Width="{StaticResource QrcodeWidth}"

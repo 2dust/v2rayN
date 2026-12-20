@@ -58,6 +58,7 @@
                 Orientation="Horizontal">
 
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvRemarks}"
                     x:Name="txtRemarks"
                     Grid.Row="0"
                     Grid.Column="1"
@@ -72,6 +73,7 @@
                     VerticalAlignment="Center"
                     Text="{x:Static resx:ResUI.LvSort}" />
                 <TextBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.LvSort}"
                     x:Name="txtSort"
                     Width="100"
                     Margin="{StaticResource Margin4}"
@@ -89,6 +91,7 @@
                 Grid.Column="1"
                 Orientation="Horizontal">
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy}"
                     x:Name="cmbdomainStrategy"
                     Width="200"
                     Margin="{StaticResource Margin4}" />
@@ -97,6 +100,7 @@
                     VerticalAlignment="Center"
                     Text="{x:Static resx:ResUI.TbdomainStrategy4Singbox}" />
                 <ComboBox
+                    AutomationProperties.Name="{x:Static resx:ResUI.TbdomainStrategy4Singbox}"
                     x:Name="cmbdomainStrategy4Singbox"
                     Width="200"
                     Margin="{StaticResource Margin4}" />
@@ -109,6 +113,7 @@
                 VerticalAlignment="Center"
                 Text="{x:Static resx:ResUI.LvUrl}" />
             <TextBox
+                AutomationProperties.Name="{x:Static resx:ResUI.LvUrl}"
                 x:Name="txtUrl"
                 Grid.Row="2"
                 Grid.Column="1"
@@ -152,6 +157,7 @@
                 </HyperlinkButton>
             </TextBlock>
             <TextBox
+                AutomationProperties.Name="{x:Static resx:ResUI.LvCustomRulesetPath4Singbox}"
                 x:Name="txtCustomRulesetPath4Singbox"
                 Grid.Row="4"
                 Grid.Column="1"
