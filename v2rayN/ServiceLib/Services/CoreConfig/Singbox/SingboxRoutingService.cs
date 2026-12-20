@@ -112,63 +112,31 @@ public partial class CoreConfigSingboxService
                 }
             }
 
+            var routingItem = context.RoutingItem;
+            var routingRules = JsonUtils.Deserialize<List<RulesItem>>(routingItem?.RuleSet) ?? [];
+            routingRules = routingRules.Where(it => it.Enabled && it.RuleType != ERuleType.DNS).ToList();
+
             var disableDnsHijack = string.Equals(_config.TunModeItem.DnsMode, "disabled", StringComparison.OrdinalIgnoreCase);
-            if (_config.Inbound.First().SniffingEnabled)
+
+            if (!disableDnsHijack)
             {
                 _coreConfig.route.rules.Add(new()
                 {
-                    action = "sniff"
+                    port = [53],
+                    action = "hijack-dns",
                 });
-                if (!disableDnsHijack)
-                {
-                    _coreConfig.route.rules.Add(new()
-                    {
-                        type = "logical",
-                        mode = "or",
-                        action = "hijack-dns",
-                        rules =
-                        [
-                            new() { port = [53] },
-                            new() { protocol = ["dns"] },
-                        ],
-                    });
-                }
-                if (_config.CoreBasicItem.EnableFinalFragment)
-                {
-                    _coreConfig.route.rules.Add(new()
-                    {
-                        protocol = ["tls"],
-                        action = "route-options",
-                        tls_fragment = new()
-                        {
-                            segment = true,
-                            record = true,
-                        },
-                    });
-                }
             }
-            else
+            if (_config.CoreBasicItem.EnableFinalFragment)
             {
-                if (!disableDnsHijack)
+                _coreConfig.route.rules.Add(new()
                 {
-                    _coreConfig.route.rules.Add(new()
+                    action = "route-options",
+                    tls_fragment = new()
                     {
-                        port = [53],
-                        action = "hijack-dns",
-                    });
-                }
-                if (_config.CoreBasicItem.EnableFinalFragment)
-                {
-                    _coreConfig.route.rules.Add(new()
-                    {
-                        action = "route-options",
-                        tls_fragment = new()
-                        {
-                            segment = true,
-                            record = true,
-                        },
-                    });
-                }
+                        segment = true,
+                        record = true,
+                    },
+                });
             }
 
             var hostsDomains = new List<string>();
@@ -241,19 +209,57 @@ public partial class CoreConfigSingboxService
             _coreConfig.route.rules.Add(new()
             {
                 outbound = Global.DirectTag,
-                clash_mode = nameof(ERuleMode.Direct)
+                clash_mode = nameof(ERuleMode.Direct),
             });
             _coreConfig.route.rules.Add(new()
             {
                 outbound = Global.ProxyTag,
-                clash_mode = nameof(ERuleMode.Global)
+                clash_mode = nameof(ERuleMode.Global),
             });
 
-            var domainStrategy = _config.RoutingBasicItem.DomainStrategy4Singbox.NullIfEmpty();
-            var routing = context.RoutingItem;
-            if (routing.DomainStrategy4Singbox.IsNotEmpty())
+            if (_config.Inbound.First().SniffingEnabled)
             {
-                domainStrategy = routing.DomainStrategy4Singbox;
+                // Pre-match: protocol and domain may be incomplete or missing.
+                var hasIncompleteRule = false;
+                var incompleteRuleOutbound = string.Empty;
+
+                foreach (var rule in routingRules)
+                {
+                    var mayBeIncomplete = rule.Protocol?.Count > 0 || rule.Domain?.Count > 0;
+                    var outboundTag = GenRoutingUserRuleOutbound(rule.OutboundTag ?? Global.ProxyTag);
+                    if (hasIncompleteRule && mayBeIncomplete && incompleteRuleOutbound != outboundTag)
+                    {
+                        break;
+                    }
+                    GenRoutingUserRule(rule, outboundTag);
+                    if (mayBeIncomplete)
+                    {
+                        hasIncompleteRule = true;
+                        incompleteRuleOutbound = outboundTag;
+                    }
+                }
+            }
+
+            if (_config.Inbound.First().SniffingEnabled)
+            {
+                _coreConfig.route.rules.Add(new()
+                {
+                    action = "sniff"
+                });
+                if (!disableDnsHijack)
+                {
+                    _coreConfig.route.rules.Add(new()
+                    {
+                        protocol = ["dns"],
+                        action = "hijack-dns",
+                    });
+                }
+            }
+
+            var domainStrategy = _config.RoutingBasicItem.DomainStrategy4Singbox.NullIfEmpty();
+            if (routingItem != null && routingItem.DomainStrategy4Singbox.IsNotEmpty())
+            {
+                domainStrategy = routingItem.DomainStrategy4Singbox;
             }
             var resolveRule = new Rule4Sbox
             {
@@ -261,34 +267,20 @@ public partial class CoreConfigSingboxService
                 strategy = domainStrategy,
                 route_only = true,
             };
-            var routingStrategy = routing.DomainStrategy.NullIfEmpty() ?? _config.RoutingBasicItem.DomainStrategy;
+            var routingStrategy = routingItem.DomainStrategy.NullIfEmpty() ?? _config.RoutingBasicItem.DomainStrategy;
             if (routingStrategy == Global.IPOnDemand)
             {
                 _coreConfig.route.rules.Add(resolveRule);
             }
 
             var ipRules = new List<RulesItem>();
-            if (routing != null)
+            foreach (var rule in routingRules)
             {
-                var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet);
-                foreach (var item1 in rules ?? [])
+                GenRoutingUserRule(rule);
+
+                if (rule.Ip?.Count > 0)
                 {
-                    if (!item1.Enabled)
-                    {
-                        continue;
-                    }
-
-                    if (item1.RuleType == ERuleType.DNS)
-                    {
-                        continue;
-                    }
-
-                    GenRoutingUserRule(item1);
-
-                    if (item1.Ip?.Count > 0)
-                    {
-                        ipRules.Add(item1);
-                    }
+                    ipRules.Add(rule);
                 }
             }
             if (routingStrategy == Global.IPIfNonMatch)
@@ -300,7 +292,7 @@ public partial class CoreConfigSingboxService
                 }
             }
 
-            var finalOutboundTag = RoutingRuleUtils.GetFinalOutboundTag(routing);
+            var finalOutboundTag = RoutingRuleUtils.GetFinalOutboundTag(routingItem);
             if (finalOutboundTag == Global.BlockTag)
             {
                 // sing-box has no block outbound, an unconditional reject rule is the fallback.
@@ -362,7 +354,7 @@ public partial class CoreConfigSingboxService
         return directExeSet.ToList();
     }
 
-    private void GenRoutingUserRule(RulesItem? item)
+    private void GenRoutingUserRule(RulesItem? item, string? outboundTag = null)
     {
         try
         {
@@ -370,7 +362,7 @@ public partial class CoreConfigSingboxService
             {
                 return;
             }
-            item.OutboundTag = GenRoutingUserRuleOutbound(item.OutboundTag ?? Global.ProxyTag);
+            outboundTag ??= GenRoutingUserRuleOutbound(item.OutboundTag ?? Global.ProxyTag);
             var rules = _coreConfig.route.rules;
 
             var baseRule = new Rule4Sbox();
@@ -425,7 +417,7 @@ public partial class CoreConfigSingboxService
             {
                 if (hasBaseCondition)
                 {
-                    ApplyOutbound(baseRule, item.OutboundTag);
+                    ApplyOutbound(baseRule, outboundTag);
                     rules.Add(baseRule);
                 }
                 return;
@@ -437,13 +429,13 @@ public partial class CoreConfigSingboxService
                 if (condition.type != "logical" && condition.invert != true)
                 {
                     MergeBaseCondition(condition, baseRule);
-                    ApplyOutbound(condition, item.OutboundTag);
+                    ApplyOutbound(condition, outboundTag);
                     rules.Add(condition);
                     return;
                 }
                 if (!hasBaseCondition)
                 {
-                    ApplyOutbound(condition, item.OutboundTag);
+                    ApplyOutbound(condition, outboundTag);
                     rules.Add(condition);
                     return;
                 }
@@ -464,7 +456,7 @@ public partial class CoreConfigSingboxService
                 mode = "and",
                 rules = subRules,
             };
-            ApplyOutbound(logicalRule, item.OutboundTag);
+            ApplyOutbound(logicalRule, outboundTag);
             rules.Add(logicalRule);
         }
         catch (Exception ex)
