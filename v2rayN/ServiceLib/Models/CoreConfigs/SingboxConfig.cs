@@ -100,6 +100,7 @@ public class Rule4Sbox
     public string? tag { get; set; }
     public bool? race { get; set; }
     public bool? speculative { get; set; }
+    public bool? route_only { get; set; }
 }
 
 public class Inbound4Sbox

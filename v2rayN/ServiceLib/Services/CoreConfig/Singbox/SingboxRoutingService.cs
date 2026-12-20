@@ -259,6 +259,7 @@ public partial class CoreConfigSingboxService
             {
                 action = "resolve",
                 strategy = domainStrategy,
+                route_only = true,
             };
             var routingStrategy = routing.DomainStrategy.NullIfEmpty() ?? _config.RoutingBasicItem.DomainStrategy;
             if (routingStrategy == Global.IPOnDemand)
