@@ -245,6 +245,10 @@ public partial class RoutingRuleSettingViewModel : MyReactiveObject, ICloseable
             NoticeManager.Instance.Enqueue(ResUI.PleaseFillRemarks);
             return;
         }
+        if (_rules.Count == 0 && !SelectedRouting.Url.IsNullOrEmpty())
+        {
+            await ImportRulesFromUrl();
+        }
         NormalizeRules();
         var item = SelectedRouting;
         item.FinalOutboundTag = FinalOutboundTag.NullIfEmpty() ?? Global.ProxyTag;
@@ -331,7 +335,7 @@ public partial class RoutingRuleSettingViewModel : MyReactiveObject, ICloseable
     private async Task<int> AddBatchRoutingRulesAsync(RoutingItem routingItem, string? clipboardData)
     {
         var blReplace = false;
-        if (await ShowYesNoInteraction.HandleSafe(ResUI.AddBatchRoutingRulesYesNo) == false)
+        if (_rules.Count > 0 && await ShowYesNoInteraction.HandleSafe(ResUI.AddBatchRoutingRulesYesNo) == false)
         {
             blReplace = true;
         }
