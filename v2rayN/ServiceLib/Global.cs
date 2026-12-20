@@ -541,7 +541,8 @@ public class Global
         new("hu", "Magyar"),
         new("id", "Bahasa Indonesia"),
         new("az", "Azərbaycan dili"),
-        new("ar", "العربية")
+        new("ar", "العربية"),
+        new("pt-BR", "Português (Brasil)")
     ];
 
     public static readonly List<string> Languages =
