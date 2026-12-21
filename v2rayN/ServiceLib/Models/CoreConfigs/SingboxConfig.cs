@@ -95,7 +95,7 @@ public class Rule4Sbox
     public bool? rule_set_ip_cidr_match_source { get; set; }
     public bool? rule_set_ip_cidr_accept_empty { get; set; }
     public Fragment4Sbox? tls_fragment { get; set; }
-    public string? preferred_by { get; set; }
+    public List<string>? preferred_by { get; set; }
     public string? match_response { get; set; } // or bool
     public string? tag { get; set; }
     public bool? race { get; set; }

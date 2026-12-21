@@ -2110,4 +2110,7 @@
   <data name="MsgMuxMinStreamsIgnored" xml:space="preserve">
     <value>Mux 使用最大流数量模式，最小流数量 ({0}) 将被忽略</value>
   </data>
+  <data name="TbBridge" xml:space="preserve">
+    <value>Bridge</value>
+  </data>
 </root>
