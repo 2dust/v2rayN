@@ -110,8 +110,13 @@ public class TaskManager
                 }
             });
             await handler.UpdateProcess(item.Id);
-            item.UpdateTime = updateTime;
-            await ConfigDbHandler.AddSubItem(item);
+            // The subscription may have been edited or deleted while it was updating.
+            var current = await ConfigDbQuery.GetSubItem(item.Id);
+            if (current is not null)
+            {
+                current.UpdateTime = updateTime;
+                await ConfigDbHandler.AddSubItem(current);
+            }
             await Task.Delay(1000);
         }
     }
