@@ -183,6 +183,32 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
     }
 
     [Test]
+    public async Task GenerateClientConfigContent_MacTunExclusion_ShouldKeepDarwinProtectedRoutes()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        config.TunModeItem.RouteExcludeAddress = ["192.168.0.0/16"];
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with
+        {
+            IsMacOS = true,
+            IsWindows = false,
+            IsLinux = false,
+        };
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var routes = cfg.inbounds.Single(i => i.protocol == "tun").settings.autoSystemRoutingTable!;
+        var networks = routes.Select(IPNetwork.Parse).ToArray();
+
+        await routes.Should().NotContain("0.0.0.0/0");
+        await networks.Any(route => route.Contains(IPAddress.Parse("192.168.1.1"))).Should().BeFalse();
+        await networks.Any(route => route.Contains(IPAddress.Parse("1.1.1.1"))).Should().BeTrue();
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_TunExclusions_ShouldAllowExcludingBothAddressFamilies()
     {
         var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, true);

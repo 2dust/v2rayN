@@ -324,9 +324,10 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private async Task<string?> GetUrlFromCore(CoreInfo? coreInfo)
     {
+        string? url;
         if (Utils.IsWindows())
         {
-            var url = RuntimeInformation.ProcessArchitecture switch
+            url = RuntimeInformation.ProcessArchitecture switch
             {
                 Architecture.Arm64 => coreInfo?.DownloadUrlWinArm64,
                 Architecture.X64 => coreInfo?.DownloadUrlWin64,
@@ -343,27 +344,33 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             {
                 url = url?.Replace(".zip", "-desktop.zip");
             }
-
-#if V2RAYN_IS_AOT
-            url = url?.Replace(".zip", "-aot.zip");
-#endif
-
-            return url;
         }
         else if (Utils.IsLinux())
         {
-            return coreInfo?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture);
+            url = coreInfo?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture);
         }
         else if (Utils.IsMacOS())
         {
-            return RuntimeInformation.ProcessArchitecture switch
+            url = RuntimeInformation.ProcessArchitecture switch
             {
                 Architecture.Arm64 => coreInfo?.DownloadUrlOSXArm64,
                 Architecture.X64 => coreInfo?.DownloadUrlOSX64,
                 _ => null,
             };
         }
-        return await Task.FromResult("");
+        else
+        {
+            return await Task.FromResult("");
+        }
+
+#if V2RAYN_IS_AOT
+        if (coreInfo?.CoreType == ECoreType.v2rayN)
+        {
+            url = url?.Replace(".zip", "-aot.zip");
+        }
+#endif
+
+        return url;
     }
 
     #endregion CheckUpdate private

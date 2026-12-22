@@ -1988,6 +1988,11 @@ public static class ConfigDbHandler
                 if (existItem != null)
                 {
                     await StatisticsManager.Instance.CloneServerStatItem(existItem.IndexId, item.IndexId);
+                    if (item.MuxEnabled != existItem.MuxEnabled)
+                    {
+                        item.MuxEnabled = existItem.MuxEnabled;
+                        await SQLiteHelper.Instance.UpdateAsync(item);
+                    }
                 }
             }
         }
