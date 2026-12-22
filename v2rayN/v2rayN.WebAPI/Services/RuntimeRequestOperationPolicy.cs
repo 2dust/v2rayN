@@ -30,6 +30,14 @@ internal static class RuntimeRequestOperationPolicy
             return RuntimeRequestOperationKind.Background;
         }
 
+        // A running speed test holds a shared lease. Its stop requests must not queue behind
+        // an exclusive request that is itself waiting for the test to finish.
+        if ((isPost && normalizedPath == "/api/latency/stop")
+            || (string.Equals(method, "DELETE", StringComparison.OrdinalIgnoreCase) && normalizedPath == "/api/speedtests"))
+        {
+            return RuntimeRequestOperationKind.Background;
+        }
+
         if (isGet
             && normalizedPath is "/api/status" or "/api/operations" or "/api/logs" or "/api/logs/page")
         {

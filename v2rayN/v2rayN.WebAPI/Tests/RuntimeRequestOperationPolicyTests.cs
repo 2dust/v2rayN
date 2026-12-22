@@ -27,6 +27,8 @@ public class RuntimeRequestOperationPolicyTests
     [Arguments("POST", "/api/settings/regional-presets/Default")]
     [Arguments("POST", "/api/settings/regional-presets/Russia")]
     [Arguments("POST", "/api/settings/regional-presets/Iran")]
+    [Arguments("DELETE", "/api/speedtests")]
+    [Arguments("POST", "/api/latency/stop")]
     public async Task LongRunningRequestStartsItsOwnBackgroundLease(string method, string path)
     {
         await RuntimeRequestOperationPolicy.Classify(method, path)
