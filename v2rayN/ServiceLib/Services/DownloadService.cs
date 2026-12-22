@@ -159,11 +159,15 @@ public class DownloadService : IDisposable
         }
     }
 
-    public async Task DownloadSmallFilesAsync(List<FileDownloadRequest> requests,
+    /// <summary>
+    ///     Downloads all files. A failed file is reported through <see cref="Error"/> and does not stop the others.
+    /// </summary>
+    /// <returns>The requests that were downloaded successfully.</returns>
+    public async Task<List<FileDownloadRequest>> DownloadSmallFilesAsync(List<FileDownloadRequest> requests,
         CancellationToken cancellationToken = default)
     {
-        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         Exception? firstError = null;
+        ReadOnlyMemory<FileDownloadState> latestStates = default;
 
         try
         {
@@ -172,7 +176,7 @@ public class DownloadService : IDisposable
             await DownloaderHelper.DownloadSmallFilesAsync(
                 requests,
                 OnProgress,
-                linkedCts.Token);
+                cancellationToken);
 
             if (firstError != null)
             {
@@ -180,12 +184,18 @@ public class DownloadService : IDisposable
                 Error?.Invoke(this, new ErrorEventArgs(firstError));
             }
 
+            return latestStates.ToArray()
+                .Where(state => state.Completed && state.Error == null)
+                .Select(state => state.Request)
+                .ToList();
+
             void OnProgress(ReadOnlyMemory<FileDownloadState> states)
             {
-                if (cancellationToken.IsCancellationRequested || linkedCts.IsCancellationRequested)
+                if (cancellationToken.IsCancellationRequested)
                 {
                     return;
                 }
+                latestStates = states;
                 var span = states.Span;
                 var successCount = 0;
                 double totalSpeed = 0;
@@ -197,10 +207,7 @@ public class DownloadService : IDisposable
                 {
                     if (item.Error != null)
                     {
-                        if (Interlocked.CompareExchange(ref firstError, item.Error, null) == null)
-                        {
-                            linkedCts.Cancel();
-                        }
+                        Interlocked.CompareExchange(ref firstError, item.Error, null);
                         continue;
                     }
 
@@ -230,15 +237,11 @@ public class DownloadService : IDisposable
         {
             throw;
         }
-        catch (OperationCanceledException) when (linkedCts.IsCancellationRequested && firstError != null)
-        {
-            Logging.SaveLog(_tag, firstError);
-            Error?.Invoke(this, new ErrorEventArgs(firstError));
-        }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
             Error?.Invoke(this, new ErrorEventArgs(ex));
+            return [];
         }
     }
 

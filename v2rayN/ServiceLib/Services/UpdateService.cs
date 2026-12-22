@@ -156,8 +156,10 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         requests.AddRange(await GetSrsFileAllRequest());
         // NOTE: srs files are more small, so we reverse the order to ensure a good download experience for the user.
         requests.Reverse();
-        await DownloadGeoFiles(requests, cancellationToken);
-        await UpdateFunc(true, string.Format(ResUI.MsgDownloadGeoFileSuccessfully, "geo"));
+        if (await DownloadGeoFiles(requests, cancellationToken))
+        {
+            await UpdateFunc(true, string.Format(ResUI.MsgDownloadGeoFileSuccessfully, "geo"));
+        }
     }
 
     #region CheckUpdate private
@@ -540,7 +542,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         };
     }
 
-    private async Task DownloadGeoFiles(List<FileDownloadRequest> requests, CancellationToken cancellationToken = default)
+    private async Task<bool> DownloadGeoFiles(List<FileDownloadRequest> requests, CancellationToken cancellationToken = default)
     {
         var tmpFilePathDict = new Dictionary<string, string>();
         var tmpFileRequests = new List<FileDownloadRequest>();
@@ -556,35 +558,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
         downloadService.UpdateCompleted += (sender2, args) =>
         {
-            if (args.Success)
-            {
-                //_ = UpdateFunc(false, string.Format(ResUI.MsgDownloadGeoFileSuccessfully, fileName));
-
-                foreach (var request in requests)
-                {
-                    try
-                    {
-                        //if (File.Exists(tmpFileName))
-                        //{
-                        //    File.Copy(tmpFileName, targetPath, true);
-
-                        //    File.Delete(tmpFileName);
-                        //    //await    UpdateFunc(true, "");
-                        //}
-                        var tmpFileName = tmpFilePathDict[request.FilePath];
-                        if (File.Exists(tmpFileName))
-                        {
-                            File.Copy(tmpFileName, request.FilePath, true);
-                            File.Delete(tmpFileName);
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _ = UpdateFunc(false, ex.Message);
-                    }
-                }
-            }
-            else
+            if (!args.Success)
             {
                 _ = UpdateFunc(false, args.Msg);
             }
@@ -600,7 +574,30 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             _ = UpdateFunc(false, message);
         };
 
-        await downloadService.DownloadSmallFilesAsync(tmpFileRequests, cancellationToken);
+        var downloaded = await downloadService.DownloadSmallFilesAsync(tmpFileRequests, cancellationToken);
+        var downloadedPaths = downloaded.Select(request => request.FilePath).ToHashSet();
+        var allSuccess = true;
+        foreach (var (targetPath, tmpFilePath) in tmpFilePathDict)
+        {
+            try
+            {
+                if (downloadedPaths.Contains(tmpFilePath))
+                {
+                    File.Copy(tmpFilePath, targetPath, true);
+                }
+                else
+                {
+                    allSuccess = false;
+                }
+                File.Delete(tmpFilePath);
+            }
+            catch (Exception ex)
+            {
+                allSuccess = false;
+                _ = UpdateFunc(false, ex.Message);
+            }
+        }
+        return allSuccess;
     }
 
     #endregion Geo private
