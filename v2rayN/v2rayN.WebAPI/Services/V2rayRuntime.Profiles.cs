@@ -369,6 +369,10 @@ public sealed partial class V2rayRuntime
     public async Task<OperationView> RemoveDuplicateProfilesAsync(string? subscriptionId)
     {
         var result = await _mutations.RunAsync(() => ConfigDbHandler.DedupServerList(subscriptionId ?? Config.SubIndexId ?? string.Empty));
+        if (result.Item1 > result.Item2)
+        {
+            await ReconcileCoreRuntimeWithinOperationAsync("profile deduplication", _operations.ShutdownToken);
+        }
         _events.Publish("profiles-changed", new { subscriptionId = subscriptionId ?? Config.SubIndexId });
         return OperationView.Ok(ApiMessageKeys.ProfileDeduplicated, new { removed = result.Item1 - result.Item2 });
     }
@@ -376,6 +380,10 @@ public sealed partial class V2rayRuntime
     public async Task<OperationView> RemoveInvalidProfilesAsync(string? subscriptionId)
     {
         var count = await _mutations.RunAsync(() => ConfigDbHandler.RemoveInvalidServerResult(subscriptionId ?? Config.SubIndexId ?? string.Empty));
+        if (count > 0)
+        {
+            await ReconcileCoreRuntimeWithinOperationAsync("invalid profile removal", _operations.ShutdownToken);
+        }
         _events.Publish("profiles-changed", new { subscriptionId = subscriptionId ?? Config.SubIndexId });
         return count < 0
             ? OperationView.Ok(ApiMessageKeys.CommonCompleted, new { removed = 0 })
