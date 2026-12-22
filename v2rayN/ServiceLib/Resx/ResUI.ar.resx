@@ -1104,6 +1104,9 @@
   <data name="TbPath7" xml:space="preserve">
     <value>كلمة مرور obfs</value>
   </data>
+  <data name="TbRuleMatchingTips" xml:space="preserve">
+    <value>النطاق + IP + اسم العملية + المنفذ + البروتوكول + وسم الوارد =&gt; وسم الصادر</value>
+  </data>
   <data name="TbAutoScrollToEnd" xml:space="preserve">
     <value>التمرير التلقائي إلى الأسفل</value>
   </data>
@@ -1818,6 +1821,9 @@
   <data name="MsgInsecureConfiguration" xml:space="preserve">
     <value>تم اكتشاف ملف إعداد غير آمن: تم تفعيل AllowInsecure دون توفير شهادة. قد يؤدي ذلك إلى هجمات الوسيط (MITM).</value>
   </data>
+  <data name="MsgInsecureXrayNode" xml:space="preserve">
+    <value>تم اكتشاف ملف إعداد غير آمن: اتصال VLESS الموجّه إلى عنوان عام لا يستخدم TLS أو REALITY أو أي تشفير.</value>
+  </data>
   <data name="TbHy2RealmUrl" xml:space="preserve">
     <value>رابط Realm</value>
   </data>
@@ -1985,5 +1991,89 @@
   </data>
   <data name="MsgCheckUpdateViaGitRefsFailed" xml:space="preserve">
     <value>مراجع git لـ {0} غير متاحة</value>
+  </data>
+  <data name="TbFinalOutboundTag" xml:space="preserve">
+    <value>الصادر النهائي</value>
+  </data>
+  <data name="RoutingRuleCatchAllNotAllowed" xml:space="preserve">
+    <value>لا يُسمح بقاعدة خالية من الشروط. استخدم إعداد "الصادر النهائي" بدلًا من ذلك.</value>
+  </data>
+  <data name="RoutingRuleCatchAllMigrated" xml:space="preserve">
+    <value>تم تحويل القاعدة الخالية من الشروط إلى "الصادر النهائي" تلقائيًا.</value>
+  </data>
+  <data name="MsgFinalOutboundNodeNotFound" xml:space="preserve">
+    <value>الخادم الصادر النهائي {0} غير موجود. سيتم الرجوع إلى خادم الوكيل فقط.</value>
+  </data>
+  <data name="MsgFinalOutboundNodeWarning" xml:space="preserve">
+    <value>تحذير في الخادم الصادر النهائي {0}: {1}</value>
+  </data>
+  <data name="MsgFinalOutboundNodeError" xml:space="preserve">
+    <value>خطأ في الخادم الصادر النهائي {0}: {1}. سيتم الرجوع إلى خادم الوكيل فقط.</value>
+  </data>
+  <data name="LvSubscriptionWorkflow" xml:space="preserve">
+    <value>سير عمل تحديث الاشتراك</value>
+  </data>
+  <data name="LvSubscriptionWorkflowUpdateWithProxy" xml:space="preserve">
+    <value>تحديث عبر الوكيل</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoTest" xml:space="preserve">
+    <value>اختبار التأخير الحقيقي بعد التحديث</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoRemoveInvalid" xml:space="preserve">
+    <value>إزالة غير الصالحة حسب نتائج الاختبار</value>
+  </data>
+  <data name="LvSubscriptionWorkflowAutoSort" xml:space="preserve">
+    <value>ترتيب حسب نتيجة الاختبار</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRun" xml:space="preserve">
+    <value>تشغيل سير العمل</value>
+  </data>
+  <data name="LvSubscriptionWorkflowRunTips" xml:space="preserve">
+    <value>سير العمل قيد التشغيل في الخلفية، يرجى الانتظار</value>
+  </data>
+  <data name="LvSubscriptionWorkflowCompleted" xml:space="preserve">
+    <value>اكتمل سير العمل</value>
+  </data>
+  <data name="LvSubscriptionWorkflowSelectNone" xml:space="preserve">
+    <value>يرجى اختيار اشتراك</value>
+  </data>
+  <data name="LvSubscriptionWorkflowNoSubscriptions" xml:space="preserve">
+    <value>لا توجد اشتراكات مفعّلة</value>
+  </data>
+  <data name="menuRemoveInsecureServer" xml:space="preserve">
+    <value>إزالة ملفات الإعداد غير الآمنة</value>
+  </data>
+  <data name="MsgRemoveInsecureServerResult" xml:space="preserve">
+    <value>تمت إزالة ملفات الإعداد غير الآمنة. العدد: {0}</value>
+  </data>
+  <data name="TbRuleConditionHeader" xml:space="preserve">
+    <value>شروط المطابقة (AND)</value>
+  </data>
+  <data name="TbRuleFieldDomain" xml:space="preserve">
+    <value>النطاق</value>
+  </data>
+  <data name="TbRuleFieldIp" xml:space="preserve">
+    <value>IP</value>
+  </data>
+  <data name="TbRuleFieldPort" xml:space="preserve">
+    <value>المنفذ</value>
+  </data>
+  <data name="TbRuleFieldNetwork" xml:space="preserve">
+    <value>الشبكة</value>
+  </data>
+  <data name="TbRuleFieldProtocol" xml:space="preserve">
+    <value>البروتوكول</value>
+  </data>
+  <data name="TbRuleFieldInboundTag" xml:space="preserve">
+    <value>وسم الوارد</value>
+  </data>
+  <data name="TbRuleFieldProcess" xml:space="preserve">
+    <value>العملية</value>
+  </data>
+  <data name="TbRuleFieldOutboundTag" xml:space="preserve">
+    <value>وسم الصادر</value>
+  </data>
+  <data name="TbRuleFieldAll" xml:space="preserve">
+    <value>الكل</value>
   </data>
 </root>
