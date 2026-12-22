@@ -954,6 +954,7 @@ public static class ConfigDbHandler
 
         List<ProfileItem> lstKeep = [];
         List<ProfileItem> lstRemove = [];
+        string? activeReplacementId = null;
         if (!CurrentConfig.GuiItem.KeepOlderDedupl)
         {
             lstProfile.Reverse();
@@ -967,9 +968,14 @@ public static class ConfigDbHandler
                 continue;
             }
 
-            if (lstKeep.Exists(i => CompareProfileItem(i, item, false)))
+            var kept = lstKeep.Find(i => CompareProfileItem(i, item, false));
+            if (kept != null)
             {
                 lstRemove.Add(item);
+                if (item.IndexId == CurrentConfig.IndexId)
+                {
+                    activeReplacementId = kept.IndexId;
+                }
             }
             else
             {
@@ -977,6 +983,10 @@ public static class ConfigDbHandler
             }
         }
         await RemoveServers(lstRemove);
+        if (activeReplacementId != null)
+        {
+            await ConfigTextHandler.SetDefaultServerIndex(activeReplacementId);
+        }
 
         return new Tuple<int, int>(lstProfile.Count, lstKeep.Count);
     }
