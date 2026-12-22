@@ -558,7 +558,13 @@ public partial class MainWindowViewModel : MyReactiveObject
         var subSettingViewModel = new SubSettingViewModel();
         if (await AppManager.Instance.WindowDialog.ShowDialogAsync(subSettingViewModel) == true)
         {
+            var activeRemoved = _config.IndexId.IsNotEmpty() && await ConfigDbQuery.GetProfileItem(_config.IndexId) is null;
             await RefreshSubscriptions();
+            if (activeRemoved)
+            {
+                await RefreshServersDispatcherAsync();
+                await Reload();
+            }
         }
     }
 

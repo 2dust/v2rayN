@@ -556,9 +556,20 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         if (count > 0)
         {
+            var activeRemoved = await IsActiveServerRemoved();
             await RefreshServers();
+            if (activeRemoved)
+            {
+                Reload();
+            }
         }
         NoticeManager.Instance.SendMessageAndEnqueue(string.Format(ResUI.MsgRemoveInsecureServerResult, count));
+    }
+
+    // Must be called before RefreshServers, which selects another active server.
+    private async Task<bool> IsActiveServerRemoved()
+    {
+        return _config.IndexId.IsNotEmpty() && await ConfigDbQuery.GetProfileItem(_config.IndexId) is null;
     }
 
     private async Task CopyServer()
@@ -670,7 +681,12 @@ public partial class ProfilesViewModel : MyReactiveObject
     public async Task RemoveInvalidServerResult()
     {
         var count = await ConfigDbHandler.RemoveInvalidServerResult(_config.SubIndexId);
+        var activeRemoved = count > 0 && await IsActiveServerRemoved();
         await RefreshServers();
+        if (activeRemoved)
+        {
+            Reload();
+        }
         NoticeManager.Instance.Enqueue(string.Format(ResUI.RemoveInvalidServerResultTip, count));
     }
 
@@ -939,9 +955,14 @@ public partial class ProfilesViewModel : MyReactiveObject
             return;
         }
         await ConfigDbHandler.DeleteSubItem(item.Id);
+        var activeRemoved = await IsActiveServerRemoved();
 
         await RefreshSubscriptions();
         await SubSelectedChangedAsync();
+        if (activeRemoved)
+        {
+            Reload();
+        }
     }
 
     #endregion Subscription
