@@ -418,4 +418,50 @@ public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
         await cfg.outbounds.Should().Contain(o => o.tag.StartsWith(expectedPrefix, StringComparison.Ordinal));
         await (cfg.route.final ?? string.Empty).StartsWith(expectedPrefix, StringComparison.Ordinal).Should().BeTrue();
     }
+
+    [Test]
+    [Arguments(Global.AsIs, Global.IPOnDemand, 1)]
+    [Arguments(Global.AsIs, Global.IPIfNonMatch, 2)]
+    [Arguments(Global.IPOnDemand, "", 1)]
+    [Arguments(Global.IPOnDemand, Global.AsIs, 0)]
+    public async Task GenerateClientConfigContent_RoutingDomainStrategy_ShouldOverrideGlobalStrategy(
+        string globalStrategy, string routingStrategy, int expected)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.RoutingBasicItem.DomainStrategy = globalStrategy;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-strategy",
+                Remarks = "routing-strategy",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Ip = ["10.1.0.0/16"],
+                    }
+                }),
+                DomainStrategy = routingStrategy,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var rules = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!.route.rules;
+        var resolveIndex = rules.FindIndex(r => r.action == "resolve");
+        var ipIndex = rules.FindIndex(r => r.ip_cidr?.Contains("10.1.0.0/16") == true);
+
+        // 0: never resolved, 1: resolved before the IP rule, 2: resolved after the first pass
+        var actual = resolveIndex < 0 ? 0 : resolveIndex < ipIndex ? 1 : 2;
+        await actual.Should().BeEqualTo(expected);
+    }
 }
