@@ -324,46 +324,51 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
     private async Task<string?> GetUrlFromCore(CoreInfo? coreInfo)
     {
+        string? url;
         if (Utils.IsWindows())
         {
-            var url = RuntimeInformation.ProcessArchitecture switch
+            url = RuntimeInformation.ProcessArchitecture switch
             {
                 Architecture.Arm64 => coreInfo?.DownloadUrlWinArm64,
                 Architecture.X64 => coreInfo?.DownloadUrlWin64,
                 _ => null,
             };
 
-            if (coreInfo?.CoreType != ECoreType.v2rayN)
-            {
-                return url;
-            }
-
             //Check for avalonia desktop windows version
-            if (File.Exists(Path.Combine(Utils.GetBaseDirectory(), "libHarfBuzzSharp.dll")))
+            if (coreInfo?.CoreType == ECoreType.v2rayN
+                && File.Exists(Path.Combine(Utils.GetBaseDirectory(), "libHarfBuzzSharp.dll")))
             {
                 url = url?.Replace(".zip", "-desktop.zip");
             }
-
-#if V2RAYN_IS_AOT
-            url = url?.Replace(".zip", "-aot.zip");
-#endif
-
-            return url;
         }
         else if (Utils.IsLinux())
         {
-            return coreInfo?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture);
+            url = coreInfo?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture);
         }
         else if (Utils.IsMacOS())
         {
-            return RuntimeInformation.ProcessArchitecture switch
+            url = RuntimeInformation.ProcessArchitecture switch
             {
                 Architecture.Arm64 => coreInfo?.DownloadUrlOSXArm64,
                 Architecture.X64 => coreInfo?.DownloadUrlOSX64,
                 _ => null,
             };
         }
-        return await Task.FromResult("");
+        else
+        {
+            return await Task.FromResult("");
+        }
+
+        if (coreInfo?.CoreType != ECoreType.v2rayN)
+        {
+            return url;
+        }
+
+#if V2RAYN_IS_AOT
+        url = url?.Replace(".zip", "-aot.zip");
+#endif
+
+        return url;
     }
 
     #endregion CheckUpdate private
