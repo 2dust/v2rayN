@@ -13,9 +13,6 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
     [Reactive]
     public partial bool AllowInsecure { get; set; }
 
-    [Reactive]
-    public partial bool MuxEnabled { get; set; }
-
     private bool _muxAutoEnabledByXdrive;
 
     [Reactive]
@@ -176,6 +173,42 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
 
     [Reactive]
     public partial string XdriveExtra { get; set; }
+
+    [Reactive]
+    public partial bool MuxEnabled4Ray { get; set; }
+
+    [Reactive]
+    public partial int? MuxMaxInnerConns4Ray { get; set; }
+
+    [Reactive]
+    public partial int? MuxXudpMaxInnerConns4Ray { get; set; }
+
+    [Reactive]
+    public partial string? MuxXudpProxyUDP4434Ray { get; set; }
+
+    [Reactive]
+    public partial int? MuxMaxReuseTimes4Ray { get; set; }
+
+    [Reactive]
+    public partial int? MuxXudpMaxReuseTimes4Ray { get; set; }
+
+    [Reactive]
+    public partial bool MuxEnabled4Box { get; set; }
+
+    [Reactive]
+    public partial string? MuxProtocol4Box { get; set; }
+
+    [Reactive]
+    public partial int? MuxMaxConnections4Box { get; set; }
+
+    [Reactive]
+    public partial int? MuxMinStreams4Box { get; set; }
+
+    [Reactive]
+    public partial int? MuxMaxStreams4Box { get; set; }
+
+    [Reactive]
+    public partial bool MuxPadding4Box { get; set; }
 
     public string TransportHeaderType
     {
@@ -348,15 +381,15 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
                 }
                 if (network == nameof(ETransport.xdrive))
                 {
-                    if (!MuxEnabled)
+                    if (!MuxEnabled4Ray)
                     {
-                        MuxEnabled = true;
+                        MuxEnabled4Ray = true;
                         _muxAutoEnabledByXdrive = true;
                     }
                 }
                 else if (_muxAutoEnabledByXdrive)
                 {
-                    MuxEnabled = false;
+                    MuxEnabled4Ray = false;
                     _muxAutoEnabledByXdrive = false;
                 }
                 this.RaisePropertyChanged(nameof(TransportHeaderType));
@@ -385,15 +418,28 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
         {
             SelectedSource = JsonUtils.DeepCopy(profileItem);
         }
+
+        var muxExtra = SelectedSource?.GetMuxExtra() ?? new();
+        MuxEnabled4Ray = muxExtra.Xray?.Enabled ?? false;
+        MuxMaxInnerConns4Ray = muxExtra.Xray?.MaxInnerConns ?? _config.Mux4RayUIItem?.MaxInnerConns;
+        MuxXudpMaxInnerConns4Ray = muxExtra.Xray?.XudpMaxInnerConns ?? _config.Mux4RayUIItem?.XudpMaxInnerConns;
+        MuxXudpProxyUDP4434Ray = muxExtra.Xray?.XudpProxyUDP443 ?? _config.Mux4RayUIItem?.XudpProxyUDP443;
+        MuxMaxReuseTimes4Ray = muxExtra.Xray?.MaxReuseTimes ?? _config.Mux4RayUIItem?.MaxReuseTimes;
+        MuxXudpMaxReuseTimes4Ray = muxExtra.Xray?.XudpMaxReuseTimes ?? _config.Mux4RayUIItem?.XudpMaxReuseTimes;
+        MuxEnabled4Box = muxExtra.SingBox?.Enabled ?? false;
+        MuxProtocol4Box = muxExtra.SingBox?.Protocol ?? _config.Mux4SboxUIItem?.Protocol;
+        MuxMaxConnections4Box = muxExtra.SingBox?.MaxConnections ?? _config.Mux4SboxUIItem?.MaxConnections;
+        MuxMinStreams4Box = muxExtra.SingBox?.MinStreams ?? _config.Mux4SboxUIItem?.MinStreams;
+        MuxMaxStreams4Box = muxExtra.SingBox?.MaxStreams ?? _config.Mux4SboxUIItem?.MaxStreams;
+        MuxPadding4Box = muxExtra.SingBox?.Padding ?? _config.Mux4SboxUIItem?.Padding ?? false;
+
         CoreType = SelectedSource?.CoreType?.ToString();
         AllowInsecure = SelectedSource?.GetAllowInsecure() == true;
-        MuxEnabled = SelectedSource?.MuxEnabled == true;
         Network = SelectedSource?.Network ?? Global.DefaultNetwork;
         Cert = SelectedSource?.Cert ?? string.Empty;
         CertSha = SelectedSource?.CertSha ?? string.Empty;
 
         var protocolExtra = SelectedSource?.GetProtocolExtra() ?? new();
-        var transport = SelectedSource?.GetTransportExtra() ?? new();
         Ports = protocolExtra.Ports ?? string.Empty;
         AlterId = int.TryParse(protocolExtra.AlterId, out var result) ? result : 0;
         Flow = protocolExtra.Flow ?? string.Empty;
@@ -424,6 +470,7 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
         WarpPrivateKey = protocolExtra.WarpPrivateKey ?? string.Empty;
         WarpAddress = protocolExtra.WarpAddress ?? string.Empty;
 
+        var transport = SelectedSource?.GetTransportExtra() ?? new();
         RawHeaderType = transport.RawHeaderType ?? Global.None;
         Host = transport.Host ?? string.Empty;
         Path = transport.Path ?? string.Empty;
@@ -537,7 +584,6 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
         }
         SelectedSource.CoreType = CoreType.IsNullOrEmpty() ? null : Enum.Parse<ECoreType>(CoreType);
         SelectedSource.AllowInsecure = AllowInsecure ? Global.StringTrue : Global.StringFalse;
-        SelectedSource.MuxEnabled = MuxEnabled;
         SelectedSource.Cert = Cert.IsNullOrEmpty() ? string.Empty : Cert;
         SelectedSource.CertSha = CertSha.IsNullOrEmpty() ? string.Empty : CertSha;
         if (!Global.Networks.Contains(Network))
@@ -545,29 +591,6 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
             Network = Global.DefaultNetwork;
         }
         SelectedSource.Network = Network;
-
-        var transport = new TransportExtraItem
-        {
-            RawHeaderType = RawHeaderType.NullIfEmpty(),
-            Host = Host.NullIfEmpty(),
-            Path = Path.NullIfEmpty(),
-            XhttpMode = XhttpMode.NullIfEmpty(),
-            XhttpExtra = XhttpExtra.NullIfEmpty(),
-            GrpcAuthority = GrpcAuthority.NullIfEmpty(),
-            GrpcServiceName = GrpcServiceName.NullIfEmpty(),
-            GrpcMode = GrpcMode.NullIfEmpty(),
-            KcpHeaderType = KcpHeaderType.NullIfEmpty(),
-            KcpSeed = KcpSeed.NullIfEmpty(),
-            KcpMtu = KcpMtu > 0 ? KcpMtu : null,
-            XdriveService = XdriveService.NullIfEmpty(),
-            XdriveRemoteFolder = XdriveRemoteFolder.NullIfEmpty(),
-            XdriveSecrets = XdriveSecrets.NullIfEmpty(),
-            XdriveS3Endpoint = XdriveS3Endpoint.NullIfEmpty(),
-            XdriveS3Region = XdriveS3Region.NullIfEmpty(),
-            XdriveS3Bucket = XdriveS3Bucket.NullIfEmpty(),
-            XdriveS3PathStyle = XdriveS3PathStyle,
-            XdriveExtra = XdriveExtra.NullIfEmpty(),
-        };
 
         SelectedSource.SetProtocolExtra(SelectedSource.GetProtocolExtra() with
         {
@@ -601,7 +624,49 @@ public partial class AddServerViewModel : MyReactiveObject, ICloseable
             WarpPrivateKey = WarpPrivateKey.NullIfEmpty(),
             WarpAddress = WarpAddress.NullIfEmpty(),
         });
-        SelectedSource.SetTransportExtra(transport);
+        SelectedSource.SetTransportExtra(new TransportExtraItem
+        {
+            RawHeaderType = RawHeaderType.NullIfEmpty(),
+            Host = Host.NullIfEmpty(),
+            Path = Path.NullIfEmpty(),
+            XhttpMode = XhttpMode.NullIfEmpty(),
+            XhttpExtra = XhttpExtra.NullIfEmpty(),
+            GrpcAuthority = GrpcAuthority.NullIfEmpty(),
+            GrpcServiceName = GrpcServiceName.NullIfEmpty(),
+            GrpcMode = GrpcMode.NullIfEmpty(),
+            KcpHeaderType = KcpHeaderType.NullIfEmpty(),
+            KcpSeed = KcpSeed.NullIfEmpty(),
+            KcpMtu = KcpMtu > 0 ? KcpMtu : null,
+            XdriveService = XdriveService.NullIfEmpty(),
+            XdriveRemoteFolder = XdriveRemoteFolder.NullIfEmpty(),
+            XdriveSecrets = XdriveSecrets.NullIfEmpty(),
+            XdriveS3Endpoint = XdriveS3Endpoint.NullIfEmpty(),
+            XdriveS3Region = XdriveS3Region.NullIfEmpty(),
+            XdriveS3Bucket = XdriveS3Bucket.NullIfEmpty(),
+            XdriveS3PathStyle = XdriveS3PathStyle,
+            XdriveExtra = XdriveExtra.NullIfEmpty()
+        });
+        SelectedSource.SetMuxExtra(new()
+        {
+            Xray = new()
+            {
+                Enabled = MuxEnabled4Ray,
+                MaxInnerConns = MuxMaxInnerConns4Ray,
+                XudpMaxInnerConns = MuxXudpMaxInnerConns4Ray,
+                XudpProxyUDP443 = MuxXudpProxyUDP4434Ray.NullIfEmpty(),
+                MaxReuseTimes = MuxMaxReuseTimes4Ray,
+                XudpMaxReuseTimes = MuxXudpMaxReuseTimes4Ray,
+            },
+            SingBox = new()
+            {
+                Enabled = MuxEnabled4Box,
+                Protocol = MuxProtocol4Box.NullIfEmpty(),
+                MaxConnections = MuxMaxConnections4Box,
+                MinStreams = MuxMinStreams4Box,
+                MaxStreams = MuxMaxStreams4Box,
+                Padding = MuxPadding4Box,
+            }
+        });
 
         if (await ConfigDbHandler.AddServer(SelectedSource) == 0)
         {
