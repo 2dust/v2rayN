@@ -277,4 +277,37 @@ public class CoreConfigSingboxOutboundTests : CoreConfigSingboxServiceTestsBase
         await speedtestCfg.route.default_domain_resolver.Should().NotBeNull();
         await speedtestCfg.route.default_domain_resolver!.strategy.Should().BeEqualTo("prefer_ipv6");
     }
+
+    [Test]
+    [Arguments(EConfigType.Naive, false)]
+    [Arguments(EConfigType.Trojan, true)]
+    public async Task GenerateClientConfigContent_EnableFragment_ShouldSkipNaive(EConfigType configType, bool expected)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.CoreBasicItem.EnableFragment = true;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = new ProfileItem
+        {
+            IndexId = "n-fragment",
+            Remarks = "fragment",
+            ConfigType = configType,
+            CoreType = ECoreType.sing_box,
+            Address = "example.com",
+            Port = 443,
+            Username = "user",
+            Password = "pass",
+            Network = configType == EConfigType.Naive ? string.Empty : nameof(ETransport.raw),
+            StreamSecurity = Global.StreamSecurity,
+        };
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box);
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+        var tls = cfg.outbounds.First(o => o.tag == Global.ProxyTag).tls!;
+        await (tls.fragment == true).Should().BeEqualTo(expected);
+        await (tls.record_fragment == true).Should().BeEqualTo(expected);
+    }
 }

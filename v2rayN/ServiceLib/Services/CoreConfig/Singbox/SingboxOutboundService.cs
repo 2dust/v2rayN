@@ -478,7 +478,8 @@ public partial class CoreConfigSingboxService
                 insecure = _node.GetAllowInsecure(),
                 alpn = _node.GetAlpn(),
             };
-            if (_config.CoreBasicItem.EnableFragment == true)
+            // sing-box rejects fragment on naive outbounds.
+            if (_config.CoreBasicItem.EnableFragment == true && _node.ConfigType != EConfigType.Naive)
             {
                 tls.fragment = true;
                 tls.record_fragment = true;
