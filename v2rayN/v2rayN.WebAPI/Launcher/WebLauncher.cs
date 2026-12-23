@@ -135,14 +135,15 @@ public sealed record ExistingInstanceResult(bool Existing);
 
 public sealed class WebLauncher
 {
-    private static readonly TimeSpan StartupTimeout = TimeSpan.FromSeconds(30);
+    private readonly TimeSpan _startupTimeout;
     private static readonly TimeSpan HealthPollInterval = TimeSpan.FromMilliseconds(200);
 
     private readonly IWebHealthProbe _healthProbe;
     private readonly LauncherLocale _locale;
 
-    public WebLauncher(IWebHealthProbe healthProbe, LauncherLocale locale)
+    public WebLauncher(IWebHealthProbe healthProbe, LauncherLocale locale, TimeSpan startupTimeout)
     {
+        _startupTimeout = startupTimeout;
         _healthProbe = healthProbe;
         _locale = locale;
     }
@@ -162,7 +163,7 @@ public sealed class WebLauncher
                     instanceLockPath,
                     healthUri,
                     _healthProbe,
-                    StartupTimeout,
+                    _startupTimeout,
                     cancellationToken);
             if (existing.Existing)
             {
@@ -187,7 +188,7 @@ public sealed class WebLauncher
         }
 
         var timeout = Stopwatch.StartNew();
-        while (timeout.Elapsed < StartupTimeout && !cancellationToken.IsCancellationRequested)
+        while (timeout.Elapsed < _startupTimeout && !cancellationToken.IsCancellationRequested)
         {
             var ownerProcessId = WebInstanceLock.ReadOwnerProcessId(instanceLockPath);
             var lockHeld = WebInstanceLock.IsHeld(instanceLockPath);
