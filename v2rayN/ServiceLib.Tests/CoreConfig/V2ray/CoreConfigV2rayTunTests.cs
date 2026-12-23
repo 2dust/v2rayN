@@ -223,6 +223,28 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
     }
 
     [Test]
+    public async Task GenerateClientConfigContent_TunRouteExcludeAddress_ShouldIgnoreInvalidAndWhitespaceEntries()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        config.TunModeItem.RouteExcludeAddress =
+        [
+            "",
+            "   ",
+            "not-a-cidr",
+            "999.999.999.999/24",
+            " 192.168.0.0/16 "
+        ];
+
+        var generated = await GenerateConfig(config);
+        var tunInbound = generated.inbounds.FirstOrDefault(i => i.protocol == "tun");
+        await tunInbound.Should().NotBeNull();
+
+        var routes = tunInbound!.settings.autoSystemRoutingTable.Select(IPNetwork.Parse).ToArray();
+        await routes.Any(route => route.Contains(IPAddress.Parse("192.168.1.1"))).Should().BeFalse();
+        await routes.Any(route => route.Contains(IPAddress.Parse("1.1.1.1"))).Should().BeTrue();
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_LinuxTun_ShouldDefaultAutoSystemDnsToGatewayOn()
     {
         var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
