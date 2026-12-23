@@ -718,6 +718,17 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Last ping.
+        /// </summary>
+        public static string LvTestLastPing
+        {
+            get
+            {
+                return ResourceManager.GetString("LvTestLastPing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Speed (MB/s) 的本地化字符串。
         /// </summary>
         public static string LvTestSpeed {

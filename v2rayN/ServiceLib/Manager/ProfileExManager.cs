@@ -94,6 +94,7 @@ public class ProfileExManager
             IndexId = indexId,
             Delay = 0,
             Speed = 0,
+            LastPing = 0,
             Sort = 0,
             Message = string.Empty
         };
@@ -152,6 +153,18 @@ public class ProfileExManager
 
         profileEx.Speed = speed;
         IndexIdEnqueue(indexId);
+    }
+
+    public long SetTestLastPing(string indexId, int delay)
+    {
+        var profileEx = GetProfileExItem(indexId);
+
+        if (delay > 0)
+        {
+            profileEx.LastPing = DateTime.UtcNow.ToFileTimeUtc();
+        }
+        IndexIdEnqueue(indexId);
+        return profileEx.LastPing;
     }
 
     public void SetTestMessage(string indexId, string message)

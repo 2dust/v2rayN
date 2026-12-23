@@ -2073,4 +2073,7 @@
   <data name="TbRuleFieldOutboundTag" xml:space="preserve">
     <value>Исходящий тег</value>
   </data>
+  <data name="LvTestLastPing" xml:space="preserve">
+    <value>Ping был</value>
+  </data>
 </root>

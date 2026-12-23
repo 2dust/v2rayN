@@ -8,5 +8,7 @@ public class SpeedTestResult
 
     public string? Speed { get; set; }
 
+    public long? LastPing { get; set; }
+
     public string? IpInfo { get; set; }
 }

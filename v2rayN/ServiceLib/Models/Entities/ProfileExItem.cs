@@ -7,6 +7,7 @@ public class ProfileExItem
 
     public int Delay { get; set; }
     public decimal Speed { get; set; }
+    public long LastPing { get; set; }
     public int Sort { get; set; }
     public string? Message { get; set; }
     public string? IpInfo { get; set; }

@@ -12,6 +12,7 @@ public enum EServerColName
     SubRemarks,
     DelayVal,
     SpeedVal,
+    LastPing,
     IpInfo,
 
     TodayDown,

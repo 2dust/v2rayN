@@ -2076,4 +2076,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbRuleFieldAll" xml:space="preserve">
     <value>All</value>
   </data>
+  <data name="LvTestLastPing" xml:space="preserve">
+    <value>Last ping</value>
+  </data>
 </root>

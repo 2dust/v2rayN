@@ -73,6 +73,7 @@ public class ProfileExManagerConcurrencyTests
         [
             indexId => manager.SetTestDelay(indexId, 123),
             indexId => manager.SetTestSpeed(indexId, 45.6m),
+            indexId => manager.SetTestLastPing(indexId, -1),
             indexId => manager.SetTestMessage(indexId, "result"),
             indexId => manager.SetTestIpInfo(indexId, "203.0.113.1"),
             indexId => manager.SetSort(indexId, 7)
@@ -87,6 +88,7 @@ public class ProfileExManagerConcurrencyTests
         {
             await item.Delay.Should().BeEqualTo(123);
             await item.Speed.Should().BeEqualTo(45.6m);
+            await item.LastPing.Should().BeEqualTo(0);
             await item.Message.Should().BeEqualTo("result");
             await item.IpInfo.Should().BeEqualTo("203.0.113.1");
             await item.Sort.Should().BeEqualTo(7);

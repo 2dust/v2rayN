@@ -8,6 +8,7 @@ public class ProfileExManagerPersistenceTests
         TestDatabase.Initialize();
         var manager = new ProfileExManager();
         var ids = Enumerable.Range(0, 3).Select(_ => Guid.NewGuid().ToString("N")).ToArray();
+        var time = DateTime.UtcNow.AddMinutes(5).ToFileTimeUtc();
 
         try
         {
@@ -15,6 +16,7 @@ public class ProfileExManagerPersistenceTests
             {
                 manager.SetTestDelay(id, 42);
                 manager.SetTestSpeed(id, 12.5m);
+                manager.SetTestLastPing(id, 42);
                 manager.SetTestMessage(id, "completed");
                 manager.SetTestIpInfo(id, "192.0.2.1");
                 manager.SetSort(id, 7);
@@ -29,6 +31,7 @@ public class ProfileExManagerPersistenceTests
                 await saved.Count.Should().BeEqualTo(1);
                 await saved[0].Delay.Should().BeEqualTo(42);
                 await saved[0].Speed.Should().BeEqualTo(12.5m);
+                await saved[0].LastPing.Should().BeBetween(42, time);
                 await saved[0].Message.Should().BeEqualTo("completed");
                 await saved[0].IpInfo.Should().BeEqualTo("192.0.2.1");
                 await saved[0].Sort.Should().BeEqualTo(7);

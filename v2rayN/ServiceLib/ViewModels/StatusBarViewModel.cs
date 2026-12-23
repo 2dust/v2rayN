@@ -293,6 +293,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         if (result.Time > 0)
         {
             ProfileExManager.Instance.SetTestDelay(item.IndexId, result.Time);
+            ProfileExManager.Instance.SetTestLastPing(item.IndexId, result.Time);
         }
 
         NoticeManager.Instance.SendMessageEx(msg);

@@ -224,7 +224,8 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
                     var responseTime = await GetTcpingTime(item.Address, item.Port, innerCt);
 
                     ProfileExManager.Instance.SetTestDelay(item.IndexId, responseTime);
-                    await UpdateFunc(item.IndexId, responseTime.ToString());
+                    var lastPing = ProfileExManager.Instance.SetTestLastPing(item.IndexId, responseTime);
+                    await UpdateFunc(item.IndexId, responseTime.ToString(), "", lastPing);
                     completedIds.TryAdd(item.IndexId, 0);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -500,7 +501,8 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
             responseTime = await ConnectionHandler.GetRealPingTime(client, ct);
 
             ProfileExManager.Instance.SetTestDelay(it.IndexId, responseTime);
-            await UpdateFunc(it.IndexId, responseTime.ToString());
+            var lastPing = ProfileExManager.Instance.SetTestLastPing(it.IndexId, responseTime);
+            await UpdateFunc(it.IndexId, responseTime.ToString(), "", lastPing);
 
             if (!_config.UiItem.HideColumnIpInfo && responseTime > 0)
             {
@@ -579,7 +581,8 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         }
 
         ProfileExManager.Instance.SetTestDelay(it.IndexId, responseTime);
-        await UpdateFunc(it.IndexId, responseTime.ToString());
+        var lastPing = ProfileExManager.Instance.SetTestLastPing(it.IndexId, responseTime);
+        await UpdateFunc(it.IndexId, responseTime.ToString(), "", lastPing);
         completedIds.TryAdd(it.IndexId, 0);
         return responseTime;
     }
@@ -645,9 +648,9 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         return lstTest;
     }
 
-    private async Task UpdateFunc(string indexId, string delay, string speed = "")
+    private async Task UpdateFunc(string indexId, string delay, string speed = "", long lastPing = 0)
     {
-        await _updateFunc?.Invoke(new() { IndexId = indexId, Delay = delay, Speed = speed });
+        await _updateFunc?.Invoke(new() { IndexId = indexId, Delay = delay, Speed = speed, LastPing = lastPing });
         if (indexId.IsNotEmpty() && speed.IsNotEmpty())
         {
             ProfileExManager.Instance.SetTestMessage(indexId, speed);
