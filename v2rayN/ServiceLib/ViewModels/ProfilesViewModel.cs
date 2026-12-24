@@ -314,13 +314,16 @@ public partial class ProfilesViewModel : MyReactiveObject
 
         try
         {
-            var item = ProfileItems.FirstOrDefault(it => it.IndexId == update.IndexId);
-            if (item != null)
+            foreach (var server in update.RoutedServers.Append(update))
             {
-                item.TodayDown = Utils.HumanFy(update.TodayDown);
-                item.TodayUp = Utils.HumanFy(update.TodayUp);
-                item.TotalDown = Utils.HumanFy(update.TotalDown);
-                item.TotalUp = Utils.HumanFy(update.TotalUp);
+                var item = ProfileItems.FirstOrDefault(it => it.IndexId == server.IndexId);
+                if (item != null)
+                {
+                    item.TodayDown = Utils.HumanFy(server.TodayDown);
+                    item.TodayUp = Utils.HumanFy(server.TodayUp);
+                    item.TotalDown = Utils.HumanFy(server.TotalDown);
+                    item.TotalUp = Utils.HumanFy(server.TotalUp);
+                }
             }
         }
         catch

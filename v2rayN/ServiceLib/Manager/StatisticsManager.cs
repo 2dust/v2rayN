@@ -6,7 +6,6 @@ public class StatisticsManager
     public static StatisticsManager Instance => instance.Value;
 
     private Config _config;
-    private ServerStatItem? _serverStatItem;
     private List<ServerStatItem> _lstServerStat;
     private Func<ServerSpeedItem, Task>? _updateFunc;
 
@@ -44,7 +43,6 @@ public class StatisticsManager
     public async Task ClearAllServerStatistics()
     {
         await SQLiteHelper.Instance.ExecuteAsync($"delete from ServerStatItem ");
-        _serverStatItem = null;
         _lstServerStat = [];
     }
 
@@ -104,60 +102,59 @@ public class StatisticsManager
 
     private async Task UpdateServerStat(ServerSpeedItem server)
     {
-        await GetServerStatItem(_config.IndexId);
-
-        if (_serverStatItem is null)
+        var activeUp = server.ProxyUp;
+        var activeDown = server.ProxyDown;
+        foreach (var routed in server.RoutedServers)
         {
-            return;
-        }
-        if (server.ProxyUp != 0 || server.ProxyDown != 0)
-        {
-            _serverStatItem.TodayUp += server.ProxyUp;
-            _serverStatItem.TodayDown += server.ProxyDown;
-            _serverStatItem.TotalUp += server.ProxyUp;
-            _serverStatItem.TotalDown += server.ProxyDown;
+            activeUp -= routed.ProxyUp;
+            activeDown -= routed.ProxyDown;
+            await AddTraffic(routed, routed.ProxyUp, routed.ProxyDown);
         }
 
         server.IndexId = _config.IndexId;
-        server.TodayUp = _serverStatItem.TodayUp;
-        server.TodayDown = _serverStatItem.TodayDown;
-        server.TotalUp = _serverStatItem.TotalUp;
-        server.TotalDown = _serverStatItem.TotalDown;
+        await AddTraffic(server, activeUp, activeDown);
         await _updateFunc?.Invoke(server);
     }
 
-    private async Task GetServerStatItem(string indexId)
+    private async Task AddTraffic(ServerSpeedItem server, long up, long down)
+    {
+        var serverStatItem = await GetServerStatItem(server.IndexId);
+        serverStatItem.TodayUp += up;
+        serverStatItem.TodayDown += down;
+        serverStatItem.TotalUp += up;
+        serverStatItem.TotalDown += down;
+
+        server.TodayUp = serverStatItem.TodayUp;
+        server.TodayDown = serverStatItem.TodayDown;
+        server.TotalUp = serverStatItem.TotalUp;
+        server.TotalDown = serverStatItem.TotalDown;
+    }
+
+    private async Task<ServerStatItem> GetServerStatItem(string indexId)
     {
         var ticks = DateTime.Now.Date.Ticks;
-        if (_serverStatItem != null && _serverStatItem.IndexId != indexId)
+        var serverStatItem = _lstServerStat.FirstOrDefault(t => t.IndexId == indexId);
+        if (serverStatItem == null)
         {
-            _serverStatItem = null;
-        }
-
-        if (_serverStatItem == null)
-        {
-            _serverStatItem = _lstServerStat.FirstOrDefault(t => t.IndexId == indexId);
-            if (_serverStatItem == null)
+            serverStatItem = new ServerStatItem
             {
-                _serverStatItem = new ServerStatItem
-                {
-                    IndexId = indexId,
-                    TotalUp = 0,
-                    TotalDown = 0,
-                    TodayUp = 0,
-                    TodayDown = 0,
-                    DateNow = ticks
-                };
-                await SQLiteHelper.Instance.ReplaceAsync(_serverStatItem);
-                _lstServerStat.Add(_serverStatItem);
-            }
+                IndexId = indexId,
+                TotalUp = 0,
+                TotalDown = 0,
+                TodayUp = 0,
+                TodayDown = 0,
+                DateNow = ticks
+            };
+            await SQLiteHelper.Instance.ReplaceAsync(serverStatItem);
+            _lstServerStat.Add(serverStatItem);
         }
 
-        if (_serverStatItem.DateNow != ticks)
+        if (serverStatItem.DateNow != ticks)
         {
-            _serverStatItem.TodayUp = 0;
-            _serverStatItem.TodayDown = 0;
-            _serverStatItem.DateNow = ticks;
+            serverStatItem.TodayUp = 0;
+            serverStatItem.TodayDown = 0;
+            serverStatItem.DateNow = ticks;
         }
+        return serverStatItem;
     }
 }
