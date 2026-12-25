@@ -1,6 +1,9 @@
+using CliWrap;
+using CliWrap.Buffered;
+
 namespace ServiceLib.Manager;
 
-public sealed class CoreInfoManager
+public sealed partial class CoreInfoManager
 {
     private static readonly Lazy<CoreInfoManager> _instance = new(() => new());
     private List<CoreInfo>? _coreInfo;
@@ -70,6 +73,59 @@ public sealed class CoreInfoManager
         }
 
         return lst;
+    }
+
+    [GeneratedRegex(@"v?(?<version>\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?(?:\+[0-9a-zA-Z.-]+)?)", RegexOptions.IgnoreCase)]
+    private static partial Regex SemVerRegex();
+
+    public async Task<SemanticVersion> GetCoreVersion(ECoreType coreType, CancellationToken cancellationToken = default)
+    {
+        var coreInfo = GetCoreInfo(coreType);
+        if (coreInfo == null || coreInfo.VersionArg.IsNullOrEmpty())
+        {
+            throw new ArgumentException($"CoreInfo not found or VersionArg is empty for coreType: {coreType}");
+        }
+
+        var filePath = GetCoreExecFile(coreInfo, out _);
+        if (filePath.IsNullOrEmpty())
+        {
+            throw new FileNotFoundException($"Core executable not found for coreType: {coreType}");
+        }
+
+        //var echo = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg, cancellationToken);
+        var echo = string.Empty;
+
+        var cmd = Cli.Wrap(filePath);
+        var args = new List<string> { coreInfo.VersionArg };
+        if (args.Count == 1)
+        {
+            cmd = cmd.WithArguments(args.First());
+        }
+        else
+        {
+            cmd = cmd.WithArguments(args);
+        }
+
+        var result = await cmd.ExecuteBufferedAsync(cancellationToken);
+        if (result.IsSuccess)
+        {
+            echo = result.StandardOutput;
+        }
+        var version = SemVerRegex().Match(echo).Groups["version"].Value;
+        return new SemanticVersion(version);
+    }
+
+    public async Task<SemanticVersion> GetCoreVersionOrZero(ECoreType coreType, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await GetCoreVersion(coreType, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"Failed to get core version for {coreType}: {ex.Message}");
+            return SemanticVersion.Zero;
+        }
     }
 
     public bool IsCheckUpdateSupported(ECoreType type)
