@@ -107,6 +107,12 @@ public partial class CoreConfigV2rayService
                         .ToList();
 
                     var includeList = new List<IPNetwork2> { wholeInternet };
+                    // Xray protects Darwin's default route only for /0. Keep 0/8 out of split IPv4 routes too.
+                    if (context.IsMacOS && excludeList.Any(x => x.AddressFamily == AddressFamily.InterNetwork))
+                    {
+                        excludeList.Add(IPNetwork2.Parse("0.0.0.0/8"));
+                    }
+
                     var includeListV6 = routeIPv6
                         ? new List<IPNetwork2> { wholeInternetV6 }
                         : new List<IPNetwork2>();
