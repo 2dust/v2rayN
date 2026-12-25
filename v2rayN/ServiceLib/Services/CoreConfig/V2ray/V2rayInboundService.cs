@@ -101,25 +101,12 @@ public partial class CoreConfigV2rayService
                     var wholeInternet = IPNetwork2.Parse("0.0.0.0/0");
                     var wholeInternetV6 = IPNetwork2.Parse("::/0");
 
-                    var excludeList = _config.TunModeItem.RouteExcludeAddress.Select(IPNetwork2.Parse)
-                        .Where(x => x != null).ToList();
+                    var excludeList = _config.TunModeItem.RouteExcludeAddress
+                        .Select(x => IPNetwork2.TryParse(x?.Trim(), out var net) ? net : null)
+                        .Where(x => x != null)
+                        .ToList();
 
-                    // Xray expands a Darwin IPv4 default route into protected prefixes. When
-                    // exclusions are applied here, starting with 0.0.0.0/0 would reintroduce
-                    // the zero-destination route and break interface-scoped lookups on macOS.
-                    var includeList = context.IsMacOS && excludeList.Any(x => x.AddressFamily == AddressFamily.InterNetwork)
-                        ? new List<IPNetwork2>
-                        {
-                            IPNetwork2.Parse("1.0.0.0/8"),
-                            IPNetwork2.Parse("2.0.0.0/7"),
-                            IPNetwork2.Parse("4.0.0.0/6"),
-                            IPNetwork2.Parse("8.0.0.0/5"),
-                            IPNetwork2.Parse("16.0.0.0/4"),
-                            IPNetwork2.Parse("32.0.0.0/3"),
-                            IPNetwork2.Parse("64.0.0.0/2"),
-                            IPNetwork2.Parse("128.0.0.0/1"),
-                        }
-                        : new List<IPNetwork2> { wholeInternet };
+                    var includeList = new List<IPNetwork2> { wholeInternet };
                     var includeListV6 = routeIPv6
                         ? new List<IPNetwork2> { wholeInternetV6 }
                         : new List<IPNetwork2>();

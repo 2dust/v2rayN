@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using v2rayN.WebAPI.Configuration;
 using v2rayN.WebAPI.Services;
 
 namespace v2rayN.WebAPI.Launcher;
@@ -33,7 +34,6 @@ internal sealed record WebUpdateProgressState(
 internal static class NativeWebUpdateHelper
 {
     private static readonly TimeSpan OwnerReleaseTimeout = TimeSpan.FromSeconds(45);
-    private static readonly TimeSpan HealthTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(200);
     private static readonly TimeSpan FileReplaceRetryWindow = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan FileReplaceRetryDelay = TimeSpan.FromMilliseconds(250);
@@ -54,6 +54,16 @@ internal static class NativeWebUpdateHelper
 
     private static async Task<int> RunCoreAsync(string planPath)
     {
+        TimeSpan healthTimeout;
+        try
+        {
+            healthTimeout = new CoreStartupBudget(Environment.GetEnvironmentVariable(CoreStartupBudget.Key)).UpdateHealth;
+        }
+        catch (ArgumentException exception)
+        {
+            Console.Error.WriteLine(exception.Message);
+            return 2;
+        }
         NativeWebUpdatePlan? plan = null;
         try
         {
@@ -75,7 +85,7 @@ internal static class NativeWebUpdateHelper
                     WriteProgress(plan, new WebUpdateProgressState("rolling-back", false, false, plan.ExpectedVersion,
                         "The update could not be prepared; restarting the unchanged application."));
                     using var oldProcess = StartWebInstance(plan);
-                    previousRestarted = await WaitForExpectedHealthAsync(plan, oldProcess, plan.PreviousVersion, HealthTimeout);
+                    previousRestarted = await WaitForExpectedHealthAsync(plan, oldProcess, plan.PreviousVersion, healthTimeout);
                     if (!previousRestarted)
                     {
                         StopOwnedProcess(oldProcess, plan.InstanceLockPath);
@@ -154,7 +164,7 @@ internal static class NativeWebUpdateHelper
                 async () =>
                 {
                     replacementProcess = StartWebInstance(plan);
-                    var healthy = await WaitForExpectedHealthAsync(plan, replacementProcess, plan.ExpectedVersion, HealthTimeout);
+                    var healthy = await WaitForExpectedHealthAsync(plan, replacementProcess, plan.ExpectedVersion, healthTimeout);
                     if (!healthy)
                     {
                         StopOwnedProcess(replacementProcess, plan.InstanceLockPath);
@@ -171,7 +181,7 @@ internal static class NativeWebUpdateHelper
                 async () =>
                 {
                     replacementProcess = StartWebInstance(plan);
-                    var healthy = await WaitForExpectedHealthAsync(plan, replacementProcess, plan.PreviousVersion, HealthTimeout);
+                    var healthy = await WaitForExpectedHealthAsync(plan, replacementProcess, plan.PreviousVersion, healthTimeout);
                     if (!healthy)
                     {
                         StopOwnedProcess(replacementProcess, plan.InstanceLockPath);
@@ -216,7 +226,7 @@ internal static class NativeWebUpdateHelper
                 {
                     RestorePreviousApp(plan);
                     var restoredProcess = StartWebInstance(plan);
-                    rollbackSucceeded = await WaitForExpectedHealthAsync(plan, restoredProcess, plan.PreviousVersion, HealthTimeout);
+                    rollbackSucceeded = await WaitForExpectedHealthAsync(plan, restoredProcess, plan.PreviousVersion, healthTimeout);
                     if (rollbackSucceeded)
                     {
                         DeleteRuntimeIntent(plan.RuntimeIntentPath);
@@ -233,7 +243,7 @@ internal static class NativeWebUpdateHelper
                 try
                 {
                     var restoredProcess = StartWebInstance(plan);
-                    rollbackSucceeded = await WaitForExpectedHealthAsync(plan, restoredProcess, plan.PreviousVersion, HealthTimeout);
+                    rollbackSucceeded = await WaitForExpectedHealthAsync(plan, restoredProcess, plan.PreviousVersion, healthTimeout);
                     if (rollbackSucceeded)
                     {
                         DeleteRuntimeIntent(plan.RuntimeIntentPath);
@@ -677,11 +687,11 @@ internal static class NativeWebUpdateHelper
     {
         var healthProbe = new HttpWebHealthProbe();
         var healthUri = new Uri(plan.HealthUri);
-        var deadline = DateTimeOffset.UtcNow + timeout;
+        var elapsed = Stopwatch.StartNew();
         int? lastOwnerProcessId = null;
         var lastHealth = new WebHealthProbeResult(false, null);
         var lastRuntimeIntentSatisfied = false;
-        while (DateTimeOffset.UtcNow < deadline)
+        while (elapsed.Elapsed < timeout)
         {
             if (WebInstanceLock.IsHeld(plan.InstanceLockPath))
             {

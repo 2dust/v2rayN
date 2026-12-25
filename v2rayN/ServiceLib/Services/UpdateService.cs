@@ -334,13 +334,9 @@ public partial class UpdateService(DownloadService downloadService, Config confi
                 _ => null,
             };
 
-            if (coreInfo?.CoreType != ECoreType.v2rayN)
-            {
-                return url;
-            }
-
             //Check for avalonia desktop windows version
-            if (File.Exists(Path.Combine(Utils.GetBaseDirectory(), "libHarfBuzzSharp.dll")))
+            if (coreInfo?.CoreType == ECoreType.v2rayN
+                && File.Exists(Path.Combine(Utils.GetBaseDirectory(), "libHarfBuzzSharp.dll")))
             {
                 url = url?.Replace(".zip", "-desktop.zip");
             }
@@ -363,11 +359,13 @@ public partial class UpdateService(DownloadService downloadService, Config confi
             return await Task.FromResult("");
         }
 
-#if V2RAYN_IS_AOT
-        if (coreInfo?.CoreType == ECoreType.v2rayN)
+        if (coreInfo?.CoreType != ECoreType.v2rayN)
         {
-            url = url?.Replace(".zip", "-aot.zip");
+            return url;
         }
+
+#if V2RAYN_IS_AOT
+        url = url?.Replace(".zip", "-aot.zip");
 #endif
 
         return url;

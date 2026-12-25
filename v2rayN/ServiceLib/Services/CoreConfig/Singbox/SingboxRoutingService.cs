@@ -252,7 +252,8 @@ public partial class CoreConfigSingboxService
                 action = "resolve",
                 strategy = domainStrategy,
             };
-            if (_config.RoutingBasicItem.DomainStrategy == Global.IPOnDemand)
+            var routingStrategy = routing.DomainStrategy.NullIfEmpty() ?? _config.RoutingBasicItem.DomainStrategy;
+            if (routingStrategy == Global.IPOnDemand)
             {
                 _coreConfig.route.rules.Add(resolveRule);
             }
@@ -281,7 +282,7 @@ public partial class CoreConfigSingboxService
                     }
                 }
             }
-            if (_config.RoutingBasicItem.DomainStrategy == Global.IPIfNonMatch)
+            if (routingStrategy == Global.IPIfNonMatch)
             {
                 _coreConfig.route.rules.Add(resolveRule);
                 foreach (var item2 in ipRules)

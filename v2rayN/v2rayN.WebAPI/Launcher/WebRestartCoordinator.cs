@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using v2rayN.WebAPI.Configuration;
 
 namespace v2rayN.WebAPI.Launcher;
 
@@ -216,7 +217,6 @@ public sealed record WebRestartHandoffResult(bool Success, string Message, int? 
 
 public sealed class NativeWebRestartCoordinator
 {
-    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(35);
     private static readonly TimeSpan DefaultPollInterval = TimeSpan.FromMilliseconds(200);
 
     private readonly IWebHealthProbe _healthProbe;
@@ -239,7 +239,7 @@ public sealed class NativeWebRestartCoordinator
         _healthProbe = healthProbe;
         _processStarter = processStarter;
         _ownershipProbe = ownershipProbe;
-        _timeout = timeout ?? DefaultTimeout;
+        _timeout = timeout ?? CoreStartupBudget.OwnerRelease;
         _pollInterval = pollInterval ?? DefaultPollInterval;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _delay = delay ?? ((duration, token) => Task.Delay(duration, _timeProvider, token));
@@ -264,12 +264,19 @@ public sealed class NativeWebRestartCoordinator
         var started = _timeProvider.GetTimestamp();
         while (_ownershipProbe.IsLockHeld(lockPath))
         {
-            var remaining = _timeout - _timeProvider.GetElapsedTime(started);
+            var remaining = Min(_timeout, CoreStartupBudget.OwnerRelease) - _timeProvider.GetElapsedTime(started);
             if (remaining <= TimeSpan.Zero)
             {
                 return new(false, "The previous Web owner did not release the current data-scope instance lock.");
             }
             await _delay(Min(_pollInterval, remaining), cancellationToken);
+        }
+
+        // Preserve the original shared 35s deadline by default. With an extended
+        // budget, lock contention must not consume the replacement's startup time.
+        if (_timeout > CoreStartupBudget.OwnerRelease)
+        {
+            started = _timeProvider.GetTimestamp();
         }
 
         IWebReplacementProcess? replacement;

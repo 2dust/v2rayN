@@ -8,6 +8,7 @@ internal sealed record CoreLaunchPreflightResult(
     CoreConfigContextBuilderAllResult BuiltContext,
     OperationView? Failure)
 {
+    public TimeSpan ListenerTimeout { get; init; }
     public bool Success => Failure is null;
 }
 

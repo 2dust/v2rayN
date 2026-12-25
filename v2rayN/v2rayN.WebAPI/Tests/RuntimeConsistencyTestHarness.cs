@@ -23,7 +23,7 @@ internal sealed class RuntimeConsistencyTestHarness : IAsyncDisposable
     private readonly string _configPath;
     private readonly byte[]? _existingConfigContent;
 
-    public RuntimeConsistencyTestHarness()
+    public RuntimeConsistencyTestHarness(IConfiguration? configuration = null)
     {
         _previousLocalData = Environment.GetEnvironmentVariable(Global.LocalAppData);
         _previousConfig = ConfigField.GetValue(ConfigState.Instance);
@@ -54,7 +54,7 @@ internal sealed class RuntimeConsistencyTestHarness : IAsyncDisposable
         Runtime = new V2rayRuntime(
             Events,
             Logs,
-            new ConfigurationBuilder().Build(),
+            configuration ?? new ConfigurationBuilder().Build(),
             null!,
             Operations);
         Core = new FakeCore(Config);
@@ -230,8 +230,6 @@ internal sealed class RuntimeConsistencyTestHarness : IAsyncDisposable
                 MixedConcurrencyCount = 1,
                 IPAPIUrl = string.Empty,
             },
-            Mux4RayItem = new Mux4RayItem { Concurrency = 8, XudpConcurrency = 16, XudpProxyUDP443 = "reject" },
-            Mux4SboxItem = new Mux4SboxItem { Protocol = Global.SingboxMuxs.First(), MaxConnections = 8 },
             HysteriaItem = new HysteriaItem { UpMbps = 100, DownMbps = 100 },
             ClashUIItem = new ClashUIItem { ConnectionsColumnItem = [] },
             SystemProxyItem = new SystemProxyItem

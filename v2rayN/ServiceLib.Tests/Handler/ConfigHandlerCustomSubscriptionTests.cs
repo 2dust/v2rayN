@@ -76,7 +76,10 @@ public class ConfigHandlerCustomSubscriptionTests
     }
 
     [Test]
-    public async Task AddBatchServers_SubscriptionRefresh_PreservesMuxPreference()
+    [Arguments("example.com", true)]
+    [Arguments("other.example.com", false)]
+    public async Task AddBatchServers_SubscriptionRefresh_OnlyPreservesMuxForMatchingNodes(
+        string refreshedHost, bool shouldPreserve)
     {
         var config = CoreConfigTestFactory.CreateConfig();
         CoreConfigTestFactory.BindAppManagerConfig(config);
@@ -89,31 +92,28 @@ public class ConfigHandlerCustomSubscriptionTests
             Remarks = "sub",
             Url = "http://127.0.0.1/sub",
         });
-        var existing = new ProfileItem
+        static string Link(string host) => $"vless://{MuxUuid}@{host}:443?encryption=none&type=tcp#mux-node";
+        await ConfigDbHandler.AddBatchServers(Link("example.com"), subId, true);
+        var existing = (await ConfigDbQuery.ProfileItems(subId))!.Single();
+        existing.SetMuxExtra(new MuxExtraItem
         {
-            IndexId = $"profile-{Guid.NewGuid():N}",
-            ConfigType = EConfigType.VLESS,
-            CoreType = ECoreType.Xray,
-            Remarks = "mux-node",
-            Address = "example.com",
-            Port = 443,
-            Password = MuxUuid,
-            Network = "tcp",
-            StreamSecurity = string.Empty,
-            Subid = subId,
-            IsSub = true,
-            MuxEnabled = true,
-        };
-        await SQLiteHelper.Instance.InsertAsync(existing);
+            Xray = new() { Enabled = true, MaxInnerConns = 4 },
+            SingBox = new() { Enabled = false, Protocol = "smux" },
+        });
+        await SQLiteHelper.Instance.UpdateAsync(existing);
 
-        var count = await ConfigDbHandler.AddBatchServers(
-            $"vless://{MuxUuid}@example.com:443?encryption=none&type=tcp#mux-node",
-            subId,
-            true);
+        var count = await ConfigDbHandler.AddBatchServers(Link(refreshedHost), subId, true);
         var profiles = await ConfigDbQuery.ProfileItems(subId) ?? [];
 
         await count.Should().BeEqualTo(1);
         await profiles.Should().HaveCount(1);
-        await (profiles[0].MuxEnabled == true).Should().BeTrue();
+        if (shouldPreserve)
+        {
+            await profiles[0].MuxExtra.Should().BeEqualTo(existing.MuxExtra);
+        }
+        else
+        {
+            await string.IsNullOrEmpty(profiles[0].MuxExtra).Should().BeTrue();
+        }
     }
 }
