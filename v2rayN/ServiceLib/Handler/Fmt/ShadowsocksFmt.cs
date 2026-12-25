@@ -108,6 +108,15 @@ public class ShadowsocksFmt : BaseFmt
 
     private static ProfileItem? ResolveSSLegacy(string result)
     {
+        // The legacy form keeps its only '@' inside the base64 body. A literal '@' before the
+        // fragment marks a SIP002 link, whose base64 user info would otherwise be read here as
+        // "method:password@host:port" when the password holds an '@' and ends in ":<digits>".
+        var hashIndex = result.IndexOf('#');
+        if ((hashIndex < 0 ? result : result[..hashIndex]).Contains('@'))
+        {
+            return null;
+        }
+
         var match = UrlFinder.Match(result);
         if (!match.Success)
         {

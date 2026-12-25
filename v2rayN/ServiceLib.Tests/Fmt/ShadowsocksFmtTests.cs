@@ -48,4 +48,64 @@ public class ShadowsocksFmtTests
         await resolved.GetProtocolExtra().SsMethod.Should().BeEqualTo("2022-blake3-aes-128-gcm");
         await resolved.Password.Should().BeEqualTo(password);
     }
+
+    // A SIP002 link has a literal '@' between the user info and the host, so its base64 user
+    // info is not a legacy ss://base64(method:password@host:port) body, even when the password
+    // itself holds an '@' and ends in ':<digits>'.
+    [Test]
+    public async Task ResolveConfig_Sip002PasswordWithAtSign_ShouldKeepLinkHost()
+    {
+        // base64("aes-256-gcm:P@ssw0rd:2024")
+        const string shareUri = "ss://YWVzLTI1Ni1nY206UEBzc3cwcmQ6MjAyNA@ss.example:8388#demo";
+
+        var resolved = FmtHandler.ResolveConfig(shareUri, out var msg);
+
+        await resolved.Should().NotBeNull().Because($"uri: {shareUri}, msg: {msg}");
+        await resolved!.Address.Should().BeEqualTo("ss.example");
+        await resolved.Port.Should().BeEqualTo(8388);
+        await resolved.Password.Should().BeEqualTo("P@ssw0rd:2024");
+        await resolved.GetProtocolExtra().SsMethod.Should().BeEqualTo("aes-256-gcm");
+        await resolved.Remarks.Should().BeEqualTo("demo");
+    }
+
+    [Test]
+    public async Task GetShareUriAndResolveConfig_PasswordWithAtSign_ShouldRoundTrip()
+    {
+        var source = new ProfileItem
+        {
+            ConfigType = EConfigType.Shadowsocks,
+            Remarks = "ss demo",
+            Address = "ss.example",
+            Port = 8388,
+            Password = "P@ssw0rd:2024",
+            Network = nameof(ETransport.raw),
+            StreamSecurity = string.Empty,
+        };
+        source.SetProtocolExtra(new ProtocolExtraItem { SsMethod = "aes-256-gcm", });
+        source.SetTransportExtra(new TransportExtraItem { RawHeaderType = Global.None, });
+
+        var uri = FmtHandler.GetShareUri(source);
+        var resolved = FmtHandler.ResolveConfig(uri!, out var msg);
+
+        await resolved.Should().NotBeNull().Because($"uri: {uri}, msg: {msg}");
+        await resolved!.Address.Should().BeEqualTo(source.Address);
+        await resolved.Port.Should().BeEqualTo(source.Port);
+        await resolved.Password.Should().BeEqualTo(source.Password);
+    }
+
+    [Test]
+    public async Task ResolveConfig_LegacyBase64Link_ShouldResolve()
+    {
+        // base64("aes-256-gcm:pass@1.2.3.4:8388")
+        const string shareUri = "ss://YWVzLTI1Ni1nY206cGFzc0AxLjIuMy40OjgzODg=#legacy";
+
+        var resolved = FmtHandler.ResolveConfig(shareUri, out var msg);
+
+        await resolved.Should().NotBeNull().Because($"uri: {shareUri}, msg: {msg}");
+        await resolved!.Address.Should().BeEqualTo("1.2.3.4");
+        await resolved.Port.Should().BeEqualTo(8388);
+        await resolved.Password.Should().BeEqualTo("pass");
+        await resolved.GetProtocolExtra().SsMethod.Should().BeEqualTo("aes-256-gcm");
+        await resolved.Remarks.Should().BeEqualTo("legacy");
+    }
 }
