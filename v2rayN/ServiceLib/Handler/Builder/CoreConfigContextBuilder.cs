@@ -229,11 +229,11 @@ public class CoreConfigContextBuilder
         }
         catch (OperationCanceledException) when (cts.Token.IsCancellationRequested)
         {
-            validatorResult.Warnings.Add("Timeout");
+            validatorResult.Warnings.Add($"Get core version timeout ({context.RunCoreType})");
         }
         catch (Exception ex)
         {
-            validatorResult.Warnings.Add(ex.Message);
+            validatorResult.Warnings.Add($"Get core version failed ({context.RunCoreType}): {ex.Message}");
         }
         return context;
     }

@@ -92,27 +92,19 @@ public sealed partial class CoreInfoManager
             throw new FileNotFoundException($"Core executable not found for coreType: {coreType}");
         }
 
-        //var echo = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg, cancellationToken);
-        var echo = string.Empty;
-
-        var cmd = Cli.Wrap(filePath);
-        var args = new List<string> { coreInfo.VersionArg };
-        if (args.Count == 1)
+        var result = await Cli.Wrap(filePath)
+            .WithArguments(coreInfo.VersionArg)
+            .ExecuteBufferedAsync(cancellationToken);
+        if (!result.IsSuccess)
         {
-            cmd = cmd.WithArguments(args.First());
+            throw new InvalidOperationException($"Failed to run {filePath} {coreInfo.VersionArg}: exit code {result.ExitCode}");
         }
-        else
+        var match = SemVerRegex().Match(result.StandardOutput);
+        if (!match.Success)
         {
-            cmd = cmd.WithArguments(args);
+            throw new FormatException($"Failed to parse version from output for {coreType}");
         }
-
-        var result = await cmd.ExecuteBufferedAsync(cancellationToken);
-        if (result.IsSuccess)
-        {
-            echo = result.StandardOutput;
-        }
-        var version = SemVerRegex().Match(echo).Groups["version"].Value;
-        return new SemanticVersion(version);
+        return new SemanticVersion(match.Groups["version"].Value);
     }
 
     public async Task<SemanticVersion> GetCoreVersionOrZero(ECoreType coreType, CancellationToken cancellationToken = default)
