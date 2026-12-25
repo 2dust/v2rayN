@@ -181,101 +181,108 @@ public class ShadowsocksFmt : BaseFmt
         }
 
         var queryParameters = Utils.ParseQueryString(parsedUrl.Query);
-        if (queryParameters["plugin"] != null)
+        if (queryParameters["plugin"] is { } pluginStr && !TryApplyPlugin(item, pluginStr))
         {
-            var pluginStr = queryParameters["plugin"];
-            var pluginParts = pluginStr.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+            return null;
+        }
+        return item;
+    }
 
-            if (pluginParts.Length == 0)
+    // Applies a SIP003 plugin ("name;opt1=val1;opt2") to the transport of the item. Returns false if
+    // the string is empty or turns on mux, which is not supported.
+    private static bool TryApplyPlugin(ProfileItem item, string pluginStr)
+    {
+        var pluginParts = pluginStr.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+
+        if (pluginParts.Length == 0)
+        {
+            return false;
+        }
+
+        var pluginName = pluginParts[0];
+
+        // A typo in https://github.com/shadowsocks/shadowsocks-org/blob/6b1c064db4129de99c516294960e731934841c94/docs/doc/sip002.md?plain=1#L15
+        // "simple-obfs" should be "obfs-local"
+        if (pluginName == "simple-obfs")
+        {
+            pluginName = "obfs-local";
+        }
+
+        // Parse obfs-local plugin
+        if (pluginName == "obfs-local")
+        {
+            var obfsMode = pluginParts.FirstOrDefault(t => t.StartsWith("obfs="));
+            var obfsHost = pluginParts.FirstOrDefault(t => t.StartsWith("obfs-host="));
+
+            if ((!obfsMode.IsNullOrEmpty()) && obfsMode.Contains("obfs=http") && obfsHost.IsNotEmpty())
             {
-                return null;
+                obfsHost = obfsHost.Replace("obfs-host=", "");
+                item.Network = Global.DefaultNetwork;
+                item.SetTransportExtra(item.GetTransportExtra() with
+                {
+                    RawHeaderType = Global.RawHeaderHttp,
+                    Host = obfsHost,
+                });
+            }
+        }
+        // Parse v2ray-plugin
+        else if (pluginName == "v2ray-plugin")
+        {
+            var mode = pluginParts.FirstOrDefault(t => t.StartsWith("mode="), "websocket");
+            var host = pluginParts.FirstOrDefault(t => t.StartsWith("host="));
+            var path = pluginParts.FirstOrDefault(t => t.StartsWith("path="));
+            var hasTls = pluginParts.Any(t => t == "tls");
+            var certRaw = pluginParts.FirstOrDefault(t => t.StartsWith("certRaw="));
+            var mux = pluginParts.FirstOrDefault(t => t.StartsWith("mux="));
+
+            var modeValue = mode.Replace("mode=", "");
+            if (modeValue == "websocket")
+            {
+                item.Network = nameof(ETransport.ws);
+                var t = item.GetTransportExtra();
+                if (!host.IsNullOrEmpty())
+                {
+                    var wsHost = host.Replace("host=", "");
+                    t = t with { Host = wsHost };
+                    item.Sni = wsHost;
+                }
+                if (!path.IsNullOrEmpty())
+                {
+                    var pathValue = path.Replace("path=", "");
+                    pathValue = pathValue.Replace("\\=", "=").Replace("\\,", ",").Replace("\\\\", "\\");
+                    t = t with { Path = pathValue };
+                }
+                item.SetTransportExtra(t);
             }
 
-            var pluginName = pluginParts[0];
-
-            // A typo in https://github.com/shadowsocks/shadowsocks-org/blob/6b1c064db4129de99c516294960e731934841c94/docs/doc/sip002.md?plain=1#L15
-            // "simple-obfs" should be "obfs-local"
-            if (pluginName == "simple-obfs")
+            if (hasTls)
             {
-                pluginName = "obfs-local";
-            }
+                item.StreamSecurity = Global.StreamSecurity;
 
-            // Parse obfs-local plugin
-            if (pluginName == "obfs-local")
-            {
-                var obfsMode = pluginParts.FirstOrDefault(t => t.StartsWith("obfs="));
-                var obfsHost = pluginParts.FirstOrDefault(t => t.StartsWith("obfs-host="));
-
-                if ((!obfsMode.IsNullOrEmpty()) && obfsMode.Contains("obfs=http") && obfsHost.IsNotEmpty())
+                if (!certRaw.IsNullOrEmpty())
                 {
-                    obfsHost = obfsHost.Replace("obfs-host=", "");
-                    item.Network = Global.DefaultNetwork;
-                    item.SetTransportExtra(item.GetTransportExtra() with
-                    {
-                        RawHeaderType = Global.RawHeaderHttp,
-                        Host = obfsHost,
-                    });
+                    var certBase64 = certRaw.Replace("certRaw=", "");
+
+                    certBase64 = certBase64.Replace("\\=", "=");
+
+                    const string beginMarker = "-----BEGIN CERTIFICATE-----\n";
+                    const string endMarker = "\n-----END CERTIFICATE-----";
+                    var certPem = beginMarker + certBase64 + endMarker;
+                    item.Cert = certPem;
                 }
             }
-            // Parse v2ray-plugin
-            else if (pluginName == "v2ray-plugin")
+
+            if (!mux.IsNullOrEmpty())
             {
-                var mode = pluginParts.FirstOrDefault(t => t.StartsWith("mode="), "websocket");
-                var host = pluginParts.FirstOrDefault(t => t.StartsWith("host="));
-                var path = pluginParts.FirstOrDefault(t => t.StartsWith("path="));
-                var hasTls = pluginParts.Any(t => t == "tls");
-                var certRaw = pluginParts.FirstOrDefault(t => t.StartsWith("certRaw="));
-                var mux = pluginParts.FirstOrDefault(t => t.StartsWith("mux="));
-
-                var modeValue = mode.Replace("mode=", "");
-                if (modeValue == "websocket")
+                var muxValue = mux.Replace("mux=", "");
+                var muxCount = muxValue.ToInt();
+                if (muxCount > 0)
                 {
-                    item.Network = nameof(ETransport.ws);
-                    var t = item.GetTransportExtra();
-                    if (!host.IsNullOrEmpty())
-                    {
-                        var wsHost = host.Replace("host=", "");
-                        t = t with { Host = wsHost };
-                        item.Sni = wsHost;
-                    }
-                    if (!path.IsNullOrEmpty())
-                    {
-                        var pathValue = path.Replace("path=", "");
-                        pathValue = pathValue.Replace("\\=", "=").Replace("\\,", ",").Replace("\\\\", "\\");
-                        t = t with { Path = pathValue };
-                    }
-                    item.SetTransportExtra(t);
-                }
-
-                if (hasTls)
-                {
-                    item.StreamSecurity = Global.StreamSecurity;
-
-                    if (!certRaw.IsNullOrEmpty())
-                    {
-                        var certBase64 = certRaw.Replace("certRaw=", "");
-
-                        certBase64 = certBase64.Replace("\\=", "=");
-
-                        const string beginMarker = "-----BEGIN CERTIFICATE-----\n";
-                        const string endMarker = "\n-----END CERTIFICATE-----";
-                        var certPem = beginMarker + certBase64 + endMarker;
-                        item.Cert = certPem;
-                    }
-                }
-
-                if (!mux.IsNullOrEmpty())
-                {
-                    var muxValue = mux.Replace("mux=", "");
-                    var muxCount = muxValue.ToInt();
-                    if (muxCount > 0)
-                    {
-                        return null;
-                    }
+                    return false;
                 }
             }
         }
-        return item;
+        return true;
     }
 
     public static List<ProfileItem>? ResolveSip008(string result)
@@ -304,6 +311,10 @@ public class ShadowsocksFmt : BaseFmt
                     Port = it.server_port
                 };
                 ssItem.SetProtocolExtra(new ProtocolExtraItem() { SsMethod = it.method });
+                if (it.plugin.IsNotEmpty() && !TryApplyPlugin(ssItem, $"{it.plugin};{it.plugin_opts}"))
+                {
+                    continue;
+                }
                 lst.Add(ssItem);
             }
             return lst;
