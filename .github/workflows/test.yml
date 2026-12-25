@@ -34,6 +34,10 @@ jobs:
     steps:
     - name: Checkout
       uses: actions/checkout@v7
+      with:
+        submodules: 'recursive'
+        fetch-depth: 0
+        persist-credentials: false
 
     - name: Setup .NET
       uses: actions/setup-dotnet@v6
@@ -41,8 +45,18 @@ jobs:
         dotnet-version: '10.x'
         dotnet-quality: 'ga'
 
+    - name: Build Code
+      run: |
+        for project in \
+          ./v2rayN/ServiceLib/ServiceLib.csproj \
+          ./v2rayN/ServiceLib.Tests/ServiceLib.Tests.csproj \
+          ./v2rayN/v2rayN.Desktop/v2rayN.Desktop.csproj \
+          ./v2rayN/v2rayN.WebAPI/v2rayN.WebAPI.csproj; do
+          dotnet build "$project" -c Release
+        done
+
     - name: Test Code
-      run: dotnet test --project ./v2rayN/ServiceLib.Tests -c Release --results-directory ./TestResults -- --report-trx
+      run: dotnet test --project ./v2rayN/ServiceLib.Tests -c Release --no-build --results-directory ./TestResults -- --report-trx
 
     - name: Comment PR with results
       if: always()
