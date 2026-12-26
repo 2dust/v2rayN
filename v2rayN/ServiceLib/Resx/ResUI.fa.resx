@@ -1026,8 +1026,14 @@
   <data name="TbSettingsMux4RayConcurrency" xml:space="preserve">
     <value>همزمانی Mux در Xray</value>
   </data>
+  <data name="TbSettingsMux4RayMaxReuseTimes" xml:space="preserve">
+    <value>حداکثر دفعات استفاده‌ی مجدد Mux در Xray</value>
+  </data>
   <data name="TbSettingsMux4RayXudpConcurrency" xml:space="preserve">
     <value>همزمانی XUDP در Mux برای Xray</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpMaxReuseTimes" xml:space="preserve">
+    <value>حداکثر دفعات استفاده‌ی مجدد XUDP در Mux برای Xray</value>
   </data>
   <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
     <value>پروکسی UDP443 در XUDP برای Mux در Xray</value>
@@ -2069,5 +2075,41 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="TbRuleFieldOutboundTag" xml:space="preserve">
     <value>تگ خروجی</value>
+  </data>
+  <data name="TbRuleFieldAll" xml:space="preserve">
+    <value>همه</value>
+  </data>
+  <data name="TbSettingsMux4Sbox" xml:space="preserve">
+    <value>تنظیمات Mux در sing-box</value>
+  </data>
+  <data name="TbSettingsMux4SboxMaxConnections" xml:space="preserve">
+    <value>حداکثر اتصالات</value>
+  </data>
+  <data name="TbSettingsMux4SboxMinStreams" xml:space="preserve">
+    <value>حداقل استریم‌ها</value>
+  </data>
+  <data name="TbSettingsMux4SboxMaxStreams" xml:space="preserve">
+    <value>حداکثر استریم‌ها</value>
+  </data>
+  <data name="TbSettingsMux4SboxPadding" xml:space="preserve">
+    <value>Padding</value>
+  </data>
+  <data name="MsgMuxNotSupport4Ray" xml:space="preserve">
+    <value>{0} از MUX در Xray پشتیبانی نمی‌کند. از اتصالات معمولی استفاده می‌شود.</value>
+  </data>
+  <data name="MsgMuxNotSupport4Sbox" xml:space="preserve">
+    <value>{0} از MUX در sing-box پشتیبانی نمی‌کند. از اتصالات معمولی استفاده می‌شود.</value>
+  </data>
+  <data name="MsgMuxMaxStreamsIgnored" xml:space="preserve">
+    <value>MUX در حالت «حداکثر اتصالات» است. مقدار «حداکثر استریم‌ها» ({0}) نادیده گرفته می‌شود.</value>
+  </data>
+  <data name="MsgMuxMinStreamsRequiresMaxConnections" xml:space="preserve">
+    <value>در MUX، «حداقل استریم‌ها» ({0}) فقط وقتی کار می‌کند که «حداکثر اتصالات» بیشتر از 0 باشد. این مقدار نادیده گرفته می‌شود.</value>
+  </data>
+  <data name="MsgMuxMinStreamsIgnored" xml:space="preserve">
+    <value>MUX در حالت «حداکثر استریم‌ها» است. مقدار «حداقل استریم‌ها» ({0}) نادیده گرفته می‌شود.</value>
+  </data>
+  <data name="TbBridge" xml:space="preserve">
+    <value>Bridge</value>
   </data>
 </root>
