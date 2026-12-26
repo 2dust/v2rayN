@@ -2311,6 +2311,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Proxy Chain {0} contains a repeated non-adjacent node {1}. Consider reviewing the configuration. 的本地化字符串。
+        /// </summary>
+        public static string MsgGroupChainDuplicateNodeWarning {
+            get {
+                return ResourceManager.GetString("MsgGroupChainDuplicateNodeWarning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Group {0} child group node {1} error: {2}. Skipping this node. 的本地化字符串。
         /// </summary>
         public static string MsgGroupChildGroupNodeError {
