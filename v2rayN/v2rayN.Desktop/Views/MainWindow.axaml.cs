@@ -16,6 +16,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
     private BackupAndRestoreView? _backupAndRestoreView;
     private SubscriptionWorkflowView? _subscriptionWorkflowView;
     private bool _blCloseByUser = false;
+    private bool _pendingCenterOnFirstShow = false;
 
     private MsgView? _msgView;
     private ProfilesView? _profilesView;
@@ -163,6 +164,7 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
         if (_config.UiItem.AutoHideStartup && Utils.IsWindows())
         {
             WindowState = WindowState.Minimized;
+            _pendingCenterOnFirstShow = true;
         }
 
         AddHelpMenuItem();
@@ -364,6 +366,11 @@ public partial class MainWindow : WindowBase<MainWindowViewModel>
             if (WindowState == WindowState.Minimized)
             {
                 WindowState = WindowState.Normal;
+            }
+            if (_pendingCenterOnFirstShow)
+            {
+                _pendingCenterOnFirstShow = false;
+                CenterOnScreen();
             }
             Activate();
             Focus();
