@@ -2500,6 +2500,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 sing-box does not support REALITY {0}, it will be ignored and the ML-DSA-65 signature will not be verified 的本地化字符串。
+        /// </summary>
+        public static string MsgRealityVerifyNotSupport4Sbox {
+            get {
+                return ResourceManager.GetString("MsgRealityVerifyNotSupport4Sbox", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   查找类似 {0} insecure configs have been removed 的本地化字符串。
         /// </summary>
         public static string MsgRemoveInsecureServerResult {

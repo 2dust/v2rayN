@@ -190,6 +190,12 @@ public class NodeValidator
         if (item.StreamSecurity == Global.StreamSecurityReality)
         {
             v.Assert(!item.PublicKey.IsNullOrEmpty(), string.Format(ResUI.MsgInvalidProperty, ResUI.TbPublicKey));
+
+            // sing-box has no option for the ML-DSA-65 verify key, so the generated config drops it
+            if (coreType == ECoreType.sing_box && !item.Mldsa65Verify.IsNullOrEmpty())
+            {
+                v.Warning(string.Format(ResUI.MsgRealityVerifyNotSupport4Sbox, ResUI.TbMldsa65Verify));
+            }
         }
 
         var transport = item.GetTransportExtra();

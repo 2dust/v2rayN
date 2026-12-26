@@ -25,6 +25,24 @@ public class NodeValidatorTests
         await result.Success.Should().BeTrue();
     }
 
+    [Test]
+    [Arguments(ECoreType.sing_box, "mldsa65-verify-key", true)]
+    [Arguments(ECoreType.sing_box, "", false)]
+    [Arguments(ECoreType.Xray, "mldsa65-verify-key", false)]
+    public async Task Validate_RealityWithMldsa65Verify_ShouldWarnOnlyForSingbox(
+        ECoreType coreType, string mldsa65Verify, bool expectWarning)
+    {
+        var node = CreateVlessNode(nameof(ETransport.raw));
+        node.StreamSecurity = Global.StreamSecurityReality;
+        node.PublicKey = "public-key";
+        node.Mldsa65Verify = mldsa65Verify;
+
+        var result = NodeValidator.Validate(node, coreType);
+
+        await result.Success.Should().BeTrue();
+        await result.Warnings.Any(w => w.Contains(ResUI.TbMldsa65Verify)).Should().BeEqualTo(expectWarning);
+    }
+
     private static ProfileItem CreateVlessNode(string network)
     {
         var node = new ProfileItem
