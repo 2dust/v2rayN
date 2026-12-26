@@ -543,12 +543,6 @@ public class CoreConfigContextBuilder
         return validatorResult;
     }
 
-    private sealed record GroupEntry(string Key, ProfileItem? Item = null, ProfileItem? Policy = null,
-        List<GroupEntry>? Children = null)
-    {
-        public string DisplayName => (Item?.Remarks ?? Policy?.Remarks).NullIfEmpty() ?? Key;
-    }
-
     private static async Task<(List<GroupEntry> Entries, NodeValidatorResult ValidatorResult)> ResolveGroupAsync(
         CoreConfigContext context, ProfileItem group, HashSet<string> globalVisited,
         HashSet<string> ancestors, Dictionary<string, List<GroupEntry>> resolvedGroupCache)
@@ -679,7 +673,9 @@ public class CoreConfigContextBuilder
                 changed = true;
                 if (filteredEntries.Count > 0)
                 {
-                    nextEntries.Add(filteredEntries.Count == 1 ? filteredEntries[0] : entry with { Children = filteredEntries });
+                    nextEntries.Add(filteredEntries.Count == 1
+                        ? filteredEntries[0]
+                        : entry with { Children = filteredEntries });
                 }
             }
 
@@ -715,7 +711,8 @@ public class CoreConfigContextBuilder
         return groupType switch
         {
             EConfigType.PolicyGroup => entries.DistinctBy(child => child.Key, StringComparer.Ordinal).ToList(),
-            EConfigType.ProxyChain => entries.Where((child, index) => index == 0 || entries[index - 1].Key != child.Key).ToList(),
+            EConfigType.ProxyChain => entries.Where((child, index) => index == 0 || entries[index - 1].Key != child.Key)
+                .ToList(),
             _ => entries,
         };
     }
@@ -789,5 +786,14 @@ public class CoreConfigContextBuilder
             };
         }
         return itemSocks;
+    }
+
+    private sealed record GroupEntry(
+        string Key,
+        ProfileItem? Item = null,
+        ProfileItem? Policy = null,
+        List<GroupEntry>? Children = null)
+    {
+        public string DisplayName => (Item?.Remarks ?? Policy?.Remarks).NullIfEmpty() ?? Key;
     }
 }
