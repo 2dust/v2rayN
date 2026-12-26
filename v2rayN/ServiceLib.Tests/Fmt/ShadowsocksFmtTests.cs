@@ -34,6 +34,70 @@ public class ShadowsocksFmtTests
         await resolved[0].GetProtocolExtra().SsMethod.Should().BeEqualTo("chacha20-ietf-poly1305");
     }
 
+    [Test]
+    [Arguments("v2ray-plugin", "mode=websocket;host=cdn.example.com;path=/ws;tls;mux=0")]
+    [Arguments("v2ray-plugin", "tls;host=cdn.example.com")]
+    [Arguments("obfs-local", "obfs=http;obfs-host=www.example.com")]
+    [Arguments("simple-obfs", "obfs=http;obfs-host=www.example.com")]
+    public async Task ResolveSip008_Plugin_ShouldMatchSip002Link(string plugin, string pluginOpts)
+    {
+        var expected = FmtHandler.ResolveConfig(
+            $"ss://aes-256-gcm:example@example.com:8388?plugin={Uri.EscapeDataString($"{plugin};{pluginOpts}")}", out _);
+
+        var resolved = ShadowsocksFmt.ResolveSip008($"[{CreateSip008Server(plugin, $"\"{pluginOpts}\"")}]");
+
+        await expected.Should().NotBeNull();
+        await resolved.Should().NotBeNull();
+        await resolved!.Should().HaveCount(1);
+        await resolved[0].Network.Should().BeEqualTo(expected!.Network);
+        await resolved[0].StreamSecurity.Should().BeEqualTo(expected.StreamSecurity);
+        await resolved[0].Sni.Should().BeEqualTo(expected.Sni);
+        await resolved[0].GetTransportExtra().Should().BeEqualTo(expected.GetTransportExtra());
+        await resolved[0].GetTransportExtra().Host.Should().NotBeEmpty();
+    }
+
+    [Test]
+    [Arguments("\"\"")]
+    [Arguments("null")]
+    [Arguments("[]")]
+    public async Task ResolveSip008_NoPlugin_ShouldImportPlainServer(string pluginOptsJson)
+    {
+        var resolved = ShadowsocksFmt.ResolveSip008($"[{CreateSip008Server("", pluginOptsJson)}]");
+
+        await resolved.Should().NotBeNull();
+        await resolved!.Should().HaveCount(1);
+        await resolved[0].Network.IsNullOrEmpty().Should().BeTrue();
+    }
+
+    // An ss:// link with plugin mux enabled is rejected, so the same SIP008 server is skipped.
+    [Test]
+    public async Task ResolveSip008_PluginWithMux_ShouldSkipOnlyThatServer()
+    {
+        var muxServer = CreateSip008Server("v2ray-plugin", "\"host=mux.example.com;mux=4\"");
+        var server = CreateSip008Server("v2ray-plugin", "\"host=cdn.example.com;mux=0\"");
+
+        var resolved = ShadowsocksFmt.ResolveSip008($"[{muxServer}, {server}]");
+
+        await resolved.Should().NotBeNull();
+        await resolved!.Should().HaveCount(1);
+        await resolved[0].GetTransportExtra().Host.Should().BeEqualTo("cdn.example.com");
+    }
+
+    private static string CreateSip008Server(string plugin, string pluginOptsJson)
+    {
+        return $$"""
+            {
+                "remarks": "SIP008 server",
+                "server": "example.com",
+                "server_port": 8388,
+                "password": "example",
+                "method": "aes-256-gcm",
+                "plugin": "{{plugin}}",
+                "plugin_opts": {{pluginOptsJson}}
+            }
+            """;
+    }
+
     // SIP002 user info that is not base64 is "method:password", percent-encoded once.
     [Test]
     [Arguments("ss://2022-blake3-aes-128-gcm:p%2541ss@1.2.3.4:8388#demo", "p%41ss")]

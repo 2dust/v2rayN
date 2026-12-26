@@ -16,4 +16,7 @@ public class SsServer
     public string? method { get; set; }
     public string? password { get; set; }
     public string? plugin { get; set; }
+
+    // A string by the spec. JsonElement keeps one odd value from failing the whole document.
+    public JsonElement? plugin_opts { get; set; }
 }
