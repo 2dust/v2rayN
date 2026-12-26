@@ -151,9 +151,11 @@ rollback and invalid-executable rejection. Integration tests live under `Tests/I
 the Windows smoke: `Test-Windows.ps1 -Mode startup|update`). The independent `build-WebAPI.yml`
 workflow runs these checks, Windows x64/ARM64 build/startup smoke (the self-update
 replacement/rollback smoke stays on win-x64), native Linux builds, and Linux container builds on
-relevant PRs and pushes to `master`; it can also be dispatched manually or called by a release
-workflow. The standard WebAPI release packages cover Linux x64/ARM64 and Windows x64/ARM64.
-Linux containers are built for amd64 and arm64.
+pushes to `master`; it can also be dispatched manually or called by a release workflow. PR
+feedback runs without the full build matrix: `test.yml` builds ServiceLib projects and runs
+ServiceLib tests, and `test-WebAPI.yml` runs WebAPI tests when `v2rayN/v2rayN.WebAPI/**` changes.
+The standard WebAPI release packages cover Linux x64/ARM64 and Windows x64/ARM64. Linux
+containers are built for amd64 and arm64.
 
 `Tests/Integration/test-native-update-identity.py <previous-publish-dir> <candidate-publish-dir>`
 additionally exercises real native helper replacement and health-mismatch rollback with two

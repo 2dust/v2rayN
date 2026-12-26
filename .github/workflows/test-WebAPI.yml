@@ -1,0 +1,45 @@
+name: Code Test WebAPI
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'v2rayN/v2rayN.WebAPI/**'
+      - '.github/workflows/test-WebAPI.yml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'v2rayN/v2rayN.WebAPI/**'
+      - '.github/workflows/test-WebAPI.yml'
+
+permissions:
+  checks: write
+  pull-requests: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: '10.x'
+        dotnet-quality: 'ga'
+
+    - name: Build Code
+      run: dotnet build ./v2rayN/v2rayN.WebAPI/Tests/v2rayN.WebAPI.Tests.csproj -c Release
+
+    - name: Test Code
+      run: dotnet test --project ./v2rayN/v2rayN.WebAPI/Tests/v2rayN.WebAPI.Tests.csproj -c Release --no-build --results-directory ./TestResults -- --report-trx
+
+    - name: Comment PR with results
+      if: always()
+      uses: EnricoMi/publish-unit-test-result-action@v2
+      with:
+        files: ./TestResults/*.trx
+        comment_mode: failures
