@@ -3,7 +3,7 @@ namespace ServiceLib.Services.Statistics;
 public class StatisticsXrayService
 {
     private const long linkBase = 1024;
-    private ServerSpeedItem _serverSpeedItem = new();
+    private Dictionary<string, (long Up, long Down)> _lastTraffic = [];
     private readonly Config _config;
     private CancellationTokenSource? _cts;
     private readonly Func<ServerSpeedItem, Task>? _updateFunc;
@@ -78,7 +78,7 @@ public class StatisticsXrayService
                 return null;
             }
 
-            ServerSpeedItem server = new();
+            Dictionary<string, (long Up, long Down)> traffic = [];
             foreach (var key in source.stats.outbound.Keys.Cast<string>())
             {
                 var value = source.stats.outbound[key];
@@ -87,33 +87,51 @@ public class StatisticsXrayService
                     continue;
                 }
                 var state = JsonUtils.Deserialize<V2rayMetricsVarsLink>(value.ToString());
-
-                if (key.StartsWith(Global.ProxyTag))
-                {
-                    server.ProxyUp += state.uplink / linkBase;
-                    server.ProxyDown += state.downlink / linkBase;
-                }
-                else if (key == Global.DirectTag)
-                {
-                    server.DirectUp = state.uplink / linkBase;
-                    server.DirectDown = state.downlink / linkBase;
-                }
+                traffic[key] = (state.uplink / linkBase, state.downlink / linkBase);
             }
 
-            if (server.DirectDown < _serverSpeedItem.DirectDown || server.ProxyDown < _serverSpeedItem.ProxyDown)
+            // Counters only go down when the core has been restarted
+            if (_lastTraffic.Any(last => !traffic.TryGetValue(last.Key, out var current)
+                || current.Up < last.Value.Up
+                || current.Down < last.Value.Down))
             {
-                _serverSpeedItem = new();
+                _lastTraffic = [];
                 return null;
             }
 
-            ServerSpeedItem curItem = new()
+            ServerSpeedItem curItem = new();
+            foreach (var (tag, current) in traffic)
             {
-                ProxyUp = server.ProxyUp - _serverSpeedItem.ProxyUp,
-                ProxyDown = server.ProxyDown - _serverSpeedItem.ProxyDown,
-                DirectUp = server.DirectUp - _serverSpeedItem.DirectUp,
-                DirectDown = server.DirectDown - _serverSpeedItem.DirectDown,
-            };
-            _serverSpeedItem = server;
+                var last = _lastTraffic.GetValueOrDefault(tag);
+                var up = current.Up - last.Up;
+                var down = current.Down - last.Down;
+
+                if (tag.StartsWith(Global.ProxyTag))
+                {
+                    curItem.ProxyUp += up;
+                    curItem.ProxyDown += down;
+                }
+                else if (tag == Global.DirectTag)
+                {
+                    curItem.DirectUp = up;
+                    curItem.DirectDown = down;
+                }
+                else if (GetRoutedIndexId(tag) is { } indexId)
+                {
+                    curItem.ProxyUp += up;
+                    curItem.ProxyDown += down;
+
+                    var routed = curItem.RoutedServers.FirstOrDefault(t => t.IndexId == indexId);
+                    if (routed == null)
+                    {
+                        routed = new() { IndexId = indexId };
+                        curItem.RoutedServers.Add(routed);
+                    }
+                    routed.ProxyUp += up;
+                    routed.ProxyDown += down;
+                }
+            }
+            _lastTraffic = traffic;
             return curItem;
         }
         catch
@@ -122,5 +140,19 @@ public class StatisticsXrayService
         }
 
         return null;
+    }
+
+    // Outbounds generated for routing rules are tagged "{IndexId}-proxy-{Remarks}"
+    private static string? GetRoutedIndexId(string tag)
+    {
+        var pos = tag.IndexOf($"-{Global.ProxyTag}-", StringComparison.Ordinal);
+        if (pos <= 0)
+        {
+            return null;
+        }
+
+        // Skip chain hops and custom outbounds, IndexId is always a number
+        var indexId = tag[..pos];
+        return long.TryParse(indexId, out _) ? indexId : null;
     }
 }
