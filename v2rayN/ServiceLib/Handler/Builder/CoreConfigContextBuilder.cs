@@ -520,10 +520,7 @@ public class CoreConfigContextBuilder
     }
 
     /// <summary>
-    ///     Entry point for registering a group node. Normalises the group tree before adding it
-    ///     to the proxy map: nested groups with the same config type are merged, single-node
-    ///     groups are flattened to their only child, and duplicates are removed according to
-    ///     the group type.
+    ///     Registers a group node after normalising nested, single-node and duplicate children.
     /// </summary>
     private static async Task<NodeValidatorResult> RegisterGroupNodeAsync(CoreConfigContext context,
         ProfileItem node)
@@ -533,57 +530,32 @@ public class CoreConfigContextBuilder
             return NodeValidatorResult.Empty();
         }
 
-        var globalVisited = new HashSet<string>();
-        var ancestors = new HashSet<string> { node.IndexId };
-        var resolvedGroupCache = new Dictionary<string, GroupResolveResult>();
-        var resolveResult = await ResolveGroupAsync(context, node, globalVisited, ancestors, resolvedGroupCache);
-        if (!resolveResult.Success)
+        var (entries, validatorResult) = await ResolveGroupAsync(context, node,
+            [], [node.IndexId], []);
+        if (!validatorResult.Success)
         {
-            return resolveResult.ValidatorResult;
+            return validatorResult;
         }
 
-        var childIndexIdList = resolveResult.Entries
-            .Select(entry => MaterializeEntry(context, entry).IndexId)
-            .ToList();
+        var childIndexIdList = entries.Select(entry => MaterializeEntry(context, entry).IndexId).ToList();
         node.SetProtocolExtra(node.GetProtocolExtra() with { ChildItems = Utils.List2String(childIndexIdList) });
         context.AllProxiesMap[node.IndexId] = node;
-        return resolveResult.ValidatorResult;
+        return validatorResult;
     }
 
-    /// <summary>
-    ///     A resolved child entry of a group. <paramref name="Item" /> holds a concrete profile
-    ///     (a leaf or a materialized virtual group). <paramref name="PendingGroup" /> holds a
-    ///     nested group whose children still need to be materialized as a virtual group.
-    ///     <paramref name="DedupKey" /> identifies the effective origin for deduplication.
-    /// </summary>
-    private sealed record GroupEntry(string DedupKey, ProfileItem? Item, PendingGroupEntry? PendingGroup);
-
-    private sealed record PendingGroupEntry(ProfileItem SourceGroup, IReadOnlyList<GroupEntry> Entries);
-
-    private sealed record GroupResolveResult(List<GroupEntry> Entries, NodeValidatorResult ValidatorResult)
+    private sealed record GroupEntry(string Key, ProfileItem? Item = null, ProfileItem? Policy = null,
+        List<GroupEntry>? Children = null)
     {
-        public bool Success => ValidatorResult.Success;
+        public string DisplayName => (Item?.Remarks ?? Policy?.Remarks).NullIfEmpty() ?? Key;
     }
 
-    /// <summary>
-    ///     Resolves the effective children of a group in declaration order.
-    ///     - Children that are groups with the same config type are merged into the current group.
-    ///     - Children that are groups with a different config type are kept as one entry; a
-    ///       single-node group is flattened to its only child, otherwise it becomes one virtual
-    ///       group at parent level when materialized.
-    ///     - Duplicates follow the group type rule: PolicyGroup removes all duplicates while
-    ///       ProxyChain removes only adjacent duplicates.
-    /// </summary>
-    private static async Task<GroupResolveResult> ResolveGroupAsync(
-        CoreConfigContext context,
-        ProfileItem group,
-        HashSet<string> globalVisited,
-        HashSet<string> ancestors,
-        Dictionary<string, GroupResolveResult> resolvedGroupCache)
+    private static async Task<(List<GroupEntry> Entries, NodeValidatorResult ValidatorResult)> ResolveGroupAsync(
+        CoreConfigContext context, ProfileItem group, HashSet<string> globalVisited,
+        HashSet<string> ancestors, Dictionary<string, List<GroupEntry>> resolvedGroupCache)
     {
         if (resolvedGroupCache.TryGetValue(group.IndexId, out var cached))
         {
-            return new GroupResolveResult(cached.Entries, NodeValidatorResult.Empty());
+            return (cached, NodeValidatorResult.Empty());
         }
 
         var (groupChildList, _) = await GroupProfileManager.GetChildProfileItems(group);
@@ -600,37 +572,25 @@ public class CoreConfigContextBuilder
 
             if (!childNode.ConfigType.IsGroupType())
             {
-                if (globalVisited.Contains(childNode.IndexId))
+                if (!globalVisited.Contains(childNode.IndexId))
                 {
-                    entries.Add(new GroupEntry(childNode.IndexId,
-                        context.AllProxiesMap.GetValueOrDefault(childNode.IndexId) ?? childNode, null));
-                    continue;
+                    var childNodeResult = await RegisterSingleNodeAsync(context, childNode);
+                    AddChildMessages(validatorResult, childNodeResult, false, group, childNode);
+                    if (!childNodeResult.Success)
+                    {
+                        continue;
+                    }
+                    globalVisited.Add(childNode.IndexId);
                 }
-
-                var childNodeResult = await RegisterSingleNodeAsync(context, childNode);
-                validatorResult.Warnings.AddRange(childNodeResult.Warnings.Select(w =>
-                    string.Format(ResUI.MsgGroupChildNodeWarning, group.Remarks, childNode.Remarks, w)));
-                validatorResult.Errors.AddRange(childNodeResult.Errors.Select(e =>
-                    string.Format(ResUI.MsgGroupChildNodeError, group.Remarks, childNode.Remarks, e)));
-                if (!childNodeResult.Success)
-                {
-                    continue;
-                }
-
-                globalVisited.Add(childNode.IndexId);
                 entries.Add(new GroupEntry(childNode.IndexId,
-                    context.AllProxiesMap.GetValueOrDefault(childNode.IndexId) ?? childNode, null));
+                    context.AllProxiesMap.GetValueOrDefault(childNode.IndexId) ?? childNode));
                 continue;
             }
 
-            var newAncestors = new HashSet<string>(ancestors) { childNode.IndexId };
-            var childGroupResult =
-                await ResolveGroupAsync(context, childNode, globalVisited, newAncestors, resolvedGroupCache);
-            validatorResult.Warnings.AddRange(childGroupResult.ValidatorResult.Warnings.Select(w =>
-                string.Format(ResUI.MsgGroupChildGroupNodeWarning, group.Remarks, childNode.Remarks, w)));
-            validatorResult.Errors.AddRange(childGroupResult.ValidatorResult.Errors.Select(e =>
-                string.Format(ResUI.MsgGroupChildGroupNodeError, group.Remarks, childNode.Remarks, e)));
-            if (!childGroupResult.Success)
+            var childGroupResult = await ResolveGroupAsync(context, childNode, globalVisited,
+                [.. ancestors, childNode.IndexId], resolvedGroupCache);
+            AddChildMessages(validatorResult, childGroupResult.ValidatorResult, true, group, childNode);
+            if (!childGroupResult.ValidatorResult.Success)
             {
                 continue;
             }
@@ -638,195 +598,126 @@ public class CoreConfigContextBuilder
             if (childNode.ConfigType == group.ConfigType)
             {
                 entries.AddRange(childGroupResult.Entries);
-                continue;
             }
-
-            if (childGroupResult.Entries.Count == 1)
+            else if (childGroupResult.Entries.Count == 1)
             {
                 entries.Add(childGroupResult.Entries[0]);
-                continue;
             }
-
-            entries.Add(new GroupEntry(childNode.IndexId, null,
-                new PendingGroupEntry(childNode, childGroupResult.Entries)));
+            else
+            {
+                entries.Add(new GroupEntry(childNode.IndexId, Policy: childNode, Children: childGroupResult.Entries));
+            }
         }
 
-        entries = group.ConfigType == EConfigType.ProxyChain
-            ? NormalizeProxyChainEntries(entries)
-            : DeduplicateGroupEntries(entries, group.ConfigType);
-        if (group.ConfigType == EConfigType.ProxyChain)
-        {
-            validatorResult.Warnings.AddRange(GetProxyChainDuplicateNodeWarnings(group, entries));
-        }
-
+        entries = NormalizeGroupEntries(group, entries, validatorResult);
         if (entries.Count == 0)
         {
             validatorResult.Errors.Add(string.Format(ResUI.MsgGroupNoValidChildNode, group.Remarks));
-            return new GroupResolveResult(entries, validatorResult);
+            return (entries, validatorResult);
         }
 
         validatorResult.Warnings.AddRange(validatorResult.Errors);
         validatorResult.Errors.Clear();
-        var result = new GroupResolveResult(entries, validatorResult);
-        resolvedGroupCache[group.IndexId] = result;
-        return result;
+        resolvedGroupCache[group.IndexId] = entries;
+        return (entries, validatorResult);
+    }
+
+    private static void AddChildMessages(NodeValidatorResult destination, NodeValidatorResult source, bool isGroup,
+        ProfileItem group, ProfileItem child)
+    {
+        destination.Warnings.AddRange(source.Warnings.Select(w =>
+            string.Format(isGroup ? ResUI.MsgGroupChildGroupNodeWarning : ResUI.MsgGroupChildNodeWarning,
+                group.Remarks, child.Remarks, w)));
+        destination.Errors.AddRange(source.Errors.Select(e =>
+            string.Format(isGroup ? ResUI.MsgGroupChildGroupNodeError : ResUI.MsgGroupChildNodeError,
+                group.Remarks, child.Remarks, e)));
     }
 
     /// <summary>
-    ///     Normalises a ProxyChain: removes adjacent duplicates, then prunes PolicyGroup children
-    ///     whose elements conflict with adjacent chain entries. Repeat until stable because
-    ///     dropping or collapsing one entry can create new adjacencies.
+    ///     Normalises children by group type, pruning PolicyGroup children conflicting with neighbors.
     /// </summary>
-    private static List<GroupEntry> NormalizeProxyChainEntries(List<GroupEntry> entries)
+    private static List<GroupEntry> NormalizeGroupEntries(ProfileItem group, List<GroupEntry> entries,
+        NodeValidatorResult validatorResult)
     {
+        if (group.ConfigType != EConfigType.ProxyChain)
+        {
+            return DeduplicateEntries(entries, group.ConfigType);
+        }
+
         while (true)
         {
-            var deduplicated = DeduplicateGroupEntries(entries, EConfigType.ProxyChain);
+            var deduplicated = DeduplicateEntries(entries, EConfigType.ProxyChain);
             var changed = deduplicated.Count != entries.Count;
             entries = deduplicated;
 
-            var result = new List<GroupEntry>(entries.Count);
+            var nextEntries = new List<GroupEntry>(entries.Count);
             for (var i = 0; i < entries.Count; i++)
             {
                 var entry = entries[i];
-                if (entry.PendingGroup?.SourceGroup.ConfigType == EConfigType.PolicyGroup)
+                if (entry.Policy?.ConfigType != EConfigType.PolicyGroup)
                 {
-                    var forbiddenKeys = new HashSet<string>(StringComparer.Ordinal);
-                    if (result.Count > 0)
-                    {
-                        AddChainNeighborKeys(result[^1], forbiddenKeys);
-                    }
-                    if (i + 1 < entries.Count && entries[i + 1].Item is not null)
-                    {
-                        forbiddenKeys.Add(entries[i + 1].DedupKey);
-                    }
-
-                    if (forbiddenKeys.Count > 0)
-                    {
-                        var filteredEntries = entry.PendingGroup.Entries
-                            .Where(child => !forbiddenKeys.Contains(child.DedupKey))
-                            .ToList();
-                        if (filteredEntries.Count != entry.PendingGroup.Entries.Count)
-                        {
-                            changed = true;
-                            if (filteredEntries.Count == 1)
-                            {
-                                result.Add(filteredEntries[0]);
-                            }
-                            else if (filteredEntries.Count > 1)
-                            {
-                                result.Add(entry with
-                                {
-                                    PendingGroup = entry.PendingGroup with { Entries = filteredEntries },
-                                });
-                            }
-                            continue;
-                        }
-                    }
+                    nextEntries.Add(entry);
+                    continue;
                 }
-                result.Add(entry);
+
+                var forbiddenKeys = nextEntries.Count > 0
+                    ? GetChainNeighborKeys(nextEntries[^1])
+                    : new HashSet<string>(StringComparer.Ordinal);
+                if (i + 1 < entries.Count && entries[i + 1].Item is not null)
+                {
+                    forbiddenKeys.Add(entries[i + 1].Key);
+                }
+
+                var children = entry.Children!;
+                var filteredEntries = children.Where(child => !forbiddenKeys.Contains(child.Key)).ToList();
+                if (filteredEntries.Count == children.Count)
+                {
+                    nextEntries.Add(entry);
+                    continue;
+                }
+
+                changed = true;
+                if (filteredEntries.Count > 0)
+                {
+                    nextEntries.Add(filteredEntries.Count == 1 ? filteredEntries[0] : entry with { Children = filteredEntries });
+                }
             }
 
-            entries = result;
+            entries = nextEntries;
             if (!changed)
             {
-                return entries;
-            }
-        }
-    }
-
-    private static void AddChainNeighborKeys(GroupEntry entry, HashSet<string> keys)
-    {
-        if (entry.PendingGroup?.SourceGroup.ConfigType == EConfigType.PolicyGroup)
-        {
-            foreach (var child in entry.PendingGroup.Entries)
-            {
-                keys.Add(child.DedupKey);
-            }
-            return;
-        }
-        keys.Add(entry.DedupKey);
-    }
-
-    private static IEnumerable<string> GetProxyChainDuplicateNodeWarnings(ProfileItem group, List<GroupEntry> entries)
-    {
-        var positionsByKey = new Dictionary<string, List<int>>(StringComparer.Ordinal);
-        for (var i = 0; i < entries.Count; i++)
-        {
-            if (!positionsByKey.TryGetValue(entries[i].DedupKey, out var positions))
-            {
-                positions = [];
-                positionsByKey[entries[i].DedupKey] = positions;
-            }
-            positions.Add(i);
-        }
-
-        foreach (var positions in positionsByKey.Values)
-        {
-            var hasNonAdjacentDuplicate = false;
-            for (var i = 1; i < positions.Count; i++)
-            {
-                if (positions[i] - positions[i - 1] > 1)
-                {
-                    hasNonAdjacentDuplicate = true;
-                    break;
-                }
-            }
-            if (!hasNonAdjacentDuplicate)
-            {
-                continue;
-            }
-
-            var nodeName = GetEntryDisplayName(entries[positions[0]]);
-            yield return string.Format(ResUI.MsgGroupChainDuplicateNodeWarning, group.Remarks, nodeName);
-        }
-    }
-
-    private static string GetEntryDisplayName(GroupEntry entry)
-    {
-        var name = entry.Item?.Remarks ?? entry.PendingGroup?.SourceGroup.Remarks;
-        return name.IsNullOrEmpty() ? entry.DedupKey : name;
-    }
-
-    private static List<GroupEntry> DeduplicateGroupEntries(List<GroupEntry> entries, EConfigType groupType)
-    {
-        if (entries.Count <= 1)
-        {
-            return entries;
-        }
-
-        var result = new List<GroupEntry>(entries.Count);
-        switch (groupType)
-        {
-            case EConfigType.PolicyGroup:
-            {
-                var seen = new HashSet<string>(StringComparer.Ordinal);
-                foreach (var entry in entries)
-                {
-                    if (seen.Add(entry.DedupKey))
-                    {
-                        result.Add(entry);
-                    }
-                }
                 break;
             }
-            case EConfigType.ProxyChain:
-            {
-                foreach (var entry in entries)
-                {
-                    if (result.Count > 0 && result[^1].DedupKey == entry.DedupKey)
-                    {
-                        continue;
-                    }
-                    result.Add(entry);
-                }
-                break;
-            }
-            default:
-                result.AddRange(entries);
-                break;
         }
-        return result;
+
+        foreach (var grouping in entries.Select((entry, index) => (entry, index))
+                     .GroupBy(x => x.entry.Key, StringComparer.Ordinal))
+        {
+            var indexes = grouping.Select(x => x.index).ToList();
+            if (indexes.Where((index, i) => i > 0 && index - indexes[i - 1] > 1).Any())
+            {
+                validatorResult.Warnings.Add(string.Format(ResUI.MsgGroupChainDuplicateNodeWarning,
+                    group.Remarks, grouping.First().entry.DisplayName));
+            }
+        }
+        return entries;
+    }
+
+    private static HashSet<string> GetChainNeighborKeys(GroupEntry entry)
+    {
+        return entry.Policy?.ConfigType == EConfigType.PolicyGroup
+            ? entry.Children!.Select(child => child.Key).ToHashSet(StringComparer.Ordinal)
+            : [entry.Key];
+    }
+
+    private static List<GroupEntry> DeduplicateEntries(List<GroupEntry> entries, EConfigType groupType)
+    {
+        return groupType switch
+        {
+            EConfigType.PolicyGroup => entries.DistinctBy(child => child.Key, StringComparer.Ordinal).ToList(),
+            EConfigType.ProxyChain => entries.Where((child, index) => index == 0 || entries[index - 1].Key != child.Key).ToList(),
+            _ => entries,
+        };
     }
 
     private static ProfileItem MaterializeEntry(CoreConfigContext context, GroupEntry entry)
@@ -836,20 +727,14 @@ public class CoreConfigContextBuilder
             return entry.Item;
         }
 
-        var (sourceGroup, iReadOnlyList) = entry.PendingGroup!;
-        var childIndexIdList = iReadOnlyList
-            .Select(child => MaterializeEntry(context, child).IndexId)
-            .ToList();
-        var virtualGroup = JsonUtils.DeepCopy(sourceGroup);
-        if (virtualGroup is null)
+        var sourceGroup = entry.Policy!;
+        var childIndexIdList = entry.Children!.Select(child => MaterializeEntry(context, child).IndexId).ToList();
+        var virtualGroup = JsonUtils.DeepCopy(sourceGroup) ?? new ProfileItem
         {
-            virtualGroup = new ProfileItem
-            {
-                ConfigType = sourceGroup.ConfigType,
-                CoreType = sourceGroup.CoreType,
-                Remarks = sourceGroup.Remarks,
-            };
-        }
+            ConfigType = sourceGroup.ConfigType,
+            CoreType = sourceGroup.CoreType,
+            Remarks = sourceGroup.Remarks,
+        };
         virtualGroup.IndexId = $"inner-{Utils.GetGuid(false)}";
         virtualGroup.CoreType ??= context.RunCoreType;
         virtualGroup.SetProtocolExtra(sourceGroup.GetProtocolExtra() with
