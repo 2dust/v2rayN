@@ -218,7 +218,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             ApplyOutboundSendThrough();
             //ret.Msg =string.Format(ResUI.SuccessfulConfiguration"), node.getSummary());
             ret.Success = true;
-            ret.Data = ApplyCustomOutboundReplace();
+            var coreConfigObject = ApplyCompatPatch();
+            ret.Data = ApplyCustomOutboundReplace(coreConfigObject);
             return ret;
         }
         catch (Exception ex)
@@ -295,7 +296,8 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
 
             ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
             ret.Success = true;
-            ret.Data = ApplyCustomOutboundReplace();
+            var coreConfigObject = ApplyCompatPatch();
+            ret.Data = ApplyCustomOutboundReplace(coreConfigObject);
             return ret;
         }
         catch (Exception ex)
@@ -307,4 +309,19 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
     }
 
     #endregion public gen function
+
+    private string ApplyFinalConfigModifiers()
+    {
+        ApplyOutboundBindInterface();
+        ApplyOutboundSendThrough();
+
+        var coreConfigObject = ApplyCompatPatch();
+
+        coreConfigObject = ApplyCustomOutboundReplace(coreConfigObject);
+
+        coreConfigObject = ApplyFullConfigTemplate(coreConfigObject);
+
+        return JsonUtils.Serialize(coreConfigObject);
+    }
+
 }

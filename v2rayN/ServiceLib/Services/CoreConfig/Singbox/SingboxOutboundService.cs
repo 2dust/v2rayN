@@ -5,7 +5,17 @@ public partial class CoreConfigSingboxService
     private void GenOutbounds()
     {
         var proxyOutbounds = BuildAllProxyOutbounds();
-        FillRangeProxy(proxyOutbounds, _coreConfig, true);
+        var outboundList = new List<BaseServer4Sbox>(proxyOutbounds);
+        if (context.IsTunEnabled && _config.TunModeItem.EnableBridge)
+        {
+            var tunBridgeOutbound = new Outbound4Sbox
+            {
+                type = "bridge",
+                tag = Global.SingboxBridgeTag,
+            };
+            outboundList.Add(tunBridgeOutbound);
+        }
+        FillRangeProxy(outboundList, _coreConfig, true);
     }
 
     private List<BaseServer4Sbox> BuildAllProxyOutbounds(string baseTagName = Global.ProxyTag, bool withSelector = true)
@@ -391,6 +401,7 @@ public partial class CoreConfigSingboxService
                                 );
                             endpoint.headers = headers.Count > 0 ? headers : null;
                         }
+                        endpoint.address = Utils.String2List(protocolExtra.WarpAddress)?.Select(s => s.Trim()).ToList();
                         FillOutboundTls(endpoint);
                         break;
                     }
@@ -481,8 +492,11 @@ public partial class CoreConfigSingboxService
             // sing-box rejects fragment on naive outbounds.
             if (_config.CoreBasicItem.EnableFragment == true && _node.ConfigType != EConfigType.Naive)
             {
-                tls.fragment = true;
-                tls.record_fragment = true;
+                tls.fragment = new()
+                {
+                    segment = true,
+                    record = true,
+                };
             }
             if (_node.Fingerprint.IsNotEmpty())
             {
@@ -499,6 +513,18 @@ public partial class CoreConfigSingboxService
                 {
                     tls.certificate = certs;
                     tls.insecure = false;
+                }
+                else if (!_node.CertSha.IsNullOrEmpty())
+                {
+                    // NOTE: `insecure` option redundant when `certificate_sha256` is set (forced true)
+
+                    // NOTE: This skips standard chain/hostname checks,
+                    // matches only the leaf certificate, and accepts any single hash hit.
+                    tls.certificate_sha256 = _node.CertSha
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                        .Select(s => CertPemManager.TryHexToBase64(s.Trim(), out var b64) ? b64 : null)
+                        .Where(s => !s.IsNullOrEmpty())
+                        .ToList();
                 }
             }
             else if (_node.StreamSecurity == Global.StreamSecurityReality)

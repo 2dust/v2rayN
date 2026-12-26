@@ -1,6 +1,6 @@
 namespace ServiceLib.Services;
 
-public partial class UpdateService(DownloadService downloadService, Config config, Func<bool, string, Task> updateFunc)
+public class UpdateService(DownloadService downloadService, Config config, Func<bool, string, Task> updateFunc)
 {
     private readonly Config? _config = config;
     private readonly Func<bool, string, Task>? _updateFunc = updateFunc;
@@ -226,45 +226,6 @@ public partial class UpdateService(DownloadService downloadService, Config confi
         }
     }
 
-    [GeneratedRegex(@"v?(?<version>\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?(?:\+[0-9a-zA-Z.-]+)?)", RegexOptions.IgnoreCase)]
-    private static partial Regex SemVerRegex();
-
-    private async Task<SemanticVersion> GetCoreVersion(ECoreType type, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var coreInfo = CoreInfoManager.Instance.GetCoreInfo(type);
-            var filePath = string.Empty;
-            foreach (var name in coreInfo.CoreExes)
-            {
-                var vName = Utils.GetBinPath(Utils.GetExeName(name), coreInfo.CoreType.ToString());
-                if (File.Exists(vName))
-                {
-                    filePath = vName;
-                    break;
-                }
-            }
-
-            if (!File.Exists(filePath))
-            {
-                var msg = string.Format(ResUI.NotFoundCore, @"", "", "");
-                //ShowMsg(true, msg);
-                return SemanticVersion.Zero;
-            }
-
-            var result = await Utils.GetCliWrapOutput(filePath, coreInfo.VersionArg, cancellationToken);
-            var echo = result ?? "";
-            var version = SemVerRegex().Match(echo).Groups["version"].Value;
-            return SemanticVersion.ParseOrZero(version);
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-            await UpdateFunc(false, ex.Message);
-            return SemanticVersion.Zero;
-        }
-    }
-
     private async Task<UpdateResult> ParseDownloadUrl(ECoreType type, UpdateResult result, CancellationToken cancellationToken = default)
     {
         try
@@ -282,7 +243,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
                 case ECoreType.v2fly_v5:
                 case ECoreType.mihomo:
                     {
-                        curVersion = await GetCoreVersion(type, cancellationToken);
+                        curVersion = await CoreInfoManager.Instance.GetCoreVersionOrZero(type, cancellationToken);
                         message = string.Format(ResUI.IsLatestCore, type, curVersion.ToStandardVersionString("v"));
                         url = string.Format(coreUrl, version);
                         break;
@@ -290,7 +251,7 @@ public partial class UpdateService(DownloadService downloadService, Config confi
 
                 case ECoreType.sing_box:
                     {
-                        curVersion = await GetCoreVersion(type, cancellationToken);
+                        curVersion = await CoreInfoManager.Instance.GetCoreVersionOrZero(type, cancellationToken);
                         message = string.Format(ResUI.IsLatestCore, type, curVersion.ToStandardVersionString("v"));
                         url = string.Format(coreUrl, version, version.ToString().RemovePrefix("v"));
                         break;

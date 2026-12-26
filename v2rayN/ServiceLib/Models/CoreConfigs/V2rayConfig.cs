@@ -125,6 +125,8 @@ public class Outboundsettings4Ray
 {
     public Response4Ray? response { get; set; }
 
+    public JsonNode? firewall { get; set; }
+
     public int? userLevel { get; set; }
 
     public string? secretKey { get; set; }

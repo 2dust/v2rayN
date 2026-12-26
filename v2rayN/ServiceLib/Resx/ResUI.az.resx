@@ -1074,9 +1074,6 @@
   <data name="TbSettingsTunStrictRoute" xml:space="preserve">
     <value>Sərt marşrutlaşdırma</value>
   </data>
-  <data name="TbSettingsTunStack" xml:space="preserve">
-    <value>Stek</value>
-  </data>
   <data name="TbSettingsTunDnsMode" xml:space="preserve">
     <value>DNS rejimi</value>
   </data>

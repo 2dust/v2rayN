@@ -33,9 +33,30 @@ public class CoreConfigContextBuilder
     /// </summary>
     public static async Task<CoreConfigContextBuilderResult> Build(Config config, ProfileItem node)
     {
+        var context = await CreateContextAsync(config, node);
+        var validatorResult = NodeValidatorResult.Empty();
+        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node);
+        if (!nodeValidatorResult.Success)
+        {
+            return new CoreConfigContextBuilderResult(context, nodeValidatorResult);
+        }
+
+        context = context with { Node = actNode };
+        validatorResult.Warnings.AddRange(nodeValidatorResult.Warnings);
+        context = await ProcessRoutingAsync(context, validatorResult);
+        context = await ProcessCoreVersion(context, validatorResult);
+        context = ProcessTunRouteExcludeAddresses(context, config, validatorResult);
+        context = ProcessSendThrough(context, validatorResult);
+        context = ProcessBindInterface(context, validatorResult);
+
+        return new CoreConfigContextBuilderResult(context, validatorResult);
+    }
+
+    private static async Task<CoreConfigContext> CreateContextAsync(Config config, ProfileItem node)
+    {
         var runCoreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
         var coreType = runCoreType == ECoreType.sing_box ? ECoreType.sing_box : ECoreType.Xray;
-        var context = new CoreConfigContext
+        return new CoreConfigContext
         {
             Node = node,
             RunCoreType = runCoreType,
@@ -51,116 +72,170 @@ public class CoreConfigContextBuilder
             IsMacOS = Utils.IsMacOS(),
             IsLinux = Utils.IsLinux(),
             HasGlobalIPv6Address = Utils.HasGlobalIPv6Address(),
-            ProtectCoreTypeList = config.TunModeItem.EnableTun ? [ECoreType.Xray, ECoreType.sing_box] : []
+            ProtectCoreTypeList = config.TunModeItem.EnableTun ? [ECoreType.Xray, ECoreType.sing_box] : [],
         };
-        var validatorResult = NodeValidatorResult.Empty();
-        var (actNode, nodeValidatorResult) = await ResolveNodeAsync(context, node);
-        if (!nodeValidatorResult.Success)
-        {
-            return new CoreConfigContextBuilderResult(context, nodeValidatorResult);
-        }
-        context = context with { Node = actNode };
-        validatorResult.Warnings.AddRange(nodeValidatorResult.Warnings);
-        if (!(context.RoutingItem?.RuleSet.IsNullOrEmpty() ?? true)
-            || context.RoutingItem?.FinalOutboundTag.IsNotEmpty() == true)
-        {
-            var routing = context.RoutingItem;
-            var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
-            foreach (var ruleItem in rules.Where(ruleItem =>
-                         ruleItem.Enabled && !Global.OutboundTags.Contains(ruleItem.OutboundTag)))
-            {
-                ruleItem.OutboundTag = await ResolveRoutingOutboundAsync(ruleItem.OutboundTag, ruleItem.Remarks);
-            }
+    }
 
-            if (routing is not null
-                && routing.FinalOutboundTag.IsNotEmpty()
-                && !Global.OutboundTags.Contains(routing.FinalOutboundTag))
-            {
-                routing.FinalOutboundTag = await ResolveRoutingOutboundAsync(routing.FinalOutboundTag, null, true);
-            }
+    private static async Task<CoreConfigContext> ProcessRoutingAsync(
+        CoreConfigContext context,
+        NodeValidatorResult validatorResult)
+    {
+        if ((context.RoutingItem?.RuleSet.IsNullOrEmpty() ?? true)
+            && context.RoutingItem?.FinalOutboundTag.IsNotEmpty() != true)
+        {
+            return context;
         }
 
-        async Task<string> ResolveRoutingOutboundAsync(string? outboundTag, string? remarks, bool isFinal = false)
+        var routing = context.RoutingItem;
+        var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
+        foreach (var ruleItem in rules.Where(ruleItem =>
+                     ruleItem.Enabled && !Global.OutboundTags.Contains(ruleItem.OutboundTag)))
         {
-            if (outboundTag.IsNullOrEmpty())
-            {
-                validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleEmptyOutboundTag, remarks));
-                return Global.ProxyTag;
-            }
-            var ruleOutboundNode = await ConfigDbQuery.GetProfileItemViaRemarks(outboundTag);
-            if (ruleOutboundNode == null)
-            {
-                validatorResult.Warnings.Add(isFinal
-                    ? string.Format(ResUI.MsgFinalOutboundNodeNotFound, outboundTag)
-                    : string.Format(ResUI.MsgRoutingRuleOutboundNodeNotFound, remarks, outboundTag));
-                return Global.ProxyTag;
-            }
-
-            var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(context, ruleOutboundNode, false);
-            validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Warnings.Select(w => isFinal
-                ? string.Format(ResUI.MsgFinalOutboundNodeWarning, outboundTag, w)
-                : string.Format(ResUI.MsgRoutingRuleOutboundNodeWarning, remarks, outboundTag, w)));
-            if (!ruleNodeValidatorResult.Success)
-            {
-                validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Errors.Select(e => isFinal
-                    ? string.Format(ResUI.MsgFinalOutboundNodeError, outboundTag, e)
-                    : string.Format(ResUI.MsgRoutingRuleOutboundNodeError, remarks, outboundTag, e)));
-                return Global.ProxyTag;
-            }
-
-            context.AllProxiesMap[$"remark:{outboundTag}"] = actRuleNode;
-            return outboundTag;
+            ruleItem.OutboundTag = await ResolveRoutingOutboundAsync(
+                context, ruleItem.OutboundTag, ruleItem.Remarks, false, validatorResult);
         }
 
-        if (context.IsTunEnabled && context.AppConfig.TunModeItem.RouteExcludeAddress is { Count: > 0 })
+        if (routing is not null
+            && routing.FinalOutboundTag.IsNotEmpty()
+            && !Global.OutboundTags.Contains(routing.FinalOutboundTag))
         {
-            var appConfig = JsonUtils.DeepCopy(config);
-            var routeExcludeAddressList = new List<string>();
-            foreach (var addr in context.AppConfig.TunModeItem.RouteExcludeAddress)
+            routing.FinalOutboundTag = await ResolveRoutingOutboundAsync(
+                context, routing.FinalOutboundTag, null, true, validatorResult);
+        }
+
+        return context;
+    }
+
+    private static async Task<string> ResolveRoutingOutboundAsync(
+        CoreConfigContext routingContext,
+        string? outboundTag,
+        string? remarks,
+        bool isFinal,
+        NodeValidatorResult validatorResult)
+    {
+        if (outboundTag.IsNullOrEmpty())
+        {
+            validatorResult.Warnings.Add(string.Format(ResUI.MsgRoutingRuleEmptyOutboundTag, remarks));
+            return Global.ProxyTag;
+        }
+
+        var ruleOutboundNode = await ConfigDbQuery.GetProfileItemViaRemarks(outboundTag);
+        if (ruleOutboundNode == null)
+        {
+            validatorResult.Warnings.Add(isFinal
+                ? string.Format(ResUI.MsgFinalOutboundNodeNotFound, outboundTag)
+                : string.Format(ResUI.MsgRoutingRuleOutboundNodeNotFound, remarks, outboundTag));
+            return Global.ProxyTag;
+        }
+
+        var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(routingContext, ruleOutboundNode, false);
+        validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Warnings.Select(w => isFinal
+            ? string.Format(ResUI.MsgFinalOutboundNodeWarning, outboundTag, w)
+            : string.Format(ResUI.MsgRoutingRuleOutboundNodeWarning, remarks, outboundTag, w)));
+        if (!ruleNodeValidatorResult.Success)
+        {
+            validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Errors.Select(e => isFinal
+                ? string.Format(ResUI.MsgFinalOutboundNodeError, outboundTag, e)
+                : string.Format(ResUI.MsgRoutingRuleOutboundNodeError, remarks, outboundTag, e)));
+            return Global.ProxyTag;
+        }
+
+        routingContext.AllProxiesMap[$"remark:{outboundTag}"] = actRuleNode;
+        return outboundTag;
+    }
+
+    private static CoreConfigContext ProcessTunRouteExcludeAddresses(
+        CoreConfigContext context,
+        Config config,
+        NodeValidatorResult validatorResult)
+    {
+        if (!context.IsTunEnabled || context.AppConfig.TunModeItem.RouteExcludeAddress is not { Count: > 0 })
+        {
+            return context;
+        }
+
+        var appConfig = JsonUtils.DeepCopy(config);
+        var routeExcludeAddressList = new List<string>();
+        foreach (var addr in context.AppConfig.TunModeItem.RouteExcludeAddress)
+        {
+            try
             {
-                try
-                {
-                    IPNetwork2.Parse(addr);
-                    routeExcludeAddressList.Add(addr);
-                }
-                catch
-                {
-                    validatorResult.Warnings.Add(string.Format(ResUI.MsgTunRouteExcludeInvalidAddress, addr));
-                }
+                IPNetwork2.Parse(addr);
+                routeExcludeAddressList.Add(addr);
             }
-            appConfig.TunModeItem.RouteExcludeAddress = routeExcludeAddressList;
-            context = context with { AppConfig = appConfig };
+            catch
+            {
+                validatorResult.Warnings.Add(string.Format(ResUI.MsgTunRouteExcludeInvalidAddress, addr));
+            }
         }
-        if (!context.AppConfig.CoreBasicItem.SendThrough.IsNullOrEmpty()
-            && !Utils.IsLocalIP(context.AppConfig.CoreBasicItem.SendThrough))
+
+        appConfig.TunModeItem.RouteExcludeAddress = routeExcludeAddressList;
+        return context with { AppConfig = appConfig };
+    }
+
+    private static CoreConfigContext ProcessSendThrough(
+        CoreConfigContext context,
+        NodeValidatorResult validatorResult)
+    {
+        if (context.AppConfig.CoreBasicItem.SendThrough.IsNullOrEmpty()
+            || Utils.IsLocalIP(context.AppConfig.CoreBasicItem.SendThrough))
         {
-            validatorResult.Warnings.Add(string.Format(ResUI.MsgInvalidProperty, ResUI.TbSettingsSendThrough));
-            var appConfig = JsonUtils.DeepCopy(context.AppConfig);
-            appConfig.CoreBasicItem.SendThrough = string.Empty;
-            context = context with { AppConfig = appConfig };
+            return context;
         }
+
+        validatorResult.Warnings.Add(string.Format(ResUI.MsgInvalidProperty, ResUI.TbSettingsSendThrough));
+        var appConfig = JsonUtils.DeepCopy(context.AppConfig);
+        appConfig.CoreBasicItem.SendThrough = string.Empty;
+        return context with { AppConfig = appConfig };
+    }
+
+    private static CoreConfigContext ProcessBindInterface(
+        CoreConfigContext context,
+        NodeValidatorResult validatorResult)
+    {
         var bindInterface = context.AppConfig.CoreBasicItem.BindInterface?.TrimEx();
-        if (bindInterface.IsNotEmpty())
+        if (bindInterface.IsNullOrEmpty())
         {
-            if (NetworkUtils.IsAutoBindInterface(bindInterface))
-            {
-                bindInterface = NetworkUtils.GetDefaultPhysicalInterfaceName()?.TrimEx();
-            }
-
-            if (bindInterface.IsNullOrEmpty()
-                || !Utils.ContainsInterfaceName(bindInterface)
-                || !(context.IsTunEnabled || context.IsWindows))
-            {
-                validatorResult.Warnings.Add(string.Format(ResUI.MsgInvalidProperty, ResUI.TbSettingsBindInterface));
-                bindInterface = string.Empty;
-            }
-
-            var appConfig = JsonUtils.DeepCopy(context.AppConfig);
-            appConfig.CoreBasicItem.BindInterface = bindInterface;
-            context = context with { AppConfig = appConfig };
+            return context;
         }
 
-        return new CoreConfigContextBuilderResult(context, validatorResult);
+        if (NetworkUtils.IsAutoBindInterface(bindInterface))
+        {
+            bindInterface = NetworkUtils.GetDefaultPhysicalInterfaceName()?.TrimEx();
+        }
+
+        if (bindInterface.IsNullOrEmpty()
+            || !Utils.ContainsInterfaceName(bindInterface)
+            || !(context.IsTunEnabled || context.IsWindows))
+        {
+            validatorResult.Warnings.Add(string.Format(ResUI.MsgInvalidProperty, ResUI.TbSettingsBindInterface));
+            bindInterface = string.Empty;
+        }
+
+        var appConfig = JsonUtils.DeepCopy(context.AppConfig);
+        appConfig.CoreBasicItem.BindInterface = bindInterface;
+        return context with { AppConfig = appConfig };
+    }
+
+    private static async Task<CoreConfigContext> ProcessCoreVersion(
+        CoreConfigContext context,
+        NodeValidatorResult validatorResult)
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try
+        {
+            var version = await CoreInfoManager.Instance.GetCoreVersion(context.RunCoreType, cts.Token);
+            return context with { CoreVersion = version };
+        }
+        catch (OperationCanceledException) when (cts.Token.IsCancellationRequested)
+        {
+            validatorResult.Warnings.Add($"Get core version timeout ({context.RunCoreType})");
+        }
+        catch (Exception ex)
+        {
+            validatorResult.Warnings.Add($"Get core version failed ({context.RunCoreType}): {ex.Message}");
+        }
+        return context;
     }
 
     /// <summary>
@@ -223,7 +298,8 @@ public class CoreConfigContextBuilder
         {
             var preSocksResult = await Build(nodeContext.AppConfig, preSocksItem);
 
-            var protectCoreTypeList = new HashSet<ECoreType>(nodeContext.ProtectCoreTypeList) { nodeContext.RunCoreType };
+            var protectCoreTypeList =
+                new HashSet<ECoreType>(nodeContext.ProtectCoreTypeList) { nodeContext.RunCoreType };
 
             return preSocksResult with
             {
@@ -375,7 +451,8 @@ public class CoreConfigContextBuilder
             }
             if (!File.Exists(addressFileName))
             {
-                nodeValidatorResult.Errors.Add(string.Format(ResUI.MsgCustomOutboundFileNotFound, node.Remarks, addressFileName));
+                nodeValidatorResult.Errors.Add(string.Format(ResUI.MsgCustomOutboundFileNotFound, node.Remarks,
+                    addressFileName));
             }
             try
             {
@@ -384,7 +461,8 @@ public class CoreConfigContextBuilder
             }
             catch
             {
-                nodeValidatorResult.Errors.Add(string.Format(ResUI.MsgCustomOutboundFileNotFound, node.Remarks, addressFileName));
+                nodeValidatorResult.Errors.Add(string.Format(ResUI.MsgCustomOutboundFileNotFound, node.Remarks,
+                    addressFileName));
             }
         }
 
@@ -534,8 +612,8 @@ public class CoreConfigContextBuilder
     }
 
     /// <summary>
-    /// Get a SOCKS server profile for pre-SOCKS functionality
-    /// Used when TUN mode is enabled or when a custom config has a pre-SOCKS port
+    ///     Get a SOCKS server profile for pre-SOCKS functionality
+    ///     Used when TUN mode is enabled or when a custom config has a pre-SOCKS port
     /// </summary>
     /// <param name="config">Current configuration</param>
     /// <param name="node">Server node that might need pre-SOCKS</param>
@@ -550,20 +628,22 @@ public class CoreConfigContextBuilder
             && config.TunModeItem.EnableTun
             && enableLegacyProtect)
         {
-            itemSocks = new ProfileItem()
+            itemSocks = new ProfileItem
             {
                 CoreType = ECoreType.sing_box,
                 ConfigType = EConfigType.SOCKS,
                 Address = Global.Loopback,
-                Port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks)
+                Port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks),
             };
         }
         else if (node.ConfigType == EConfigType.Custom
-            && node.PreSocksPort is > 0 and <= 65535)
+                 && node.PreSocksPort is > 0 and <= 65535)
         {
             var customPreCoreType = AppManager.Instance.GetCoreType(null, EConfigType.Custom);
-            var preCoreType = (enableLegacyProtect && config.TunModeItem.EnableTun) ? ECoreType.sing_box : customPreCoreType;
-            itemSocks = new ProfileItem()
+            var preCoreType = (enableLegacyProtect && config.TunModeItem.EnableTun)
+                ? ECoreType.sing_box
+                : customPreCoreType;
+            itemSocks = new ProfileItem
             {
                 CoreType = preCoreType,
                 ConfigType = EConfigType.SOCKS,

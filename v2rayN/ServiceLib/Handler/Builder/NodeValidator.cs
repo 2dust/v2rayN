@@ -164,20 +164,15 @@ public class NodeValidator
         // TLS & Security
         if (item.StreamSecurity == Global.StreamSecurity)
         {
-            var isCertProvided = !item.Cert.IsNullOrEmpty();
+            var isCertProvided = !item.Cert.IsNullOrEmpty() || !item.CertSha.IsNullOrEmpty();
             if (!item.Cert.IsNullOrEmpty() && CertPemManager.ParsePemChain(item.Cert).Count == 0)
             {
                 v.Error(string.Format(ResUI.MsgInvalidProperty, ResUI.TbFullCertTips));
                 isCertProvided = false;
             }
 
-            if ((coreType == ECoreType.Xray
-                && item.GetAllowInsecure()
-                && !isCertProvided
-                && item.CertSha.IsNullOrEmpty())
-                || (coreType == ECoreType.sing_box
-                    && item.GetAllowInsecure()
-                    && !isCertProvided))
+            if (item.GetAllowInsecure()
+                && !isCertProvided)
             {
                 if (coreType == ECoreType.Xray)
                 {

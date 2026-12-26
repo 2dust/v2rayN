@@ -221,17 +221,18 @@ public class Hysteria2Fmt : BaseFmt
         {
             dicQuery.Add("insecure", "1");
         }
-        if (!item.CertSha.IsNullOrEmpty()
-            && !item.CertSha.Contains(','))
+
+        var sha = item.CertSha?
+            .Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .FirstOrDefault();
+        var pinSha256 = !sha.IsNullOrEmpty()
+            ? sha
+            : (!item.Cert.IsNullOrEmpty() ? CertPemManager.GetLeafCertSha256Thumbprint(item.Cert) : null);
+        if (!pinSha256.IsNullOrEmpty())
         {
-            var sha = item.CertSha;
-            dicQuery.Add("pinSHA256", Utils.UrlEncode(sha));
+            dicQuery.Add("pinSHA256", Utils.UrlEncode(pinSha256));
         }
-        else if (!item.Cert.IsNullOrEmpty()
-            && CertPemManager.GetLeafCertSha256Thumbprint(item.Cert) is { Length: > 0 } thumbprint)
-        {
-            dicQuery.Add("pinSHA256", Utils.UrlEncode(thumbprint));
-        }
+
         if (!item.EchConfigList.IsNullOrEmpty())
         {
             dicQuery.Add("ech", Utils.UrlEncode(item.EchConfigList));
