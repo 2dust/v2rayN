@@ -14,6 +14,8 @@ public class CoreManager
 
     private ProcessService? _processService;
     private ProcessService? _processPreService;
+    private readonly SemaphoreSlim _coreStopLock = new(1, 1);
+    private volatile bool _isShuttingDown;
     private bool _linuxSudo = false;
     private Func<bool, string, Task>? _updateFunc;
     private const string _tag = "CoreHandler";
@@ -154,33 +156,44 @@ public class CoreManager
         return await RunProcess(coreInfo, fileName, true, false);
     }
 
+    public async Task ShutdownAsync()
+    {
+        _isShuttingDown = true;
+        await CoreStop().ConfigureAwait(false);
+    }
+
     public async Task CoreStop()
     {
+        await _coreStopLock.WaitAsync().ConfigureAwait(false);
         try
         {
             if (_linuxSudo)
             {
-                await CoreAdminManager.Instance.KillProcessAsLinuxSudo();
                 _linuxSudo = false;
+                await CoreAdminManager.Instance.KillProcessAsLinuxSudo().ConfigureAwait(false);
             }
 
-            if (_processService != null)
+            var processService = Interlocked.Exchange(ref _processService, null);
+            if (processService != null)
             {
-                await _processService.StopAsync();
-                _processService.Dispose();
-                _processService = null;
+                await processService.StopAsync().ConfigureAwait(false);
+                processService.Dispose();
             }
 
-            if (_processPreService != null)
+            var processPreService = Interlocked.Exchange(ref _processPreService, null);
+            if (processPreService != null)
             {
-                await _processPreService.StopAsync();
-                _processPreService.Dispose();
-                _processPreService = null;
+                await processPreService.StopAsync().ConfigureAwait(false);
+                processPreService.Dispose();
             }
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+        }
+        finally
+        {
+            _coreStopLock.Release();
         }
     }
 
@@ -199,6 +212,11 @@ public class CoreManager
             return false;
         }
         _processService = proc;
+        if (_isShuttingDown)
+        {
+            await CoreStop().ConfigureAwait(false);
+            return false;
+        }
         return true;
     }
 
@@ -234,6 +252,11 @@ public class CoreManager
         }
 
         _processPreService = proc;
+        if (_isShuttingDown)
+        {
+            await CoreStop().ConfigureAwait(false);
+            return false;
+        }
         return true;
     }
 
@@ -330,6 +353,11 @@ public class CoreManager
 
     private async Task<ProcessService?> RunProcess(CoreInfo? coreInfo, string configPath, bool displayLog, bool mayNeedSudo, bool isTunLaunch = false)
     {
+        if (_isShuttingDown)
+        {
+            return null;
+        }
+
         var fileName = CoreInfoManager.Instance.GetCoreExecFile(coreInfo, out var msg);
         if (fileName.IsNullOrEmpty())
         {
@@ -339,15 +367,31 @@ public class CoreManager
 
         try
         {
+            ProcessService? procService;
             if (mayNeedSudo
                 && ShouldRunAsSudo(isTunLaunch, coreInfo.CoreType, Utils.IsNonWindows()))
             {
                 _linuxSudo = true;
                 await CoreAdminManager.Instance.Init(_config, _updateFunc);
-                return await CoreAdminManager.Instance.RunProcessAsLinuxSudo(fileName, coreInfo, configPath);
+                procService = await CoreAdminManager.Instance.RunProcessAsLinuxSudo(fileName, coreInfo, configPath);
+            }
+            else
+            {
+                procService = await RunProcessNormal(fileName, coreInfo, configPath, displayLog);
             }
 
-            return await RunProcessNormal(fileName, coreInfo, configPath, displayLog);
+            if (procService != null && _isShuttingDown)
+            {
+                await procService.StopAsync().ConfigureAwait(false);
+                procService.Dispose();
+                if (_linuxSudo)
+                {
+                    await CoreStop().ConfigureAwait(false);
+                }
+                return null;
+            }
+
+            return procService;
         }
         catch (Exception ex)
         {
