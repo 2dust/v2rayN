@@ -39,6 +39,31 @@ public class WindowBase<TViewModel> : ReactiveWindow<TViewModel> where TViewMode
             Width = width;
             Height = height;
 
+            CenterOnScreen(width, height);
+        }
+        catch { }
+    }
+
+    protected void CenterOnScreen(double? targetWidth = null, double? targetHeight = null)
+    {
+        try
+        {
+            var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary;
+            if (screen is null)
+            {
+                return;
+            }
+
+            var scaling = screen.Scaling > 0 ? screen.Scaling : 1.0;
+            var workingArea = screen.WorkingArea;
+
+            var width = targetWidth ?? (double.IsNaN(Width) ? ClientSize.Width : Width);
+            var height = targetHeight ?? (double.IsNaN(Height) ? ClientSize.Height : Height);
+            if (width <= 0 || height <= 0)
+            {
+                return;
+            }
+
             var frameDiff = (FrameSize ?? ClientSize) - ClientSize;
             var totalWidth = (width + frameDiff.Width) * scaling;
             var totalHeight = (height + frameDiff.Height) * scaling;
