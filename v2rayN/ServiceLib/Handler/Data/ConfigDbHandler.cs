@@ -1988,6 +1988,13 @@ public static class ConfigDbHandler
                 if (existItem != null)
                 {
                     await StatisticsManager.Instance.CloneServerStatItem(existItem.IndexId, item.IndexId);
+                    // The statistics lookup can match by name alone. Only restore local Mux settings for the same node.
+                    if (item.IsSub && existItem.IsSub && item.MuxExtra.IsNullOrEmpty()
+                        && existItem.MuxExtra.IsNotEmpty() && CompareProfileItem(existItem, item, true))
+                    {
+                        item.MuxExtra = existItem.MuxExtra;
+                        await SQLiteHelper.Instance.UpdateAsync(item);
+                    }
                 }
             }
         }
