@@ -3,6 +3,19 @@ namespace ServiceLib.Tests.Services;
 public class SpeedtestServiceResultTests
 {
     [Test]
+    public async Task DownloadSpeed_ShouldRetainPrecisionUntilDisplay()
+    {
+        var slow = SpeedTestResult.ParseSpeed(SpeedTestResult.SpeedFromBytesPerSecond(40_100));
+        var fast = SpeedTestResult.ParseSpeed(SpeedTestResult.SpeedFromBytesPerSecond(40_200));
+        await slow.Should().BeEqualTo(0.0401m);
+        await fast.Should().BeEqualTo(0.0402m);
+        await SpeedTestResult.FormatSpeed(slow!.Value).Should().BeEqualTo(0.04m.ToString("F2"));
+        await SpeedTestResult.FormatSpeed(fast!.Value).Should().BeEqualTo(0.04m.ToString("F2"));
+        await SpeedTestResult.FormatSpeed(0.000001m).Should().BeEqualTo($"<{0.01m:F2}");
+        await SpeedTestResult.ParseSpeed("timeout").Should().BeNull();
+    }
+
+    [Test]
     [Arguments(ESpeedActionType.Speedtest, 0)]
     [Arguments(ESpeedActionType.Mixedtest, 0)]
     [Arguments(ESpeedActionType.Realping, 12.5)]

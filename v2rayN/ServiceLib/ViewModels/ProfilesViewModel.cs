@@ -294,7 +294,8 @@ public partial class ProfilesViewModel : MyReactiveObject
         }
         if (result.Speed.IsNotEmpty())
         {
-            item.SpeedVal = result.Speed ?? string.Empty;
+            item.Speed = SpeedTestResult.ParseSpeed(result.Speed) ?? 0;
+            item.SpeedVal = item.Speed > 0 ? SpeedTestResult.FormatSpeed(item.Speed) : result.Speed ?? string.Empty;
         }
         if (result.IpInfo.IsNotEmpty())
         {
@@ -427,7 +428,7 @@ public partial class ProfilesViewModel : MyReactiveObject
                         Delay = t33?.Delay ?? 0,
                         Speed = t33?.Speed ?? 0,
                         DelayVal = t33?.Delay != 0 ? $"{t33?.Delay}" : string.Empty,
-                        SpeedVal = t33?.Speed > 0 ? $"{t33?.Speed}" : t33?.Message ?? string.Empty,
+                        SpeedVal = t33?.Speed > 0 ? SpeedTestResult.FormatSpeed(t33.Speed) : t33?.Message ?? string.Empty,
                         IpInfo = t33?.IpInfo ?? string.Empty,
                         TodayDown = t22 == null ? "" : Utils.HumanFy(t22.TodayDown),
                         TodayUp = t22 == null ? "" : Utils.HumanFy(t22.TodayUp),

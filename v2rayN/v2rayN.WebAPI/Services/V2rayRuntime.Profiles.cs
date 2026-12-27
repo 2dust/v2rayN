@@ -531,9 +531,7 @@ public sealed partial class V2rayRuntime
         int? delay = int.TryParse(result.Delay, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsedDelay)
             ? parsedDelay
             : null;
-        decimal? speed = decimal.TryParse(result.Speed, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var parsedSpeed)
-            ? parsedSpeed
-            : null;
+        var speed = SpeedTestResult.ParseSpeed(result.Speed);
         _events.Publish("speedtest-result", new
         {
             code = ApiMessageKeys.SpeedTestResult,

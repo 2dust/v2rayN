@@ -550,10 +550,9 @@ public class SpeedtestService(Config config, Func<SpeedTestResult, Task> updateF
         };
         await downloadHandle.DownloadDataAsync(url, async (success, msg) =>
         {
-            decimal.TryParse(msg, out var dec);
-            if (dec > 0)
+            if (SpeedTestResult.ParseSpeed(msg) is decimal speed && speed > 0)
             {
-                ProfileExManager.Instance.SetTestSpeed(it.IndexId, dec);
+                ProfileExManager.Instance.SetTestSpeed(it.IndexId, speed);
             }
             await UpdateFunc(it.IndexId, "", msg);
         }, linkedCt);

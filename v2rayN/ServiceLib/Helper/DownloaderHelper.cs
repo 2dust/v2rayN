@@ -85,16 +85,14 @@ public class DownloaderHelper : IDisposable
             if (ts.TotalMilliseconds >= 1000)
             {
                 lastUpdateTime = DateTime.Now;
-                var speed = (maxSpeed / 1000 / 1000).ToString("#0.0");
-                onProgress.Invoke(speed);
+                onProgress.Invoke(SpeedTestResult.SpeedFromBytesPerSecond(maxSpeed));
             }
         };
         downloader.DownloadFileCompleted += (sender, value) =>
         {
             if (hasValue && maxSpeed > 0)
             {
-                var finalSpeed = (maxSpeed / 1000 / 1000).ToString("#0.0");
-                onProgress.Invoke(finalSpeed);
+                onProgress.Invoke(SpeedTestResult.SpeedFromBytesPerSecond(maxSpeed));
             }
             else if (value.Error != null)
             {
