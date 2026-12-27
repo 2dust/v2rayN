@@ -8,6 +8,7 @@ public class SocksFmtTests
     [Arguments("socks://dXNlcjpwYXNzQDEuMi4zLjQ6MTA4MA==#demo", "user", "pass", "1.2.3.4", 1080)]
     [Arguments("socks://dXNlcjpxd2VydHk/QDEuMi4zLjQ6MTA4MA==#demo", "user", "qwerty?", "1.2.3.4", 1080)]
     [Arguments("socks://dXNlcjpxd2VydHk_QDEuMi4zLjQ6MTA4MA#demo", "user", "qwerty?", "1.2.3.4", 1080)]
+    [Arguments("socks://dXNlcjpwQHNzOndAMS4yLjMuNDoxMDgw#demo", "user", "p@ss:w", "1.2.3.4", 1080)]
     public async Task ResolveConfig_LegacyBase64_ShouldDecodeServerAndCredentials(
         string shareUri, string username, string password, string address, int port)
     {
