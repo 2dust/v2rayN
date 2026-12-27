@@ -20,10 +20,11 @@
 // A userspace TCP (gVisor's) was tried in place of QUIC. It has no BBR: at a
 // 100 ms round trip and 1 % loss it carried 1-2 Mbit/s of a 100 Mbit/s path.
 //
-// QUIC's own TLS uses a certificate made at start that the client does not
-// check. It hides the traffic from someone reading along, and no more: who the
-// server is must be settled by what runs inside (REALITY, TLS or VLESS
-// encryption).
+// QUIC's own TLS encrypts all of it. A client that has the server's public key
+// (Config.PublicKey) also knows by it that nobody sits in between, and then
+// needs no REALITY or TLS inside: that saves a handshake per connection. A
+// client without the key is safe only from someone who reads along, and has to
+// settle who the server is by what runs inside.
 //
 // v2rayN's Xray build carries a copy of this package (xray-whisper/whisper in
 // that repository). The two ends must agree on the wire format and on the ALPN

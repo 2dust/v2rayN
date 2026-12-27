@@ -2,7 +2,10 @@
 // connection goes inside DNS-shaped UDP packets (common/whisper). The
 // transport and what is above it - REALITY, TLS, Vision - do not notice.
 //
-//	"finalmask": {"tcp": [{"type": "whisper", "settings": {"domain": "cdn.akamai.net", "mtu": 1400}}]}
+//	"finalmask": {"tcp": [{"type": "whisper", "settings": {"domain": "cdn.akamai.net", "mtu": 1400, "key": "..."}}]}
+//
+// With the server's public key as "key", the tunnel itself is encrypted and
+// authenticated, and VLESS needs no TLS or REALITY inside.
 //
 // It replaces the TCP connection, so it has to be the first mask of the list.
 package whisper
@@ -23,7 +26,7 @@ import (
 var client tunnel.Client
 
 func (c *Config) options() tunnel.Config {
-	return tunnel.Config{Domain: c.Domain, MTU: int(c.Mtu), Tune: func(q *quic.Conn) {
+	return tunnel.Config{Domain: c.Domain, MTU: int(c.Mtu), PublicKey: c.Key, Tune: func(q *quic.Conn) {
 		congestion.UseBBR(q, bbr.ProfileStandard)
 	}}
 }

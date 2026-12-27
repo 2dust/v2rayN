@@ -2,8 +2,7 @@ package whisper
 
 import (
 	"context"
-	"crypto/ecdsa"
-	"crypto/elliptic"
+	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/tls"
 	"crypto/x509"
@@ -40,7 +39,7 @@ func Listen(pc net.PacketConn, cfg Config) (*Listener, error) {
 	if err != nil {
 		return nil, err
 	}
-	cert, err := certificate()
+	cert, err := certificate(cfg.PrivateKey)
 	if err != nil {
 		return nil, err
 	}
@@ -138,13 +137,17 @@ func (l *Listener) Close() error {
 	return nil
 }
 
-// certificate makes the one QUIC needs. Nobody checks it (see the package
-// comment), so it says nothing.
-func certificate() (tls.Certificate, error) {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+// certificate makes the one QUIC needs. Clients look at its key and nothing
+// else, so it says nothing.
+func certificate(private string) (tls.Certificate, error) {
+	if private == "" {
+		private = NewPrivateKey()
+	}
+	seed, err := parseKey(private)
 	if err != nil {
 		return tls.Certificate{}, err
 	}
+	key := ed25519.NewKeyFromSeed(seed)
 	t := &x509.Certificate{
 		SerialNumber: big.NewInt(1),
 		Subject:      pkix.Name{CommonName: "localhost"},

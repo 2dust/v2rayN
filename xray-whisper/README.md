@@ -7,16 +7,19 @@ answers. The server is the `whisper` branch of the V2bX fork
 (`docs/whisper.md` there). Stock Xray and sing-box cannot connect to it.
 
 ```json
-"finalmask": { "tcp": [ { "type": "whisper", "settings": { "domain": "cdn.akamai.net", "mtu": 1400 } } ] }
+"finalmask": { "tcp": [ { "type": "whisper", "settings": { "domain": "cdn.akamai.net", "mtu": 1400, "key": "..." } } ] }
 ```
 
-`domain` must be the server's; both settings are optional.
+`domain` must be the server's. `key` is the server's public key: with it, the
+tunnel is encrypted and authenticated, and VLESS needs no TLS or REALITY
+inside. All settings are optional, but plain VLESS to a public address is
+refused without the key.
 
 | | |
 | --- | --- |
 | `whisper/` | The tunnel. A copy of V2bX's `common/whisper`: change both together, the workflow compares them. |
 | `mask/` | The Xray mask around it. Goes to `transport/internet/finalmask/whisper`. |
-| `xray.patch` | Lets a mask make the connection itself, and registers this one. |
+| `xray.patch` | Lets a mask make the connection itself, registers this one, and allows plain VLESS through it when the key is set. |
 | `build.sh` | `build.sh test`, `build.sh windows/amd64 OUT` |
 
 To move to a newer Xray, change `ref` and `commit` in `build.sh` and run
@@ -24,10 +27,11 @@ To move to a newer Xray, change `ref` and `commit` in `build.sh` and run
 
 ## In v2rayN
 
-- A share link carries the mask in `fm`, URL-encoded:
-  `...?type=tcp&security=reality&...&fm=%7B%22tcp%22%3A%5B%7B%22type%22%3A%22whisper%22%7D%5D%7D`
-- By hand: network `raw`, header type `whisper`, and in the host field the
-  domain, empty for the default.
+- Share link (`V2bX whisper` on the server prints the last part):
+  `vless://UUID@SERVER:53?type=tcp&security=none&encryption=none&headerType=whisper&host=cdn.akamai.net&path=PUBLIC_KEY#name`
+- By hand: network `raw`, header type `whisper`, the domain in the host field
+  (empty for the default) and the server's public key in the path field.
+- A link may carry the mask itself in `fm` instead, URL-encoded.
 - The node's core must be Xray.
 - In TUN mode the core's own packets to port 53 are let out instead of being
   answered as DNS.

@@ -77,6 +77,31 @@ public class WhisperTests
         await masks[0]!["settings"]!["domain"]!.GetValue<string>().Should().BeEqualTo("static.example.com");
     }
 
+    /// <summary>
+    ///     Plain VLESS, as the link in docs/whisper.md of the V2bX fork has it. The key stands in for
+    ///     TLS; without it such a node is refused, here and by Xray.
+    /// </summary>
+    [Test]
+    public async Task PlainVless_ShouldNeedTheKey()
+    {
+        const string key = "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg";
+        const string link = "vless://01234567-89ab-cdef-0123-456789abcdef@8.8.8.8:53?type=tcp&security=none&encryption=none"
+                            + "&headerType=whisper&host=cdn.akamai.net";
+
+        var node = VLESSFmt.Resolve($"{link}&path={key}#whisper", out _)!;
+        await InsecureNodeChecker.IsInsecure(node, ECoreType.Xray).Should().BeFalse();
+        await NodeValidator.Validate(node, ECoreType.Xray).Success.Should().BeTrue();
+
+        node.IndexId = "n-whisper";
+        node.CoreType = ECoreType.Xray;
+        var stream = StreamSettings(await Generate(CoreConfigTestFactory.CreateConfig(ECoreType.Xray), node));
+        var settings = stream["finalmask"]!["tcp"]![0]!["settings"]!;
+        await settings["domain"]!.GetValue<string>().Should().BeEqualTo("cdn.akamai.net");
+        await settings["key"]!.GetValue<string>().Should().BeEqualTo(key);
+
+        await InsecureNodeChecker.IsInsecure(VLESSFmt.Resolve(link + "#whisper", out _)!, ECoreType.Xray).Should().BeTrue();
+    }
+
     [Test]
     public async Task IsUsedBy_ShouldRecognizeBothForms()
     {

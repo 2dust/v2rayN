@@ -219,3 +219,22 @@ func TestSettingsAreChecked(t *testing.T) {
 		}
 	}
 }
+
+// Xray refuses VLESS without TLS to a public address. Whisper with the
+// server's key is as good as TLS; without it, it is not.
+func TestKeyStandsInForTLS(t *testing.T) {
+	for settings, ok := range map[string]bool{
+		`{"key":"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"}`: true,
+		`{"key":"short"}`: false,
+		`{}`:              false,
+	} {
+		var c conf.Config
+		raw := fmt.Sprintf(`{"outbounds":[{"protocol":"vless","settings":{"address":"8.8.8.8","port":53,"id":%q,"encryption":"none"},"streamSettings":{"network":"raw","finalmask":{"tcp":[{"type":"whisper","settings":%s}]}}}]}`, uuid, settings)
+		if err := json.Unmarshal([]byte(raw), &c); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.Build(); (err == nil) != ok {
+			t.Errorf("%s: %v", settings, err)
+		}
+	}
+}

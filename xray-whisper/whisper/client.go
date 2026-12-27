@@ -2,6 +2,7 @@ package whisper
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/tls"
 	"errors"
 	"net"
@@ -125,7 +126,8 @@ func newTunnel(ctx context.Context, cfg Config, dial DialFunc) (*tunnel, error) 
 	pc.use(u)
 	tr := &quic.Transport{Conn: pc}
 	q, err := tr.Dial(ctx, pc.server, &tls.Config{
-		InsecureSkipVerify: true, // see the package comment
+		InsecureSkipVerify: true, // the key is checked instead
+		VerifyConnection:   cfg.verify,
 		NextProtos:         []string{alpn},
 		ServerName:         "localhost",
 		MinVersion:         tls.VersionTLS13,
@@ -142,6 +144,26 @@ func newTunnel(ctx context.Context, cfg Config, dial DialFunc) (*tunnel, error) 
 	t := &tunnel{pc: pc, transport: tr, quic: q, conns: 1}
 	go t.keep()
 	return t, nil
+}
+
+var errOtherServer = errors.New("whisper: the server has another key than the one expected of it")
+
+// verify checks that the server has the key this client expects. TLS has made
+// sure by then that it has the private one of the certificate it shows.
+func (c Config) verify(cs tls.ConnectionState) error {
+	if c.PublicKey == "" {
+		return nil
+	}
+	want, err := parseKey(c.PublicKey)
+	if err != nil {
+		return err
+	}
+	if len(cs.PeerCertificates) > 0 {
+		if key, ok := cs.PeerCertificates[0].PublicKey.(ed25519.PublicKey); ok && key.Equal(ed25519.PublicKey(want)) {
+			return nil
+		}
+	}
+	return errOtherServer
 }
 
 func (t *tunnel) acquire() bool {

@@ -22,9 +22,11 @@ const (
 )
 
 type Config struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Domain        string                 `protobuf:"bytes,1,opt,name=domain,proto3" json:"domain,omitempty"`
-	Mtu           uint32                 `protobuf:"varint,2,opt,name=mtu,proto3" json:"mtu,omitempty"`
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Domain string                 `protobuf:"bytes,1,opt,name=domain,proto3" json:"domain,omitempty"`
+	Mtu    uint32                 `protobuf:"varint,2,opt,name=mtu,proto3" json:"mtu,omitempty"`
+	// The server's public key; empty = it is not checked.
+	Key           string `protobuf:"bytes,3,opt,name=key,proto3" json:"key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -73,14 +75,22 @@ func (x *Config) GetMtu() uint32 {
 	return 0
 }
 
+func (x *Config) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
 var File_transport_internet_finalmask_whisper_config_proto protoreflect.FileDescriptor
 
 const file_transport_internet_finalmask_whisper_config_proto_rawDesc = "" +
 	"\n" +
-	"1transport/internet/finalmask/whisper/config.proto\x12)xray.transport.internet.finalmask.whisper\"2\n" +
+	"1transport/internet/finalmask/whisper/config.proto\x12)xray.transport.internet.finalmask.whisper\"D\n" +
 	"\x06Config\x12\x16\n" +
 	"\x06domain\x18\x01 \x01(\tR\x06domain\x12\x10\n" +
-	"\x03mtu\x18\x02 \x01(\rR\x03mtuB\x9d\x01\n" +
+	"\x03mtu\x18\x02 \x01(\rR\x03mtu\x12\x10\n" +
+	"\x03key\x18\x03 \x01(\tR\x03keyB\x9d\x01\n" +
 	"-com.xray.transport.internet.finalmask.whisperP\x01Z>github.com/xtls/xray-core/transport/internet/finalmask/whisper\xaa\x02)Xray.Transport.Internet.Finalmask.Whisperb\x06proto3"
 
 var (

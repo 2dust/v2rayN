@@ -17,6 +17,11 @@ public static class InsecureNodeChecker
             return false;
         }
 
+        if (WhisperMask.IsSecure(profile))
+        {
+            return false;
+        }
+
         if (profile.ConfigType == EConfigType.VLESS)
         {
             var encryption = profile.GetProtocolExtra().VlessEncryption;

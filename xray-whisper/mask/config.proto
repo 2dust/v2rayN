@@ -9,4 +9,6 @@ option java_multiple_files = true;
 message Config {
   string domain = 1;
   uint32 mtu = 2;
+  // The server's public key; empty = it is not checked.
+  string key = 3;
 }

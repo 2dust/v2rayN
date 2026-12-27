@@ -41,6 +41,13 @@ type Config struct {
 	Domain string // the name the queries ask for; "" = DefaultDomain
 	MTU    int    // the largest IP packet to put on the network; 0 = DefaultMTU
 
+	// PrivateKey is the server's key; "" = a new one at each start, which
+	// clients cannot check.
+	PrivateKey string
+	// PublicKey is the key the client expects of the server; "" = any. Without
+	// it, what runs inside has to settle who the server is.
+	PublicKey string
+
 	// Tune, if set, is called with each QUIC connection before it carries
 	// anything. It is there to set the congestion control: quic-go's own is
 	// not made for paths that lose packets.
@@ -52,6 +59,13 @@ func (c Config) check() (*codec, uint16, error) {
 	cd, err := newCodec(c.Domain)
 	if err != nil {
 		return nil, 0, err
+	}
+	for _, k := range []string{c.PrivateKey, c.PublicKey} {
+		if k != "" {
+			if _, err := parseKey(k); err != nil {
+				return nil, 0, err
+			}
+		}
 	}
 	mtu := c.MTU
 	if mtu == 0 {

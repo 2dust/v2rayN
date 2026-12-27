@@ -1,5 +1,5 @@
 diff --git a/infra/conf/transport_finalmask.go b/infra/conf/transport_finalmask.go
-index ad51b69..6082026 100644
+index ad51b69..63be0d9 100644
 --- a/infra/conf/transport_finalmask.go
 +++ b/infra/conf/transport_finalmask.go
 @@ -35,6 +35,7 @@ import (
@@ -18,7 +18,7 @@ index ad51b69..6082026 100644
  	}, "type", "settings")
  
  	udpmaskLoader = NewJSONConfigLoader(ConfigCreatorCache{
-@@ -104,6 +106,20 @@ var (
+@@ -104,6 +106,21 @@ var (
  	}, "type", "settings")
  )
  
@@ -26,10 +26,11 @@ index ad51b69..6082026 100644
 +type Whisper struct {
 +	Domain string `json:"domain"`
 +	MTU    uint32 `json:"mtu"`
++	Key    string `json:"key"`
 +}
 +
 +func (c *Whisper) Build() (proto.Message, error) {
-+	config := &whisper.Config{Domain: c.Domain, Mtu: c.MTU}
++	config := &whisper.Config{Domain: c.Domain, Mtu: c.MTU, Key: c.Key}
 +	if err := config.Validate(); err != nil {
 +		return nil, err
 +	}
@@ -39,6 +40,46 @@ index ad51b69..6082026 100644
  type ProxyProtocol struct {
  	Version uint32 `json:"version"`
  }
+diff --git a/infra/conf/xray.go b/infra/conf/xray.go
+index 1515948..e3e90b5 100644
+--- a/infra/conf/xray.go
++++ b/infra/conf/xray.go
+@@ -21,6 +21,7 @@ import (
+ 	"github.com/xtls/xray-core/proxy/vless/inbound"
+ 	"github.com/xtls/xray-core/proxy/vless/outbound"
+ 	"github.com/xtls/xray-core/transport/internet"
++	"github.com/xtls/xray-core/transport/internet/finalmask/whisper"
+ 	"google.golang.org/protobuf/proto"
+ )
+ 
+@@ -223,10 +224,27 @@ func requiresTransportSecurity(address *Address) bool {
+ 	return !geodata.GetPrivateDomainMatcher().MatchAny(domain)
+ }
+ 
++// whisperIsSecure reports whether the connection goes through Whisper to a
++// server whose key is checked: that is encryption and authentication, as TLS.
++func whisperIsSecure(s *internet.StreamConfig) bool {
++	if s == nil || len(s.Tcpmasks) == 0 {
++		return false
++	}
++	mask, err := s.Tcpmasks[0].GetInstance()
++	if err != nil {
++		return false
++	}
++	c, ok := mask.(*whisper.Config)
++	return ok && c.Key != ""
++}
++
+ func validateOutboundTransportSecurity(rawConfig interface{}, senderSettings *proxyman.SenderConfig) error {
+ 	if senderSettings.StreamSettings != nil && senderSettings.StreamSettings.GetSecurityType() != "" {
+ 		return nil
+ 	}
++	if whisperIsSecure(senderSettings.StreamSettings) {
++		return nil
++	}
+ 
+ 	if vlessCfg, ok := rawConfig.(*VLessOutboundConfig); ok {
+ 		if vlessCfg.Encryption != "" && vlessCfg.Encryption != "none" {
 diff --git a/transport/internet/finalmask.go b/transport/internet/finalmask.go
 index e3d17bd..84889cb 100644
 --- a/transport/internet/finalmask.go

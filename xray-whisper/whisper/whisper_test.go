@@ -488,7 +488,7 @@ func TestClosedListenerEndsItsConnections(t *testing.T) {
 }
 
 func TestConfigIsChecked(t *testing.T) {
-	for _, c := range []Config{{Domain: "a..b"}, {Domain: "a b.com"}, {MTU: 200}, {MTU: 1250}, {MTU: 9000}} {
+	for _, c := range []Config{{Domain: "a..b"}, {Domain: "a b.com"}, {MTU: 200}, {MTU: 1250}, {MTU: 9000}, {PublicKey: "short"}, {PrivateKey: "short"}} {
 		if c.Validate() == nil {
 			t.Errorf("%+v was accepted", c)
 		}
@@ -550,6 +550,49 @@ func TestConnectionsShareATunnel(t *testing.T) {
 
 // A server that restarts knows nothing of the old tunnel, whether it had the
 // time to say so (a node that reloads) or not (one that was killed).
+// A client that has the server's key talks to that server and no other.
+func TestServerKeyIsChecked(t *testing.T) {
+	private, stranger := NewPrivateKey(), NewPrivateKey()
+	public, err := PublicKey(private)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tc := range map[string]struct {
+		server, client string
+		ok             bool
+	}{
+		"the server":          {private, public, true},
+		"another server":      {stranger, public, false},
+		"one without a key":   {"", public, false},
+		"a client that skips": {private, "", true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			l := listen(t, Config{PrivateKey: tc.server})
+			go serveEcho(l)
+			p := newPath(t, l.Addr(), 0, 0)
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			var client Client
+			c, err := client.Dial(ctx, "k", Config{PublicKey: tc.client, Tune: bbr}, p.dial)
+			if !tc.ok {
+				if !errors.Is(err, errOtherServer) {
+					t.Fatalf("got %v, want %v", err, errOtherServer)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer c.Close()
+			echoes(t, c, 100<<10)
+		})
+	}
+	// Clients carry the key in their links: it must not change with the code.
+	if k, err := PublicKey("AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8"); err != nil || k != "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg" {
+		t.Errorf("public key %s, %v", k, err)
+	}
+}
+
 func TestServerRestart(t *testing.T) {
 	for _, killed := range []bool{false, true} {
 		t.Run(fmt.Sprintf("killed=%v", killed), func(t *testing.T) {
