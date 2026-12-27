@@ -9,6 +9,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 ref=v26.12.22
 commit=cb0b20ee851d
 src=${XRAY_SRC:-$here/.build/Xray-core}
+platform=${1:?test, or a platform such as linux/amd64}
+if [[ $platform != test ]]; then
+  # Before any cd: the folder is relative to the caller's.
+  out=$(mkdir -p "${2:?output folder}" && cd "$2" && pwd)
+fi
 
 if [[ ! -d $src ]]; then
   git clone -q --depth 1 --branch "$ref" https://github.com/XTLS/Xray-core "$src"
@@ -22,7 +27,7 @@ cp -r "$here/mask" "$src/transport/internet/finalmask/whisper"
 git -C "$src" apply "$here/xray.patch"
 cd "$src"
 
-if [[ ${1:-} == test ]]; then
+if [[ $platform == test ]]; then
   go vet ./common/whisper ./transport/internet/finalmask/whisper ./infra/conf
   go test -race -count=1 ./common/whisper
   # Without the race detector: Xray's own Vision code has a race, which it
@@ -31,8 +36,6 @@ if [[ ${1:-} == test ]]; then
   exit
 fi
 
-platform=${1:?platform, such as linux/amd64}
-out=$(mkdir -p "${2:?output folder}" && cd "$2" && pwd)
 export GOOS=${platform%/*} GOARCH=${platform#*/} CGO_ENABLED=0
 name=xray
 [[ $GOOS == windows ]] && name=xray.exe

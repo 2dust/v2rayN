@@ -18,7 +18,7 @@ public class CoreInfoManagerTests
     {
         var app = new CoreInfoManager().GetCoreInfo(ECoreType.v2rayN)!;
 
-        await app.GetLinuxDownloadUrl(architecture).Should().BeEqualTo($"https://github.com/2dust/v2rayN/releases/download/{{0}}/{asset}");
+        await app.GetLinuxDownloadUrl(architecture).Should().BeEqualTo($"https://github.com/MahmoodShbni/v2rayN/releases/download/{{0}}/{asset}");
     }
 
     [Test]
