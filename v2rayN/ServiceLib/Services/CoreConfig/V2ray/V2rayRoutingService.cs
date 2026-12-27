@@ -19,6 +19,9 @@ public partial class CoreConfigV2rayService
                     _coreConfig.routing.rules.Add(new()
                     {
                         port = "53",
+                        // Whisper's own packets are UDP to port 53 of the node. Taken for DNS
+                        // queries, they would be answered here and never reach it.
+                        ip = context.UsesWhisper ? WhisperMask.PrivateNetworks : null,
                         process = lstDirectExe,
                         outboundTag = Global.DnsOutboundTag,
                     });

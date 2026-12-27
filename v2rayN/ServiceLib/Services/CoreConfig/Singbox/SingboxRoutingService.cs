@@ -71,6 +71,8 @@ public partial class CoreConfigSingboxService
                     {
                         port = [53],
                         action = "hijack-dns",
+                        // Not Whisper's own packets, which are UDP to port 53 of the node.
+                        ip_is_private = context.UsesWhisper ? true : null,
                         process_path = lstDirectExe,
                     });
 

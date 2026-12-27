@@ -51,6 +51,7 @@ public class Global
     public const string BindInterfaceAuto = "AUTO";
     public const string DefaultNetwork = "raw";
     public const string RawHeaderHttp = "http";
+    public const string RawHeaderWhisper = "whisper";
     public const string None = "none";
     public const string RawNetworkAlias = "tcp";
     public const string DefaultXhttpMode = "auto";
@@ -340,6 +341,13 @@ public class Global
         "ws",
         "httpupgrade",
         "xdrive"
+    ];
+
+    public static readonly List<string> RawHeaderTypes =
+    [
+        None,
+        RawHeaderHttp,
+        RawHeaderWhisper
     ];
 
     public static readonly List<string> KcpHeaderTypes =
@@ -724,7 +732,7 @@ public class Global
         { ECoreType.overtls, "ShadowsocksR-Live/overtls" },
         { ECoreType.shadowquic, "spongebob888/shadowquic" },
         { ECoreType.mieru, "enfein/mieru" },
-        { ECoreType.v2rayN, "2dust/v2rayN" },
+        { ECoreType.v2rayN, "MahmoodShbni/v2rayN" },
     };
 
     public static readonly List<string> OtherGeoUrls =

@@ -1,0 +1,177 @@
+name: Whisper
+
+# Tests and builds this fork's Xray (xray-whisper), and packs v2rayN with it.
+# The packages are the artifacts of the run.
+
+on:
+  push:
+    branches:
+      - whisper
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: whisper-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Xray with Whisper
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Setup Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: '1.27.x'
+        cache: false
+
+    - name: Test
+      run: ./xray-whisper/build.sh test
+
+    - name: Build
+      run: |
+        for platform in windows/amd64 windows/arm64 linux/amd64 linux/arm64; do
+          ./xray-whisper/build.sh "$platform" "cores/${platform/\//-}"
+        done
+        ./cores/linux-amd64/xray version
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: xray-whisper
+        path: cores
+        retention-days: 14
+
+  server:
+    name: Against the V2bX server
+    needs: core
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        path: v2rayN
+
+    - name: Checkout V2bX
+      uses: actions/checkout@v7
+      with:
+        repository: MahmoodShbni/V2bX
+        ref: whisper
+        path: V2bX
+
+    - name: The two copies of the package are the same
+      run: diff -r v2rayN/xray-whisper/whisper V2bX/common/whisper
+
+    - name: Setup Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: V2bX/go.mod
+        cache: false
+
+    - name: Download the client
+      uses: actions/download-artifact@v8
+      with:
+        name: xray-whisper
+        path: cores
+
+    - name: Connect the client to a V2bX node
+      working-directory: V2bX
+      env:
+        GOEXPERIMENT: jsonv2
+        XRAY_WHISPER_BIN: ${{ github.workspace }}/cores/linux-amd64/xray
+      run: |
+        chmod +x "$XRAY_WHISPER_BIN"
+        go test -count=1 -v -run '^TestWhisperWithTheClientBinary$' ./core/xray
+
+  app-test:
+    name: v2rayN tests
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        submodules: 'recursive'
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Build and test
+      run: |
+        dotnet build ./v2rayN/ServiceLib.Tests/ServiceLib.Tests.csproj -c Release
+        dotnet test --project ./v2rayN/ServiceLib.Tests -c Release --no-build
+
+  package:
+    name: v2rayN ${{ matrix.package }}
+    needs: core
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { package: windows-64, os: windows-latest, rid: win-x64, core: windows-amd64, exe: xray.exe, project: v2rayN.Windows }
+          - { package: windows-arm64, os: windows-latest, rid: win-arm64, core: windows-arm64, exe: xray.exe, project: v2rayN.Windows }
+          - { package: linux-64, os: ubuntu-24.04, rid: linux-x64, core: linux-amd64, exe: xray, project: v2rayN.Desktop }
+          - { package: linux-arm64, os: ubuntu-24.04, rid: linux-arm64, core: linux-arm64, exe: xray, project: v2rayN.Desktop }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+      with:
+        submodules: 'recursive'
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Build v2rayN
+      working-directory: v2rayN
+      run: |
+        out="$PWD/../out/v2rayN-${{ matrix.package }}"
+        dotnet publish ./AmazTool/AmazTool.csproj -c Release -r ${{ matrix.rid }} -p:SelfContained=true -p:PublishTrimmed=true -p:EnableWindowsTargeting=true -p:IsAot=false -o "$out"
+        dotnet publish ./${{ matrix.project }}/${{ matrix.project }}.csproj -c Release -r ${{ matrix.rid }} -p:SelfContained=true -p:EnableWindowsTargeting=true -p:IsAot=false -o "$out"
+        find "$out" -type f \( -name '*.pdb' -o -name '*.dbg' -o -name '*.debug' \) -delete
+
+    - name: Download the client
+      uses: actions/download-artifact@v8
+      with:
+        name: xray-whisper
+        path: cores
+
+    # As in package-zip.yml, then this fork's Xray in place of the official one.
+    - name: Add the cores
+      run: |
+        cd out
+        curl -fsSL --retry 3 -o core.zip "https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-${{ matrix.package }}.zip"
+        7z x -y core.zip > /dev/null
+        rm core.zip
+        mapfile -t found < <(find "v2rayN-${{ matrix.package }}" -type f -name '${{ matrix.exe }}')
+        if [[ ${#found[@]} -ne 1 ]]; then
+          echo "expected one ${{ matrix.exe }}, found ${#found[@]}: ${found[*]}"
+          exit 1
+        fi
+        cp "../cores/${{ matrix.core }}/${{ matrix.exe }}" "${found[0]}"
+        chmod +x "${found[0]}"
+        echo "replaced ${found[0]}"
+        # A zip inside the artifact keeps the executable bits on Linux.
+        7z a -tzip "v2rayN-whisper-${{ matrix.package }}.zip" "v2rayN-${{ matrix.package }}" -mx5 > /dev/null
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: v2rayN-whisper-${{ matrix.package }}
+        path: out/v2rayN-whisper-${{ matrix.package }}.zip
+        retention-days: 14

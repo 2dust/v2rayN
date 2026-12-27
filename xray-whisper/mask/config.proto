@@ -1,0 +1,12 @@
+syntax = "proto3";
+
+package xray.transport.internet.finalmask.whisper;
+option csharp_namespace = "Xray.Transport.Internet.Finalmask.Whisper";
+option go_package = "github.com/xtls/xray-core/transport/internet/finalmask/whisper";
+option java_package = "com.xray.transport.internet.finalmask.whisper";
+option java_multiple_files = true;
+
+message Config {
+  string domain = 1;
+  uint32 mtu = 2;
+}

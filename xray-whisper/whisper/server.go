@@ -1,0 +1,278 @@
+package whisper
+
+import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"math/big"
+	"net"
+	"net/netip"
+	"sync"
+	"time"
+
+	"github.com/apernet/quic-go"
+)
+
+// Listener accepts the connections that arrive through Whisper on one UDP
+// socket. Packets of any other kind are not answered.
+type Listener struct {
+	transport *quic.Transport
+	quic      *quic.Listener
+	conns     chan net.Conn
+	ctx       context.Context
+	cancel    context.CancelFunc
+	tune      func(*quic.Conn)
+	addr      net.Addr
+	pc        *serverConn
+	once      sync.Once
+
+	mu      sync.Mutex
+	tunnels map[*quic.Conn]struct{}
+}
+
+// Listen serves Whisper on pc, which it owns once it has returned a Listener.
+func Listen(pc net.PacketConn, cfg Config) (*Listener, error) {
+	cd, size, err := cfg.check()
+	if err != nil {
+		return nil, err
+	}
+	cert, err := certificate()
+	if err != nil {
+		return nil, err
+	}
+	setBuffers(pc)
+	sc := &serverConn{PacketConn: pc, codec: cd, peers: make(map[netip.AddrPort]*peer), done: make(chan struct{})}
+	tr := &quic.Transport{Conn: sc}
+	ln, err := tr.Listen(&tls.Config{
+		Certificates: []tls.Certificate{cert},
+		NextProtos:   []string{alpn},
+		MinVersion:   tls.VersionTLS13,
+	}, quicConfig(size))
+	if err != nil {
+		return nil, err
+	}
+	l := &Listener{transport: tr, quic: ln, conns: make(chan net.Conn), tune: cfg.Tune, addr: pc.LocalAddr(), pc: sc, tunnels: make(map[*quic.Conn]struct{})}
+	l.ctx, l.cancel = context.WithCancel(context.Background())
+	go sc.sweep()
+	go l.accept()
+	return l, nil
+}
+
+func (l *Listener) accept() {
+	for {
+		c, err := l.quic.Accept(l.ctx)
+		if err != nil {
+			return
+		}
+		if l.tune != nil {
+			l.tune(c)
+		}
+		l.mu.Lock()
+		if l.tunnels == nil { // closed meanwhile
+			l.mu.Unlock()
+			_ = c.CloseWithError(0, "")
+			return
+		}
+		l.tunnels[c] = struct{}{}
+		l.mu.Unlock()
+		go func() {
+			l.streams(c)
+			<-c.Context().Done()
+			l.mu.Lock()
+			delete(l.tunnels, c)
+			l.mu.Unlock()
+		}()
+	}
+}
+
+func (l *Listener) streams(c *quic.Conn) {
+	for {
+		s, err := c.AcceptStream(l.ctx)
+		if err != nil {
+			return
+		}
+		// The address is read for each stream: a client may have moved.
+		conn := &Conn{Stream: s, local: tcpAddr(l.addr), remote: tcpAddr(c.RemoteAddr())}
+		select {
+		case l.conns <- conn:
+		case <-l.ctx.Done():
+			return
+		}
+	}
+}
+
+// Accept waits for the next connection. Its remote address is the client's.
+func (l *Listener) Accept() (net.Conn, error) {
+	select {
+	case c := <-l.conns:
+		return c, nil
+	case <-l.ctx.Done():
+		return nil, net.ErrClosed
+	}
+}
+
+// Addr is the UDP socket's address.
+func (l *Listener) Addr() net.Addr { return l.addr }
+
+// Close stops listening and ends every connection. The clients are told, so a
+// node that restarts with new settings has them back at once.
+func (l *Listener) Close() error {
+	l.once.Do(func() {
+		l.cancel()
+		_ = l.quic.Close()
+		l.mu.Lock()
+		tunnels := l.tunnels
+		l.tunnels = nil
+		l.mu.Unlock()
+		for c := range tunnels {
+			_ = c.CloseWithError(0, "")
+		}
+		_ = l.transport.Close()
+		close(l.pc.done)
+		_ = l.pc.PacketConn.Close()
+	})
+	return nil
+}
+
+// certificate makes the one QUIC needs. Nobody checks it (see the package
+// comment), so it says nothing.
+func certificate() (tls.Certificate, error) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	t := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		Subject:      pkix.Name{CommonName: "localhost"},
+		NotBefore:    time.Now().Add(-24 * time.Hour),
+		NotAfter:     time.Now().Add(100 * 365 * 24 * time.Hour),
+	}
+	der, err := x509.CreateCertificate(rand.Reader, t, t, key.Public(), key)
+	if err != nil {
+		return tls.Certificate{}, err
+	}
+	return tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}, nil
+}
+
+// serverConn is the socket as QUIC sees it: Whisper's dress comes off what is
+// read and goes on what is written, each answer to a query of that client's.
+type serverConn struct {
+	net.PacketConn
+	codec *codec
+
+	mu    sync.RWMutex
+	peers map[netip.AddrPort]*peer
+	done  chan struct{}
+}
+
+type peer struct {
+	mu      sync.Mutex
+	credits credits
+	seen    int64 // unixnano
+}
+
+const (
+	peerIdle = 2 * idleTimeout
+	// maxPeers bounds what a flood from made-up addresses can take.
+	maxPeers = 1 << 16
+)
+
+func addrPort(a net.Addr) (netip.AddrPort, bool) {
+	u, ok := a.(*net.UDPAddr)
+	if !ok {
+		return netip.AddrPort{}, false
+	}
+	ap := u.AddrPort()
+	return netip.AddrPortFrom(ap.Addr().Unmap(), ap.Port()), true
+}
+
+func (c *serverConn) ReadFrom(b []byte) (int, net.Addr, error) {
+	for {
+		n, addr, err := c.PacketConn.ReadFrom(b)
+		if err != nil {
+			return 0, addr, err
+		}
+		frame, id, err := c.codec.open(b[:n], false)
+		if err != nil {
+			continue
+		}
+		ap, ok := addrPort(addr)
+		if !ok {
+			continue
+		}
+		c.mu.RLock()
+		p := c.peers[ap]
+		c.mu.RUnlock()
+		if p == nil {
+			if len(frame) == 0 {
+				continue
+			}
+			c.mu.Lock()
+			if p = c.peers[ap]; p == nil {
+				if len(c.peers) >= maxPeers {
+					c.mu.Unlock()
+					continue
+				}
+				p = &peer{}
+				c.peers[ap] = p
+			}
+			c.mu.Unlock()
+		}
+		now := time.Now().UnixNano()
+		p.mu.Lock()
+		p.seen = now
+		p.credits.add(id, now)
+		p.mu.Unlock()
+		if len(frame) == 0 {
+			continue
+		}
+		return copy(b, frame), addr, nil
+	}
+}
+
+func (c *serverConn) WriteTo(b []byte, addr net.Addr) (int, error) {
+	ap, ok := addrPort(addr)
+	if !ok || len(b)+c.codec.overhead() > packetSize {
+		return len(b), nil
+	}
+	c.mu.RLock()
+	p := c.peers[ap]
+	c.mu.RUnlock()
+	if p == nil {
+		return len(b), nil // forgotten: there is no query to answer
+	}
+	p.mu.Lock()
+	id := p.credits.take(time.Now().UnixNano())
+	p.mu.Unlock()
+	buf := packetPool.Get().(*[packetSize]byte)
+	_, err := c.PacketConn.WriteTo(c.codec.seal(buf[:], id, true, b), addr)
+	packetPool.Put(buf)
+	return len(b), err
+}
+
+func (c *serverConn) sweep() {
+	t := time.NewTicker(peerIdle / 4)
+	defer t.Stop()
+	for {
+		select {
+		case <-c.done:
+			return
+		case <-t.C:
+		}
+		old := time.Now().Add(-peerIdle).UnixNano()
+		c.mu.Lock()
+		for a, p := range c.peers {
+			p.mu.Lock()
+			idle := p.seen < old
+			p.mu.Unlock()
+			if idle {
+				delete(c.peers, a)
+			}
+		}
+		c.mu.Unlock()
+	}
+}

@@ -66,7 +66,10 @@ public sealed partial class CoreInfoManager
 
             if (!(Utils.IsWindows() && Environment.OSVersion.Version.Major < 10))
             {
-                lst.Add(ECoreType.Xray);
+                if (IsCheckUpdateSupported(ECoreType.Xray))
+                {
+                    lst.Add(ECoreType.Xray);
+                }
                 lst.Add(ECoreType.mihomo);
                 lst.Add(ECoreType.sing_box);
             }
@@ -126,7 +129,9 @@ public sealed partial class CoreInfoManager
         {
             ECoreType.v2rayN => !Utils.IsPackagedInstall()
                 && (!Utils.IsLinux() || !string.IsNullOrEmpty(GetCoreInfo(type)?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture))),
-            ECoreType.Xray => true,
+            // This fork ships its own Xray (xray-whisper). The one from XTLS has no Whisper, and
+            // updating to it would cut off every Whisper node.
+            ECoreType.Xray => false,
             ECoreType.mihomo => true,
             ECoreType.sing_box => true,
             _ => false,

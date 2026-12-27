@@ -308,6 +308,7 @@ public class CoreConfigContextBuilder
                     ProtectDomainList =
                     [.. nodeContext.ProtectDomainList, .. preSocksResult.Context.ProtectDomainList],
                     ProtectCoreTypeList = protectCoreTypeList,
+                    IsWhisperBehind = nodeContext.UsesWhisper,
                 },
             };
         }

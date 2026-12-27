@@ -22,6 +22,10 @@ public record CoreConfigContext
     // Typically, it is the core of the outbound chain
     public HashSet<ECoreType> ProtectCoreTypeList { get; init; } = [];
 
+    // The node behind a pre-socks TUN core uses Whisper
+    public bool IsWhisperBehind { get; init; } = false;
+    public bool UsesWhisper => IsWhisperBehind || AllProxiesMap.Values.Any(WhisperMask.IsUsedBy);
+
     public bool IsWindows { get; init; }
     public bool IsMacOS { get; init; }
     public bool IsLinux { get; init; }

@@ -145,7 +145,7 @@ public sealed partial class V2rayRuntime
             Global.DefaultXhttpMode,
             Global.GrpcGunMode,
             DefaultWireGuardMtu,
-            [Global.None, Global.RawHeaderHttp],
+            Global.RawHeaderTypes.ToArray(),
             Global.XhttpMode.ToArray(),
             [Global.None, .. Global.KcpHeaderTypes],
             [Global.GrpcGunMode, Global.GrpcMultiMode],

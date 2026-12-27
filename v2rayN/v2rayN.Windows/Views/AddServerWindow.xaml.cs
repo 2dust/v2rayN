@@ -18,7 +18,7 @@ public partial class AddServerWindow
         cmbCoreType.ItemsSource = Global.CoreTypes.AppendEmpty();
         cmbNetwork.ItemsSource = Global.Networks;
 
-        cmbHeaderTypeRaw.ItemsSource = new List<string> { Global.None, Global.RawHeaderHttp };
+        cmbHeaderTypeRaw.ItemsSource = Global.RawHeaderTypes;
 
         var kcpHeaderTypes = new List<string> { Global.None };
         kcpHeaderTypes.AddRange(Global.KcpHeaderTypes);
@@ -460,7 +460,7 @@ public partial class AddServerWindow
 
         var rawHeaderType = cmbHeaderTypeRaw.SelectedItem?.ToString();
         var showRawHttpFields = network == nameof(ETransport.raw)
-                                && rawHeaderType == Global.RawHeaderHttp;
+                                && rawHeaderType is Global.RawHeaderHttp or Global.RawHeaderWhisper;
         gridTransportRawHttp.Visibility = showRawHttpFields
             ? Visibility.Visible
             : Visibility.Collapsed;
