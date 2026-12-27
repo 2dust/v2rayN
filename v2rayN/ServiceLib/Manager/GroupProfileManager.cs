@@ -103,8 +103,8 @@ public class GroupProfileManager
             return [];
         }
 
-        var ordered = await ConfigDbQuery.GetProfileItemsOrderedByIndexIds(childProfileIds);
-        return ordered;
+        var itemMap = await ConfigDbQuery.GetProfileItemsByIndexIdsAsMap(childProfileIds);
+        return childProfileIds.Select(itemMap.GetValueOrDefault).OfType<ProfileItem>().ToList();
     }
 
     private static async Task<List<ProfileItem>> GetSubChildProfileItems(ProtocolExtraItem? extra)
