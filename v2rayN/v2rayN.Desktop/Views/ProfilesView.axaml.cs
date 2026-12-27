@@ -469,8 +469,9 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
     {
         foreach (var column in lstProfiles.Columns)
         {
-            var accessor = column.Tag switch
+            IDataGridColumnValueAccessor? accessor = column.Tag switch
             {
+                "ConfigType" => new DataGridColumnValueAccessor<ProfileItemModel, EConfigType>(item => item.ConfigType),
                 "Remarks" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Remarks),
                 "Address" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Address),
                 _ => null

@@ -294,9 +294,10 @@
 
                 <DataGrid.Columns>
                     <DataGridTextColumn
-                        Width="80"
+                        Width="110"
                         Binding="{Binding ConfigType}"
                         Header="{x:Static resx:ResUI.LvServiceType}"
+                        HeaderTemplate="{StaticResource FilterableColumnHeaderTemplate}"
                         IsReadOnly="True"
                         Tag="ConfigType" />
 
