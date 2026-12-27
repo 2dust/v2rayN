@@ -2113,4 +2113,7 @@
   <data name="TbBridge" xml:space="preserve">
     <value>Bridge</value>
   </data>
+  <data name="TbClosed" xml:space="preserve">
+    <value>已关闭</value>
+  </data>
 </root>

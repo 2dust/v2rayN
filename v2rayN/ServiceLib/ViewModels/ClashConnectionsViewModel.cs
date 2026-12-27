@@ -2,6 +2,11 @@ namespace ServiceLib.ViewModels;
 
 public partial class ClashConnectionsViewModel : MyReactiveObject
 {
+    private const int _closedConnectionTtlSeconds = 3;
+
+    private readonly Dictionary<string, DateTime> _closedConnectionExpireAt = new();
+    private readonly HashSet<string> _manuallyClosedIds = [];
+
     public ClashConnectionsViewModel()
     {
         _config = ConfigTextHandler.Config;
@@ -9,7 +14,7 @@ public partial class ClashConnectionsViewModel : MyReactiveObject
 
         var canEditRemove = this.WhenAnyValue(
             x => x.SelectedSource,
-            selectedSource => selectedSource?.Id?.IsNotEmpty() == true);
+            selectedSource => selectedSource != null && !selectedSource.IsClosed && selectedSource.Id.IsNotEmpty());
 
         this.WhenAnyValue(
                 x => x.AutoRefresh)
@@ -30,6 +35,7 @@ public partial class ClashConnectionsViewModel : MyReactiveObject
             cancelDisposable.DisposeWith(disposables);
             var token = cancelDisposable.Token;
 
+            RxSchedulers.MainThreadScheduler.Schedule(() => PruneClosedConnections());
             Task.Run(() => GetClashConnectionsTask(token));
         });
     }
@@ -45,6 +51,8 @@ public partial class ClashConnectionsViewModel : MyReactiveObject
 
     [Reactive] public partial bool AutoRefresh { get; set; }
 
+    public bool KeepClosedConnections { get; set; }
+
     private async Task GetClashConnections()
     {
         var ret = await ClashApiManager.Instance.GetConnections();
@@ -59,12 +67,26 @@ public partial class ClashConnectionsViewModel : MyReactiveObject
         });
     }
 
-    public async Task RefreshConnections(List<ConnectionItem>? connections)
+    public async Task RefreshConnections(List<ConnectionItem>? connections, DateTime? utcNow = null)
     {
         var dtNow = DateTime.Now;
-        var lstModel = new List<ClashConnectionModel>();
+        var expireNow = utcNow ?? DateTime.UtcNow;
+        var hasFilter = HostFilter.IsNotEmpty();
+
+        var dicCurrent = new Dictionary<string, ClashConnectionModel>();
+        foreach (var model in ConnectionItems)
+        {
+            dicCurrent.TryAdd(model.Id ?? string.Empty, model);
+        }
+
+        var allApiIds = new HashSet<string>();
+        var incomingIds = new HashSet<string>();
+
         foreach (var item in connections ?? [])
         {
+            var id = item.id ?? string.Empty;
+            allApiIds.Add(id);
+
             if (item.metadata == null)
             {
                 continue;
@@ -79,43 +101,136 @@ public partial class ClashConnectionsViewModel : MyReactiveObject
                 hostSb.Append($" ({item.metadata.sniffHost})");
             }
             var host = hostSb.ToString();
-            if (HostFilter.IsNotEmpty() && !host.Contains(HostFilter))
+            if (hasFilter && !host.Contains(HostFilter))
+            {
+                continue;
+            }
+            if (!incomingIds.Add(id) || _manuallyClosedIds.Contains(id))
             {
                 continue;
             }
 
-            var model = new ClashConnectionModel
+            dicCurrent.Remove(id, out var model);
+            if (model == null)
             {
-                Id = item.id,
-                Network = item.metadata.network,
-                Type = item.metadata.type,
-                Host = host,
-                Time = (dtNow - item.start).TotalSeconds < 0 ? 1 : (dtNow - item.start).TotalSeconds,
-                Elapsed = (dtNow - item.start).ToString(@"hh\:mm\:ss"),
-                Chain = $"{item.rule} , {string.Join("->", item.chains ?? [])}",
-                ProcessPath = item.metadata.processPath,
-            };
+                model = new ClashConnectionModel { Id = id };
+                ConnectionItems.Add(model);
+            }
+            else if (model.IsClosed)
+            {
+                model.IsClosed = false;
+            }
+            _closedConnectionExpireAt.Remove(id);
 
-            lstModel.Add(model);
+            var elapsed = dtNow - item.start;
+            model.Network = item.metadata.network;
+            model.Type = item.metadata.type;
+            model.Host = host;
+            model.Time = elapsed.TotalSeconds < 0 ? 1 : elapsed.TotalSeconds;
+            model.Elapsed = elapsed.ToString(@"hh\:mm\:ss");
+            model.Chain = $"{item.rule} , {string.Join("->", item.chains ?? [])}";
+            model.ProcessPath = item.metadata.processPath;
         }
 
-        ConnectionItems.ReplaceRange(lstModel);
+        _manuallyClosedIds.RemoveWhere(id => !allApiIds.Contains(id));
+
+        foreach (var kv in dicCurrent)
+        {
+            var model = kv.Value;
+            if (hasFilter || !KeepClosedConnections)
+            {
+                ConnectionItems.Remove(model);
+                _closedConnectionExpireAt.Remove(kv.Key);
+                continue;
+            }
+            if (model.IsClosed)
+            {
+                if (!_closedConnectionExpireAt.TryGetValue(kv.Key, out var expireAt) || expireNow >= expireAt)
+                {
+                    ConnectionItems.Remove(model);
+                    _closedConnectionExpireAt.Remove(kv.Key);
+                }
+                continue;
+            }
+            model.IsClosed = true;
+            _closedConnectionExpireAt[kv.Key] = expireNow.AddSeconds(_closedConnectionTtlSeconds);
+        }
+
         await Task.CompletedTask;
+    }
+
+    public void PruneClosedConnections(DateTime? utcNow = null)
+    {
+        if (_closedConnectionExpireAt.Count == 0)
+        {
+            return;
+        }
+        var expireNow = utcNow ?? DateTime.UtcNow;
+        var keepClosed = KeepClosedConnections;
+        var expiredIds = new HashSet<string>();
+        foreach (var kv in _closedConnectionExpireAt)
+        {
+            if (!keepClosed || expireNow >= kv.Value)
+            {
+                expiredIds.Add(kv.Key);
+            }
+        }
+        if (expiredIds.Count == 0)
+        {
+            return;
+        }
+        foreach (var id in expiredIds)
+        {
+            _closedConnectionExpireAt.Remove(id);
+        }
+        for (var i = ConnectionItems.Count - 1; i >= 0; i--)
+        {
+            var model = ConnectionItems[i];
+            if (model.IsClosed && expiredIds.Contains(model.Id ?? string.Empty))
+            {
+                ConnectionItems.RemoveAt(i);
+            }
+        }
     }
 
     public async Task ClashConnectionClose(bool all)
     {
-        var id = string.Empty;
-        if (!all)
+        if (all)
         {
-            var item = SelectedSource;
-            if (string.IsNullOrEmpty(item?.Id))
+            var closedAll = await ClashApiManager.Instance.CloseConnection(string.Empty);
+            if (closedAll)
             {
-                return;
+                foreach (var item in ConnectionItems)
+                {
+                    if (item.Id.IsNotEmpty())
+                    {
+                        _manuallyClosedIds.Add(item.Id);
+                    }
+                }
+                ConnectionItems.Clear();
+                _closedConnectionExpireAt.Clear();
+                SelectedSource = null;
             }
-            id = item.Id;
+            await GetClashConnections();
+            return;
         }
-        await ClashApiManager.Instance.CloseConnection(id);
+
+        var selected = SelectedSource;
+        if (string.IsNullOrEmpty(selected?.Id) || selected.IsClosed)
+        {
+            return;
+        }
+        var closed = await ClashApiManager.Instance.CloseConnection(selected.Id);
+        if (closed)
+        {
+            _manuallyClosedIds.Add(selected.Id);
+            _closedConnectionExpireAt.Remove(selected.Id);
+            ConnectionItems.Remove(selected);
+            if (ReferenceEquals(SelectedSource, selected))
+            {
+                SelectedSource = null;
+            }
+        }
         await GetClashConnections();
     }
 
@@ -128,6 +243,7 @@ public partial class ClashConnectionsViewModel : MyReactiveObject
             while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
             {
                 numOfExecuted++;
+                RxSchedulers.MainThreadScheduler.Schedule(() => PruneClosedConnections());
                 if (!(AutoRefresh && AppManager.Instance.ShowInTaskbar &&
                       AppManager.Instance.IsRunningCore(ECoreType.sing_box)))
                 {
