@@ -2,6 +2,7 @@
     x:Class="v2rayN.Desktop.Views.ProfilesView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:common="clr-namespace:v2rayN.Desktop.Common"
     xmlns:conv="using:v2rayN.Desktop.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
@@ -21,9 +22,6 @@
         <DataTemplate x:Key="ColumnFilterValuesTemplate" x:DataType="filtering:IFilterDistinctValuesContext">
             <StackPanel Width="240" Spacing="8">
                 <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
-                <TextBox
-                    PlaceholderText="{x:Static resx:ResUI.MsgFilterSearch}"
-                    Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <ListBox
                     MaxHeight="280"
                     ItemsSource="{Binding Options}">
@@ -53,6 +51,13 @@
             </StackPanel>
         </DataTemplate>
 
+        <DataTemplate x:Key="ColumnFilterTextTemplate" x:DataType="common:ColumnTextFilterContext">
+            <TextBox
+                Width="220"
+                PlaceholderText="{x:Static resx:ResUI.MsgFilterSearch}"
+                Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        </DataTemplate>
+
         <DataTemplate x:Key="FilterableColumnHeaderTemplate" x:DataType="x:String">
             <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
                 <TextBlock
@@ -63,19 +68,13 @@
                     TextTrimming="CharacterEllipsis" />
                 <Button
                     Grid.Column="1"
-                    Width="{Binding $parent[DataGridColumnHeader].FontSize, FallbackValue=14}"
-                    Height="{Binding $parent[DataGridColumnHeader].FontSize, FallbackValue=14}"
                     MinWidth="0"
                     MinHeight="0"
-                    Margin="4,0,0,0"
-                    Padding="0"
+                    Margin="0,-3"
+                    Padding="5"
                     BorderThickness="0"
+                    Click="FilterButton_Click"
                     Theme="{DynamicResource BorderlessButton}">
-                    <Button.Flyout>
-                        <filtering:DataGridDistinctValueFilterFlyout
-                            Placement="BottomEdgeAlignedLeft"
-                            ContentTemplate="{StaticResource ColumnFilterValuesTemplate}" />
-                    </Button.Flyout>
                     <PathIcon
                         Width="{DynamicResource SemiFontSizeSmall}"
                         Height="{DynamicResource SemiFontSizeSmall}"
@@ -294,7 +293,7 @@
 
                 <DataGrid.Columns>
                     <DataGridTextColumn
-                        Width="110"
+                        Width="130"
                         Binding="{Binding ConfigType}"
                         Header="{x:Static resx:ResUI.LvServiceType}"
                         HeaderTemplate="{StaticResource FilterableColumnHeaderTemplate}"

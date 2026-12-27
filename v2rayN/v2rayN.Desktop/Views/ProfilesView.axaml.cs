@@ -1,4 +1,6 @@
 using Avalonia.Controls.DataGridFiltering;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.VisualTree;
 using DialogHostAvalonia;
 using v2rayN.Desktop.Common;
@@ -10,6 +12,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
     private static Config _config;
     private static readonly string _tag = "ProfilesView";
     private bool _isDndRegistered = false;
+    private readonly Dictionary<DataGridColumn, FlyoutBase> _columnFilterFlyouts = [];
 
     public ProfilesView()
     {
@@ -34,10 +37,6 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
             // this.OneWayBind(ViewModel, vm => vm.SubItems, v => v.lstGroup.ItemsSource).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSub, v => v.lstGroup.SelectedItem).DisposeWith(disposables);
-            ViewModel.WhenAnyValue(vm => vm.SelectedSub)
-                .Skip(1)
-                .Subscribe(_ => lstProfiles.FilteringModel?.Clear())
-                .DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.ServerFilter, v => v.txtServerFilter.Text).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.AddSubCmd, v => v.btnAddSub).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.EditSubCmd, v => v.btnEditSub).DisposeWith(disposables);
@@ -467,19 +466,54 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
     private void SetupColumnFiltering()
     {
+        var valuesTemplate = Resources["ColumnFilterValuesTemplate"] as IDataTemplate;
+        var textTemplate = Resources["ColumnFilterTextTemplate"] as IDataTemplate;
+
         foreach (var column in lstProfiles.Columns)
         {
-            IDataGridColumnValueAccessor? accessor = column.Tag switch
+            var tag = column.Tag as string;
+            IDataGridColumnValueAccessor? accessor = tag switch
             {
                 "ConfigType" => new DataGridColumnValueAccessor<ProfileItemModel, EConfigType>(item => item.ConfigType),
                 "Remarks" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Remarks),
                 "Address" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Address),
                 _ => null
             };
-            if (accessor != null)
+            if (accessor == null)
             {
-                DataGridColumnFilter.SetValueAccessor(column, accessor);
+                continue;
             }
+
+            DataGridColumnFilter.SetValueAccessor(column, accessor);
+            if (tag == "ConfigType")
+            {
+                _columnFilterFlyouts[column] = new DataGridDistinctValueFilterFlyout
+                {
+                    Placement = PlacementMode.BottomEdgeAlignedLeft,
+                    ContentTemplate = valuesTemplate
+                };
+            }
+            else
+            {
+                var context = new ColumnTextFilterContext(lstProfiles.FilteringModel!, column.ColumnKey ?? column, tag!);
+                _columnFilterFlyouts[column] = new Flyout
+                {
+                    Placement = PlacementMode.BottomEdgeAlignedLeft,
+                    Content = context,
+                    ContentTemplate = textTemplate,
+                    FlyoutPresenterClasses = { "column-filter" }
+                };
+            }
+        }
+    }
+
+    private void FilterButton_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control button
+            && button.FindAncestorOfType<DataGridColumnHeader>()?.OwningColumn is { } column
+            && _columnFilterFlyouts.TryGetValue(column, out var flyout))
+        {
+            flyout.ShowAt(button);
         }
     }
 
