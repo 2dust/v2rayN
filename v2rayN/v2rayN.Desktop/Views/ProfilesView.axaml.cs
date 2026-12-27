@@ -477,6 +477,9 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
                 "ConfigType" => new DataGridColumnValueAccessor<ProfileItemModel, EConfigType>(item => item.ConfigType),
                 "Remarks" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Remarks),
                 "Address" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Address),
+                "Network" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Network),
+                "StreamSecurity" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.StreamSecurity),
+                "SubRemarks" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.SubRemarks),
                 _ => null
             };
             if (accessor == null)
@@ -485,23 +488,23 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
             }
 
             DataGridColumnFilter.SetValueAccessor(column, accessor);
-            if (tag == "ConfigType")
+            if (tag is "Remarks" or "Address")
             {
-                _columnFilterFlyouts[column] = new DataGridDistinctValueFilterFlyout
-                {
-                    Placement = PlacementMode.BottomEdgeAlignedLeft,
-                    ContentTemplate = valuesTemplate
-                };
-            }
-            else
-            {
-                var context = new ColumnTextFilterContext(lstProfiles.FilteringModel!, column.ColumnKey ?? column, tag!);
+                var context = new ColumnTextFilterContext(lstProfiles.FilteringModel!, column.ColumnKey ?? column, tag);
                 _columnFilterFlyouts[column] = new Flyout
                 {
                     Placement = PlacementMode.BottomEdgeAlignedLeft,
                     Content = context,
                     ContentTemplate = textTemplate,
                     FlyoutPresenterClasses = { "column-filter" }
+                };
+            }
+            else
+            {
+                _columnFilterFlyouts[column] = new DataGridDistinctValueFilterFlyout
+                {
+                    Placement = PlacementMode.BottomEdgeAlignedLeft,
+                    ContentTemplate = valuesTemplate
                 };
             }
         }

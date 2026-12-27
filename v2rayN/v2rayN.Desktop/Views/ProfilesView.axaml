@@ -22,9 +22,7 @@
         <DataTemplate x:Key="ColumnFilterValuesTemplate" x:DataType="filtering:IFilterDistinctValuesContext">
             <StackPanel Width="240" Spacing="8">
                 <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
-                <ListBox
-                    MaxHeight="280"
-                    ItemsSource="{Binding Options}">
+                <ListBox MaxHeight="280" ItemsSource="{Binding Options}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="filtering:IFilterDistinctValueOption">
                             <Grid Margin="0,2" ColumnDefinitions="Auto,*,Auto">
@@ -59,7 +57,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="FilterableColumnHeaderTemplate" x:DataType="x:String">
-            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+            <Grid VerticalAlignment="Center" ColumnDefinitions="*,Auto">
                 <TextBlock
                     VerticalAlignment="Center"
                     Classes="filter-header"
@@ -337,21 +335,24 @@
                         IsReadOnly="True"
                         Tag="Port" />
                     <DataGridTextColumn
-                        Width="100"
+                        Width="130"
                         Binding="{Binding Network}"
                         Header="{x:Static resx:ResUI.LvTransportProtocol}"
+                        HeaderTemplate="{StaticResource FilterableColumnHeaderTemplate}"
                         IsReadOnly="True"
                         Tag="Network" />
                     <DataGridTextColumn
-                        Width="100"
+                        Width="110"
                         Binding="{Binding StreamSecurity}"
                         Header="{x:Static resx:ResUI.LvTLS}"
+                        HeaderTemplate="{StaticResource FilterableColumnHeaderTemplate}"
                         IsReadOnly="True"
                         Tag="StreamSecurity" />
                     <DataGridTextColumn
-                        Width="100"
+                        Width="130"
                         Binding="{Binding SubRemarks}"
                         Header="{x:Static resx:ResUI.LvSubscription}"
+                        HeaderTemplate="{StaticResource FilterableColumnHeaderTemplate}"
                         IsReadOnly="True"
                         Tag="SubRemarks" />
                     <DataGridTemplateColumn
