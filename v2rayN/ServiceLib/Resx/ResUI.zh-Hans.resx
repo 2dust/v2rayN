@@ -2119,4 +2119,7 @@
   <data name="MsgGroupChainDuplicateNodeWarning" xml:space="preserve">
     <value>链式代理 {0} 内存在不相邻的重复节点 {1}，建议检查配置。</value>
   </data>
+  <data name="MsgFilterSearch" xml:space="preserve">
+    <value>搜索</value>
+  </data>
 </root>

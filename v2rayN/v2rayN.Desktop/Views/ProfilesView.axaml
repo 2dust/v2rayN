@@ -5,6 +5,7 @@
     xmlns:conv="using:v2rayN.Desktop.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
+    xmlns:filtering="clr-namespace:Avalonia.Controls.DataGridFiltering;assembly=Avalonia.Controls.DataGrid"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
@@ -16,7 +17,84 @@
     mc:Ignorable="d">
     <UserControl.Resources>
         <conv:DelayColorConverter x:Key="DelayColorConverter" />
+
+        <DataTemplate x:Key="ColumnFilterValuesTemplate" x:DataType="filtering:IFilterDistinctValuesContext">
+            <StackPanel Width="240" Spacing="8">
+                <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
+                <TextBox
+                    PlaceholderText="{x:Static resx:ResUI.MsgFilterSearch}"
+                    Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <ListBox
+                    MaxHeight="280"
+                    ItemsSource="{Binding Options}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="filtering:IFilterDistinctValueOption">
+                            <Grid Margin="0,2" ColumnDefinitions="Auto,*,Auto">
+                                <CheckBox
+                                    Padding="0"
+                                    VerticalAlignment="Center"
+                                    IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="6,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Display}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTip.Tip="{Binding Display}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource SemiColorText2}"
+                                    Text="{Binding Count, StringFormat='({0})'}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </StackPanel>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FilterableColumnHeaderTemplate" x:DataType="x:String">
+            <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Classes="filter-header"
+                    Classes.active="{Binding $parent[DataGridColumnHeader].ShowFilterStatusIcon}"
+                    Text="{Binding}"
+                    TextTrimming="CharacterEllipsis" />
+                <Button
+                    Grid.Column="1"
+                    Width="{Binding $parent[DataGridColumnHeader].FontSize, FallbackValue=14}"
+                    Height="{Binding $parent[DataGridColumnHeader].FontSize, FallbackValue=14}"
+                    MinWidth="0"
+                    MinHeight="0"
+                    Margin="4,0,0,0"
+                    Padding="0"
+                    BorderThickness="0"
+                    Theme="{DynamicResource BorderlessButton}">
+                    <Button.Flyout>
+                        <filtering:DataGridDistinctValueFilterFlyout
+                            Placement="BottomEdgeAlignedLeft"
+                            ContentTemplate="{StaticResource ColumnFilterValuesTemplate}" />
+                    </Button.Flyout>
+                    <PathIcon
+                        Width="{DynamicResource SemiFontSizeSmall}"
+                        Height="{DynamicResource SemiFontSizeSmall}"
+                        Classes="filter-icon"
+                        Classes.active="{Binding $parent[DataGridColumnHeader].ShowFilterStatusIcon}"
+                        Data="{StaticResource SemiIconFilter}" />
+                </Button>
+            </Grid>
+        </DataTemplate>
     </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="TextBlock.filter-header.active">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+        <Style Selector="PathIcon.filter-icon.active">
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+    </UserControl.Styles>
     <Grid>
         <DockPanel>
             <WrapPanel Margin="2" DockPanel.Dock="Top">
@@ -224,6 +302,7 @@
 
                     <DataGridTemplateColumn
                         Header="{x:Static resx:ResUI.LvRemarks}"
+                        HeaderTemplate="{StaticResource FilterableColumnHeaderTemplate}"
                         SortMemberPath="Remarks"
                         Tag="Remarks">
                         <DataGridTemplateColumn.CellTemplate>
@@ -245,9 +324,10 @@
                     </DataGridTemplateColumn>
 
                     <DataGridTextColumn
-                        Width="120"
+                        Width="140"
                         Binding="{Binding Address}"
                         Header="{x:Static resx:ResUI.LvAddress}"
+                        HeaderTemplate="{StaticResource FilterableColumnHeaderTemplate}"
                         IsReadOnly="True"
                         Tag="Address" />
                     <DataGridTextColumn

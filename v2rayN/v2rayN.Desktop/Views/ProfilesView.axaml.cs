@@ -1,3 +1,4 @@
+using Avalonia.Controls.DataGridFiltering;
 using Avalonia.VisualTree;
 using DialogHostAvalonia;
 using v2rayN.Desktop.Common;
@@ -24,6 +25,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         lstProfiles.DoubleTapped += LstProfiles_DoubleTapped;
         lstProfiles.Sorting += LstProfiles_Sorting;
         SetupColumnHeaderContextMenu();
+        SetupColumnFiltering();
 
         this.WhenActivated(disposables =>
         {
@@ -32,6 +34,10 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
             // this.OneWayBind(ViewModel, vm => vm.SubItems, v => v.lstGroup.ItemsSource).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSub, v => v.lstGroup.SelectedItem).DisposeWith(disposables);
+            ViewModel.WhenAnyValue(vm => vm.SelectedSub)
+                .Skip(1)
+                .Subscribe(_ => lstProfiles.FilteringModel?.Clear())
+                .DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.ServerFilter, v => v.txtServerFilter.Text).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.AddSubCmd, v => v.btnAddSub).DisposeWith(disposables);
             this.BindCommand(ViewModel, vm => vm.EditSubCmd, v => v.btnEditSub).DisposeWith(disposables);
@@ -457,6 +463,23 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
                 }
             }
         }, RoutingStrategies.Tunnel);
+    }
+
+    private void SetupColumnFiltering()
+    {
+        foreach (var column in lstProfiles.Columns)
+        {
+            var accessor = column.Tag switch
+            {
+                "Remarks" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Remarks),
+                "Address" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Address),
+                _ => null
+            };
+            if (accessor != null)
+            {
+                DataGridColumnFilter.SetValueAccessor(column, accessor);
+            }
+        }
     }
 
     private void ShowColumnHeaderContextMenu(DataGridColumnHeader header, DataGridColumn column)
