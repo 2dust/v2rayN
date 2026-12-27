@@ -170,6 +170,12 @@ public partial class ClashProxiesViewModel : MyReactiveObject
 
         var selectedName = SelectedGroup?.Name;
 
+        var dicCurrentGroups = new Dictionary<string, ClashProxyModel>();
+        foreach (var item in ProxyGroups)
+        {
+            dicCurrentGroups.TryAdd(item.Name, item);
+        }
+
         var lstProxyGroups = new List<ClashProxyModel>();
 
         var globalName = "GLOBAL";
@@ -188,32 +194,29 @@ public partial class ClashProxiesViewModel : MyReactiveObject
             {
                 continue;
             }
-            lstProxyGroups.Add(new ClashProxyModel
-            {
-                Now = kv.Value.now,
-                Name = kv.Key,
-                Type = kv.Value.type,
-            });
+            var model = GetOrCreateModel(dicCurrentGroups, kv.Key);
+            model.Now = kv.Value.now;
+            model.Type = kv.Value.type;
+            lstProxyGroups.Add(model);
         }
         if (_clashItem.Proxies.TryGetValue(globalName, out var globalProxy))
         {
-            lstProxyGroups.Add(new ClashProxyModel
-            {
-                Now = globalProxy.now,
-                Name = globalName,
-                Type = globalProxy.type,
-            });
+            var model = GetOrCreateModel(dicCurrentGroups, globalName);
+            model.Now = globalProxy.now;
+            model.Type = globalProxy.type;
+            lstProxyGroups.Add(model);
         }
 
-        ProxyGroups.ReplaceRange(lstProxyGroups);
+        SyncCollection(ProxyGroups, lstProxyGroups);
 
-        if (ProxyGroups is { Count: > 0 })
+        var selectedGroup = ProxyGroups.FirstOrDefault(t => t.Name == selectedName) ?? ProxyGroups.FirstOrDefault();
+        if (!ReferenceEquals(SelectedGroup, selectedGroup))
         {
-            SelectedGroup = ProxyGroups.FirstOrDefault(t => t.Name == selectedName) ?? ProxyGroups.First();
+            SelectedGroup = selectedGroup;
         }
         else
         {
-            SelectedGroup = null;
+            RefreshProxyDetails();
         }
         await Task.CompletedTask;
     }
@@ -248,6 +251,8 @@ public partial class ClashProxiesViewModel : MyReactiveObject
             {
                 continue;
             }
+            dicCurrentDetails.Remove(item, out var detail);
+
             var delay = -1;
             var hasData = false;
 
@@ -256,7 +261,7 @@ public partial class ClashProxiesViewModel : MyReactiveObject
                 delay = proxy2.history.Last().delay;
                 hasData = true;
             }
-            else if (dicCurrentDetails.TryGetValue(item, out var detail))
+            else if (detail != null)
             {
                 delay = detail.Delay;
                 hasData = true;
@@ -264,14 +269,12 @@ public partial class ClashProxiesViewModel : MyReactiveObject
 
             var isValidDelay = delay is > 0 and not _delayTimeout;
 
-            lstDetails.Add(new ClashProxyModel
-            {
-                IsActive = item == proxy.now,
-                Name = item,
-                Type = proxy2.type,
-                Delay = isValidDelay ? delay : _delayTimeout,
-                DelayName = !hasData ? string.Empty : (isValidDelay ? $"{delay}ms" : "-1"),
-            });
+            detail ??= new ClashProxyModel { Name = item };
+            detail.IsActive = item == proxy.now;
+            detail.Type = proxy2.type;
+            detail.Delay = isValidDelay ? delay : _delayTimeout;
+            detail.DelayName = !hasData ? string.Empty : (isValidDelay ? $"{delay}ms" : "-1");
+            lstDetails.Add(detail);
         }
         // sort
         switch (SortingSelected)
@@ -284,7 +287,33 @@ public partial class ClashProxiesViewModel : MyReactiveObject
                 lstDetails = lstDetails.OrderBy(t => t.Name).ToList();
                 break;
         }
-        ProxyDetails.ReplaceRange(lstDetails);
+        SyncCollection(ProxyDetails, lstDetails);
+    }
+
+    private static ClashProxyModel GetOrCreateModel(Dictionary<string, ClashProxyModel> dicExisting, string name)
+    {
+        return dicExisting.Remove(name, out var model) ? model : new ClashProxyModel { Name = name };
+    }
+
+    private static void SyncCollection(BulkObservableCollection<ClashProxyModel> collection, List<ClashProxyModel> lstModels)
+    {
+        if (collection.Count == lstModels.Count)
+        {
+            var isSame = true;
+            for (var i = 0; i < lstModels.Count; i++)
+            {
+                if (!ReferenceEquals(collection[i], lstModels[i]))
+                {
+                    isSame = false;
+                    break;
+                }
+            }
+            if (isSame)
+            {
+                return;
+            }
+        }
+        collection.ReplaceRange(lstModels);
     }
 
     private ClashProxy? TryGetProxy(string? name)
