@@ -2,7 +2,7 @@ namespace ServiceLib.Handler.Data;
 
 public static class ConfigTextHandler
 {
-    private static readonly string _configRes = Global.ConfigFileName;
+    private static readonly ConfigTextFile _configFile = new(Utils.GetConfigPath(Global.ConfigFileName));
     private static readonly string _tag = "ConfigTextHandler";
 
     public static Config Config
@@ -35,14 +35,14 @@ public static class ConfigTextHandler
     private static Config? LoadConfig()
     {
         Config? config = null;
-        var result = EmbedUtils.LoadResource(Utils.GetConfigPath(_configRes));
+        var result = _configFile.Read();
         if (result.IsNotEmpty())
         {
             config = JsonUtils.Deserialize<Config>(result);
         }
         else
         {
-            if (File.Exists(Utils.GetConfigPath(_configRes)))
+            if (File.Exists(_configFile.FilePath))
             {
                 Logging.SaveLog("LoadConfig Exception");
                 return null;
@@ -229,25 +229,17 @@ public static class ConfigTextHandler
     /// Save the configuration to a file
     /// First writes to a temporary file, then replaces the original file
     /// </summary>
-    /// <param name="_config">Configuration object to be saved</param>
     /// <returns>0 if successful, -1 if failed</returns>
     public static async Task<int> SaveConfig()
     {
         try
         {
-            //save temp file
-            var resPath = Utils.GetConfigPath(_configRes);
-            var tempPath = $"{resPath}_temp";
-
             var content = JsonUtils.Serialize(Config, true, true);
             if (content.IsNullOrEmpty())
             {
                 return -1;
             }
-            await File.WriteAllTextAsync(tempPath, content);
-
-            //rename
-            File.Move(tempPath, resPath, true);
+            await _configFile.SaveAsync(content);
         }
         catch (Exception ex)
         {
