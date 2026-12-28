@@ -218,7 +218,8 @@ public partial class AddGroupServerViewModel : MyReactiveObject, ICloseable
 
     public async Task UpdatePreviewList()
     {
-        AllProfilePreviewItemsObs.ReplaceRange(await GroupProfileManager.GetChildProfileItemsByProtocolExtra(GetUpdatedProtocolExtra()));
+        var items = await GroupProfileManager.GetChildProfileItemsByProtocolExtra(GetUpdatedProtocolExtra());
+        AllProfilePreviewItemsObs.ReplaceRange(items.DistinctBy(item => item.IndexId).ToList());
     }
 
     private async Task SaveServerAsync()

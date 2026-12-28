@@ -2112,4 +2112,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   <data name="TbBridge" xml:space="preserve">
     <value>Bridge</value>
   </data>
+  <data name="MsgGroupChainDuplicateNodeWarning" xml:space="preserve">
+    <value>Proxy Chain {0} contains a repeated non-adjacent node {1}. Consider reviewing the configuration.</value>
+  </data>
 </root>
