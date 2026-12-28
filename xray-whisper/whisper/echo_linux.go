@@ -223,17 +223,6 @@ func dialRaw(ctx context.Context, server netip.AddrPort, opt EchoOptions) (net.C
 	return rawClient{c.(*net.IPConn)}, nil
 }
 
-// rawClient reads messages without the IP header that a raw socket shows.
-type rawClient struct{ *net.IPConn }
-
-func (c rawClient) Read(b []byte) (int, error) {
-	n, err := c.IPConn.Read(b)
-	if err != nil || n == 0 {
-		return n, err
-	}
-	return copy(b, b[min(int(b[0]&15)*4, n):n]), nil
-}
-
 // control prepares a socket: the caller's settings, and the interface.
 func (o EchoOptions) control(network string, server netip.AddrPort, c syscall.RawConn) error {
 	if o.Control != nil {
@@ -306,20 +295,4 @@ lines:
 		}
 	}
 	return best
-}
-
-// echoClient is a client's ICMP socket. A ping socket gets its own identifier
-// from the kernel, which sees to the checksum too.
-type echoClient struct {
-	net.Conn
-	server netip.AddrPort
-}
-
-func (c *echoClient) RemoteAddr() net.Addr { return net.UDPAddrFromAddrPort(c.server) }
-
-func (c *echoClient) SetReadBuffer(n int) error {
-	return c.Conn.(interface{ SetReadBuffer(int) error }).SetReadBuffer(n)
-}
-func (c *echoClient) SetWriteBuffer(n int) error {
-	return c.Conn.(interface{ SetWriteBuffer(int) error }).SetWriteBuffer(n)
 }

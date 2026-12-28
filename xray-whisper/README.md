@@ -31,13 +31,13 @@ To move to a newer Xray, change `ref` and `commit` in `build.sh` and run
 
 - IPv4 only. ICMP has no ports: the port of the server only tells its nodes
   apart, and has to be the one of the node.
-- Windows: through the system's own ping (`IcmpSendEcho2Ex`), so it needs no
-  administrator and no firewall rule. Linux: a ping socket, which
-  distributions allow every user (`net.ipv4.ping_group_range`), or else a raw
-  socket, as root.
-- Windows takes one reply for each ping, as strict firewalls do. The client
-  therefore sends about as many small pings as it receives packets, and a
-  download costs about 3 % of its size in upload.
+- No administrator is needed. Windows opens raw ICMP sockets for every user,
+  and its firewall lets the replies in; other firewalls may not. On Linux it is
+  a ping socket, which distributions allow every user
+  (`net.ipv4.ping_group_range`), or else a raw socket, as root.
+- Strict firewalls let one reply for each ping through. The client therefore
+  sends about as many small pings as it receives packets, and a download costs
+  about 3 % of its size in upload.
 - In TUN mode, pings that the TUN takes in do not come out towards the server.
   Echo goes past the adapters named `singbox_tun` and `xray_tun`.
 

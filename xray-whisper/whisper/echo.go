@@ -34,8 +34,7 @@ import (
 // ICMP identifier cannot, as Windows gives all programs the same one, and it
 // may change on the way.
 //
-// Windows, and strict firewalls, take one reply for each request and drop any
-// other. So the server sends when it has a request to answer, and waits a
+// Strict firewalls let one reply for each request through and drop any other. So the server sends when it has a request to answer, and waits a
 // moment when it has none. Each reply says how many it has left, and the
 // client keeps enough of them there for the download to double within a round
 // trip (stock.go).
@@ -343,7 +342,6 @@ type EchoOptions struct {
 	// Interface is the network interface to leave by; "" = the system's choice.
 	Interface string
 	// Control is called with the socket before it is used, as net.Dialer's.
-	// Windows has no socket to give it.
 	Control func(network, address string, c syscall.RawConn) error
 }
 

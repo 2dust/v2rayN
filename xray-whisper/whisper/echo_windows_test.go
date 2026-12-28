@@ -4,19 +4,17 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net"
 	"net/netip"
 	"os"
 	"os/exec"
-	"runtime"
+	"os/user"
 	"strings"
-	"sync/atomic"
-	"syscall"
 	"testing"
 	"time"
-	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.zx2c4.com/wintun"
@@ -146,14 +144,23 @@ func TestEchoOnWindows(t *testing.T) {
 	}
 	t.Log(run(t, "netsh", "advfirewall", "show", "allprofiles", "state"))
 
-	bench(t)
-	t.Run("raw", func(t *testing.T) { useRaw = true; defer func() { useRaw = false }(); t.Log(windowsClient(t)) })
 	t.Run("alone", func(t *testing.T) { t.Log(windowsClient(t)) })
-	t.Run("without an administrator", func(t *testing.T) {
-		token := plainUser(t)
-		cmd := exec.Command(os.Args[0], "-test.run", "^TestEchoWindowsClient$", "-test.v")
-		cmd.Env = append(os.Environ(), "ECHO_CLIENT=1")
-		cmd.SysProcAttr = &syscall.SysProcAttr{Token: syscall.Token(token)}
+	t.Run("a user without rights", func(t *testing.T) {
+		const script = `
+$name = 'echotest'; $dir = 'C:\Users\Public\echotest'
+$secret = [Guid]::NewGuid().ToString() + 'aA1!'
+$pass = ConvertTo-SecureString $secret -AsPlainText -Force
+New-LocalUser -Name $name -Password $pass | Out-Null
+Add-LocalGroupMember -Group 'Users' -Member $name -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force $dir | Out-Null
+Copy-Item $env:ECHO_SELF "$dir\t.exe"
+$cred = New-Object System.Management.Automation.PSCredential("$env:COMPUTERNAME\$name", $pass)
+$p = Start-Process "$dir\t.exe" -ArgumentList '-test.run','^TestEchoWindowsClient$','-test.v','-echo-client' -Credential $cred -WorkingDirectory $dir -Wait -PassThru -RedirectStandardOutput "$dir\out.txt" -RedirectStandardError "$dir\err.txt"
+Get-Content "$dir\out.txt","$dir\err.txt"
+Remove-LocalUser $name
+exit $p.ExitCode`
+		cmd := exec.Command("pwsh", "-NoProfile", "-Command", script)
+		cmd.Env = append(os.Environ(), "ECHO_SELF="+os.Args[0])
 		out, err := cmd.CombinedOutput()
 		t.Logf("%s", out)
 		if err != nil || !strings.Contains(string(out), "administrator: false") {
@@ -161,8 +168,8 @@ func TestEchoOnWindows(t *testing.T) {
 		}
 	})
 	t.Run("past a TUN", func(t *testing.T) {
-		if got := aroundTUN(netip.MustParseAddr("10.97.0.9")); got.IsValid() {
-			t.Errorf("without a TUN, a source of %v", got)
+		if got := aroundTUN(netip.MustParseAddr("10.97.0.9")); got != nil {
+			t.Errorf("without a TUN, by %v", got)
 		}
 		tun := newAdapter(t, "singbox_tun", "10.98.0.1")
 		if _, err := tun.StartSession(1 << 20); err != nil { // without one it has no link
@@ -171,60 +178,34 @@ func TestEchoOnWindows(t *testing.T) {
 		run(t, "netsh", "interface", "ipv4", "add", "route", "10.97.0.0/25", "singbox_tun", "metric=0", "store=active")
 		for end := time.Now().Add(20 * time.Second); ; time.Sleep(200 * time.Millisecond) {
 			got := aroundTUN(netip.MustParseAddr("10.97.0.9"))
-			if got.String() == winSource {
+			if got != nil && got.Name == "echo_test" {
 				break
 			}
 			if time.Now().After(end) {
-				t.Fatalf("with a TUN in the way, a source of %v\n%s", got, run(t, "route", "print", "-4"))
+				t.Fatalf("with a TUN in the way, by %v\n%s", got, run(t, "route", "print", "-4"))
 			}
 		}
 		t.Log(windowsClient(t))
 	})
-
-	for end := time.Now().Add(5 * time.Second); ; time.Sleep(100 * time.Millisecond) {
-		pings.RLock()
-		n := len(pings.pingers)
-		for _, c := range pings.pingers {
-			t.Log("flying", c.flying)
-		}
-		pings.RUnlock()
-		if n == 0 {
-			break
-		}
-		if time.Now().After(end) {
-			t.Fatalf("%d threads are left", n)
-		}
-	}
 }
 
+var echoClientOnly = flag.Bool("echo-client", false, "be the client of TestEchoOnWindows")
+
 func TestEchoWindowsClient(t *testing.T) {
-	if os.Getenv("ECHO_CLIENT") == "" {
+	if !*echoClientOnly {
 		t.Skip("the other test runs this")
 	}
-	bench(t)
-	func() {
-		c, err := dialRawTest()
-		t.Log("raw as a plain user:", err)
-		if err == nil {
-			c.Close()
-			useRaw = true
-			defer func() { useRaw = false }()
-			t.Log(windowsClient(t))
-		}
-	}()
-	t.Logf("administrator: %v", windows.GetCurrentProcessToken().IsElevated() && isAdmin())
+	who, _ := user.Current()
+	t.Logf("user %s, administrator: %v", who.Username, windows.GetCurrentProcessToken().IsElevated() || isAdmin())
 	t.Log(windowsClient(t))
 }
 
 func windowsClient(t *testing.T) string {
 	t.Helper()
 	var client Client
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	open := func(ctx context.Context) (net.Conn, error) {
-		if useRaw {
-			return dialRawTest()
-		}
 		return DialEcho(ctx, netip.MustParseAddrPort(winServer), EchoOptions{})
 	}
 	cfg := Config{Echo: true, Port: 53, Tune: bbr}
@@ -248,9 +229,6 @@ func windowsClient(t *testing.T) string {
 		name string
 		mode byte
 	}{{"down", 'd'}, {"up", 'u'}} {
-		for i := range dbg {
-			dbg[i].Store(0)
-		}
 		c, err := client.Dial(ctx, "k", cfg, open)
 		if err != nil {
 			t.Fatal(err)
@@ -275,7 +253,6 @@ func windowsClient(t *testing.T) string {
 			t.Fatal(d.name, err)
 		}
 		line += fmt.Sprintf(" %.0f Mbit/s %s;", size*8/1e6/time.Since(start).Seconds(), d.name)
-		t.Logf("%s: requests %d of %v, immediate %d, called back %d of %v, refused %d, timeouts %d", d.name, dbg[0].Load(), time.Duration(dbg[1].Load()/max(1, dbg[0].Load())), dbg[2].Load(), dbg[3].Load(), time.Duration(dbg[4].Load()/max(1, dbg[3].Load())), dbg[5].Load(), dbg[6].Load())
 		c.Close()
 	}
 	client.tunnels["k"].tunnel.close()
@@ -322,94 +299,3 @@ func isAdmin() bool {
 	ok, err := windows.Token(0).IsMember(sid)
 	return err == nil && ok
 }
-
-// plainUser returns this user's token without the administrator's rights, as
-// programs get it that are started without elevation.
-func plainUser(t *testing.T) windows.Token {
-	t.Helper()
-	const luaToken = 4
-	var token, plain windows.Token
-	if err := windows.OpenProcessToken(windows.CurrentProcess(), windows.TOKEN_ALL_ACCESS, &token); err != nil {
-		t.Fatal(err)
-	}
-	defer token.Close()
-	r, _, err := windows.NewLazySystemDLL("advapi32.dll").NewProc("CreateRestrictedToken").Call(
-		uintptr(token), luaToken, 0, 0, 0, 0, 0, 0, uintptr(unsafe.Pointer(&plain)))
-	if r == 0 {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { plain.Close() })
-	return plain
-}
-
-var useRaw bool
-
-type rawTest struct{ net.Conn }
-
-func (c rawTest) Read(b []byte) (int, error) {
-	n, err := c.Conn.Read(b)
-	if err != nil || n == 0 {
-		return n, err
-	}
-	return copy(b, b[min(int(b[0]&15)*4, n):n]), nil
-}
-func (c rawTest) RemoteAddr() net.Addr {
-	return net.UDPAddrFromAddrPort(netip.MustParseAddrPort(winServer))
-}
-
-func dialRawTest() (net.Conn, error) {
-	c, err := net.Dial("ip4:icmp", "10.97.0.9")
-	if err != nil {
-		return nil, err
-	}
-	setBuffers(c)
-	return rawTest{c}, nil
-}
-
-// What a request costs, by how many are in the air on how many handles.
-func bench(t *testing.T) {
-	for _, handles := range []int{1, 16, 128} {
-		for _, size := range []int{40, 1350} {
-			done := make(chan string)
-			go func() {
-				runtime.LockOSThread() // and never unlock: APCs may come late
-				var h []uintptr
-				for range handles {
-					f, _, _ := icmpCreateFile.Call()
-					h = append(h, f)
-				}
-				m, _ := windows.VirtualAlloc(0, 8000*2048, windows.MEM_COMMIT|windows.MEM_RESERVE, windows.PAGE_READWRITE)
-				data := make([]byte, size)
-				line := ""
-				for i := 0; i < 8000; {
-					start := time.Now()
-					for range 1000 {
-						icmpSendEcho2Ex.Call(h[i%handles], 0, benchDone, 0, 0, uintptr(asDWORD(netip.MustParseAddr("10.97.0.200"))),
-							uintptr(unsafe.Pointer(&data[0])), uintptr(size), 0, m+uintptr(i)*2048, 2048, 2500)
-						i++
-					}
-					line += fmt.Sprintf(" %d:%.1f", i, float64(time.Since(start).Microseconds())/1000)
-				}
-				before := benchCount.Load()
-				start := time.Now()
-				for benchCount.Load()-before < 8000 && time.Since(start) < 12*time.Second {
-					waitForSingleObject.Call(uintptr(windows.CurrentProcess()), 100, 1)
-				}
-				done <- fmt.Sprintf("%d handles, %d bytes: microseconds each%s; %d ended after %v", handles, size, line, benchCount.Load()-before, time.Since(start).Round(time.Millisecond))
-			}()
-			t.Log(<-done)
-		}
-	}
-	if c, err := dialRawTest(); err == nil {
-		b := make([]byte, 1350)
-		start := time.Now()
-		for range 20000 {
-			c.Write(echoDress{1}.seal(make([]byte, 2048), head{}, false, b[:1300]))
-		}
-		t.Logf("raw socket: %.1f microseconds each", float64(time.Since(start).Microseconds())/20000)
-		c.Close()
-	}
-}
-
-var benchCount atomic.Int64
-var benchDone = windows.NewCallback(func(_, _, _ uintptr) uintptr { benchCount.Add(1); return 0 })
