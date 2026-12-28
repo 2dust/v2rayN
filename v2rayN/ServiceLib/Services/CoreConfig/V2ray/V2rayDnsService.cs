@@ -95,19 +95,18 @@ public partial class CoreConfigV2rayService
             }
 
             // DNS routing
-            _coreConfig.routing.rules.Insert(0, new()
-            {
-                inboundTag = [Global.DirectDnsTag],
-                outboundTag = Global.DirectTag,
-            });
-
-            var finalRule = BuildFinalRule();
+            var finalRule = BuildFinalRule(false);
             dnsItem.tag = Global.DnsTag;
-            _coreConfig.routing.rules.Add(new()
+            _coreConfig.routing.rules.Insert(0, new()
             {
                 inboundTag = [Global.DnsTag],
                 outboundTag = finalRule.outboundTag,
                 balancerTag = finalRule.balancerTag,
+            });
+            _coreConfig.routing.rules.Insert(0, new()
+            {
+                inboundTag = [Global.DirectDnsTag],
+                outboundTag = Global.DirectTag,
             });
 
             _coreConfig.dns = (JsonObject)JsonUtils.SerializeToNode(dnsItem);
