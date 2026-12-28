@@ -65,21 +65,23 @@ public class SocksFmt : BaseFmt
             result = Utils.Base64Decode(result);
         }
 
-        var arr1 = result.Split('@');
-        if (arr1.Length != 2)
+        // the password may contain '@' and ':'
+        var indexAt = result.LastIndexOf('@');
+        if (indexAt < 0)
         {
             return null;
         }
-        var arr21 = arr1.First().Split(':');
-        var indexPort = arr1.Last().LastIndexOf(':');
-        if (arr21.Length != 2 || indexPort < 0)
+        var userInfo = result[..indexAt].Split(':', 2);
+        var server = result[(indexAt + 1)..];
+        var indexPort = server.LastIndexOf(':');
+        if (userInfo.Length != 2 || indexPort < 0)
         {
             return null;
         }
-        item.Address = arr1[1][..indexPort];
-        item.Port = arr1[1][(indexPort + 1)..].ToInt();
-        item.Username = arr21.First();
-        item.Password = arr21[1];
+        item.Address = server[..indexPort];
+        item.Port = server[(indexPort + 1)..].ToInt();
+        item.Username = userInfo[0];
+        item.Password = userInfo[1];
         return item;
     }
 
