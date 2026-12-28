@@ -73,11 +73,27 @@
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
-                <DataGridTextColumn
+                <DataGridTemplateColumn
                     Width="300"
-                    Binding="{Binding Host}"
                     Header="{x:Static resx:ResUI.TbSortingHost}"
-                    Tag="Host" />
+                    SortMemberPath="Host"
+                    Tag="Host">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <StackPanel Margin="{StaticResource MarginLr8}" Orientation="Horizontal">
+                                <Label
+                                    Margin="{StaticResource MarginLr4}"
+                                    Classes="Solid Red"
+                                    Content="{x:Static resx:ResUI.TbClosed}"
+                                    IsVisible="{Binding IsClosed}"
+                                    Theme="{DynamicResource TagLabel}" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Host}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
                 <DataGridTextColumn
                     Width="500"
                     Binding="{Binding Chain}"

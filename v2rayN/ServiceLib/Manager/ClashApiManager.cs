@@ -229,17 +229,19 @@ public sealed class ClashApiManager
         return null;
     }
 
-    public async Task CloseConnection(string id)
+    public async Task<bool> CloseConnection(string id)
     {
         try
         {
             var url = $"{ApiUrl}/connections/{id}";
             using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
-            await httpClient.DeleteAsync(url);
+            using var response = await httpClient.DeleteAsync(url);
+            return response.IsSuccessStatusCode;
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
         }
+        return false;
     }
 }

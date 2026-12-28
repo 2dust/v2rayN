@@ -3268,6 +3268,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Closed 的本地化字符串。
+        /// </summary>
+        public static string TbClosed {
+            get {
+                return ResourceManager.GetString("TbClosed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Policy Group 的本地化字符串。
         /// </summary>
         public static string TbConfigTypePolicyGroup {

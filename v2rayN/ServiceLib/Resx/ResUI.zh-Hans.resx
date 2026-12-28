@@ -2113,6 +2113,9 @@
   <data name="TbBridge" xml:space="preserve">
     <value>Bridge</value>
   </data>
+  <data name="TbClosed" xml:space="preserve">
+    <value>已关闭</value>
+  </data>
   <data name="MsgGroupChainDuplicateNodeWarning" xml:space="preserve">
     <value>链式代理 {0} 内存在不相邻的重复节点 {1}，建议检查配置。</value>
   </data>

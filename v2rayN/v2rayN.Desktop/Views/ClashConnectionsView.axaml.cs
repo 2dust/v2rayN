@@ -15,6 +15,10 @@ public partial class ClashConnectionsView : ReactiveUserControl<ClashConnections
 
         this.WhenActivated(disposables =>
         {
+            if (ViewModel != null)
+            {
+                ViewModel.KeepClosedConnections = true;
+            }
             this.OneWayBind(ViewModel, vm => vm.ConnectionItems, v => v.lstConnections.ItemsSource).DisposeWith(disposables);
             this.Bind(ViewModel, vm => vm.SelectedSource, v => v.lstConnections.SelectedItem).DisposeWith(disposables);
 
