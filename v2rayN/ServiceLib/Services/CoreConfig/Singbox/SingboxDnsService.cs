@@ -159,6 +159,11 @@ public partial class CoreConfigSingboxService
         _coreConfig.dns ??= new Dns4Sbox();
         _coreConfig.dns.rules ??= [];
 
+        var directDnsList = _coreConfig.dns.servers
+            .Where(s => s.tag?.StartsWith(Global.SingboxDirectDNSTagPrefix) == true).ToList();
+        var remoteDnsList = _coreConfig.dns.servers
+            .Where(s => s.tag?.StartsWith(Global.SingboxRemoteDNSTagPrefix) == true).ToList();
+
         _coreConfig.dns.rules.Add(new()
         {
             preferred_by = [Global.SingboxHostsDNSTag],
@@ -167,25 +172,32 @@ public partial class CoreConfigSingboxService
 
         if (context.ProtectDomainList.Count > 0)
         {
-            _coreConfig.dns.rules.Add(new()
+            AddRules(new Rule4Sbox
             {
-                server = Global.SingboxDirectDNSTag,
                 domain = context.ProtectDomainList.ToList(),
-            });
+            }, new RulesItem
+            {
+                Id = "protect-domain",
+                Enabled = true,
+            }, directDnsList);
         }
 
-        _coreConfig.dns.rules.AddRange([
-            new Rule4Sbox
-            {
-                server = Global.SingboxRemoteDNSTag,
-                clash_mode = nameof(ERuleMode.Global),
-            },
-            new Rule4Sbox
-            {
-                server = Global.SingboxDirectDNSTag,
-                clash_mode = nameof(ERuleMode.Direct),
-            },
-        ]);
+        AddRules(new Rule4Sbox
+        {
+            clash_mode = nameof(ERuleMode.Global),
+        }, new RulesItem
+        {
+            Id = "clash-mode-global",
+            Enabled = true,
+        }, remoteDnsList);
+        AddRules(new Rule4Sbox
+        {
+            clash_mode = nameof(ERuleMode.Direct),
+        }, new RulesItem
+        {
+            Id = "clash-mode-direct",
+            Enabled = true,
+        }, directDnsList);
 
         foreach (var kvp in Utils.ParseHostsToDictionary(simpleDnsItem.Hosts))
         {
@@ -300,11 +312,6 @@ public partial class CoreConfigSingboxService
         {
             return;
         }
-
-        var directDnsList = _coreConfig.dns.servers
-            .Where(s => s.tag?.StartsWith(Global.SingboxDirectDNSTagPrefix) == true).ToList();
-        var remoteDnsList = _coreConfig.dns.servers
-            .Where(s => s.tag?.StartsWith(Global.SingboxRemoteDNSTagPrefix) == true).ToList();
 
         var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) ?? [];
         var expectedIPCidr = new HashSet<string>();
