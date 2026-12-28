@@ -2113,4 +2113,7 @@
   <data name="TbClosed" xml:space="preserve">
     <value>已關閉</value>
   </data>
+  <data name="MsgGroupChainDuplicateNodeWarning" xml:space="preserve">
+    <value>鏈式代理 {0} 內存在不相鄰的重複節點 {1}，建議檢查設定。</value>
+  </data>
 </root>

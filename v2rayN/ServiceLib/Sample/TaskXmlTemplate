@@ -14,6 +14,11 @@
       <RunLevel>HighestAvailable</RunLevel>
     </Principal>
   </Principals>
+  <Settings>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+  </Settings>
   <Actions Context="Author">
     <Exec>
       <Command>{{EXEC_PATH}}</Command>

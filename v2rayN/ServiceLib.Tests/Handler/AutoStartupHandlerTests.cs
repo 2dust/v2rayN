@@ -83,6 +83,20 @@ public class AutoStartupHandlerTests
         await psi.ArgumentList.SequenceEqual(["/Create", "/TN", taskName, "/XML", xmlPath, "/F"]).Should().BeTrue();
     }
 
+    [Test]
+    [Arguments("DisallowStartIfOnBatteries", "false")] // Windows default: true
+    [Arguments("StopIfGoingOnBatteries", "false")] // Windows default: true
+    [Arguments("ExecutionTimeLimit", "PT0S")] // no limit, Windows default: 72 hours
+    public async Task Windows_TaskXmlTemplate_ShouldNotLetWindowsStopTheApp(string setting, string expected)
+    {
+        var task = System.Xml.Linq.XDocument.Parse(EmbedUtils.GetEmbedText(Global.TaskXmlTemplateFileName)).Root!;
+        var ns = task.Name.Namespace;
+
+        var actual = task.Element(ns + "Settings")?.Element(ns + setting)?.Value;
+
+        await (actual ?? "missing").Should().BeEqualTo(expected);
+    }
+
     private static async Task InvokeMacOS(string methodName)
     {
         var method = typeof(AutoStartupHandler).GetMethod(methodName, BindingFlags.Static | BindingFlags.NonPublic)!;

@@ -222,6 +222,23 @@ public partial class CoreConfigSingboxService
                 clash_mode = nameof(ERuleMode.Global),
             });
 
+            var domainStrategy = _config.RoutingBasicItem.DomainStrategy4Singbox.NullIfEmpty();
+            if (routingItem != null && routingItem.DomainStrategy4Singbox.IsNotEmpty())
+            {
+                domainStrategy = routingItem.DomainStrategy4Singbox;
+            }
+            var resolveRule = new Rule4Sbox
+            {
+                action = "resolve",
+                strategy = domainStrategy,
+                route_only = true,
+            };
+            var routingStrategy = routingItem.DomainStrategy.NullIfEmpty() ?? _config.RoutingBasicItem.DomainStrategy;
+            if (routingStrategy == Global.IPOnDemand)
+            {
+                _coreConfig.route.rules.Add(resolveRule);
+            }
+
             var sniffingEnabled = _config.Inbound.First().SniffingEnabled;
             if (sniffingEnabled || enableBridge)
             {
@@ -269,23 +286,6 @@ public partial class CoreConfigSingboxService
                         action = "hijack-dns",
                     });
                 }
-            }
-
-            var domainStrategy = _config.RoutingBasicItem.DomainStrategy4Singbox.NullIfEmpty();
-            if (routingItem != null && routingItem.DomainStrategy4Singbox.IsNotEmpty())
-            {
-                domainStrategy = routingItem.DomainStrategy4Singbox;
-            }
-            var resolveRule = new Rule4Sbox
-            {
-                action = "resolve",
-                strategy = domainStrategy,
-                route_only = true,
-            };
-            var routingStrategy = routingItem.DomainStrategy.NullIfEmpty() ?? _config.RoutingBasicItem.DomainStrategy;
-            if (routingStrategy == Global.IPOnDemand)
-            {
-                _coreConfig.route.rules.Add(resolveRule);
             }
 
             var ipRules = new List<RulesItem>();

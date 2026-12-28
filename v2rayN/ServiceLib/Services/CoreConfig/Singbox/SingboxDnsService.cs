@@ -600,8 +600,8 @@ public partial class CoreConfigSingboxService
         });
 
         var finalDnsAddress = string.IsNullOrEmpty(dnsItem?.DomainDNSAddress)
-            ? Global.DomainPureIPDNSAddress.FirstOrDefault()
-            : dnsItem?.DomainDNSAddress;
+            ? Global.DomainPureIPDNSAddress.FirstOrDefault()!
+            : dnsItem.DomainDNSAddress;
 
         var localDnsServer = ParseDnsAddress(finalDnsAddress);
         localDnsServer.tag = tag;
@@ -633,7 +633,7 @@ public partial class CoreConfigSingboxService
     {
         var servers = (Utils.String2List(addresses) ?? [])
             .Select(ParseDnsAddress)
-            .OfType<Server4Sbox>()
+            .Where(s => s != null)
             .ToList();
         return servers.Count > 0 ? servers : [ParseDnsAddress(defaultAddress)!];
     }
@@ -673,11 +673,16 @@ public partial class CoreConfigSingboxService
         }
         else
         {
-            // server.type = scheme.ToLower();
-
-            // remove "+local" suffix
-            // TODO: "+local" suffix decide server.detour = "direct" ?
-            server.type = scheme.Replace("+local", "", StringComparison.OrdinalIgnoreCase).ToLower();
+            const string localSuffix = "+local";
+            if (scheme.EndsWith(localSuffix, StringComparison.OrdinalIgnoreCase))
+            {
+                server.detour = Global.DirectTag;
+                server.type = scheme[..^localSuffix.Length].ToLowerInvariant();
+            }
+            else
+            {
+                server.type = scheme.ToLowerInvariant();
+            }
         }
 
         server.server = domain;

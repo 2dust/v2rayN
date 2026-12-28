@@ -35,6 +35,20 @@ public class JsonUtilsMetadataTests
     }
 
     [Test]
+    public async Task Serialize_RoutingRuleCollectionRootTypes()
+    {
+        var rule = new RulesItem { Id = "rule-1", Remarks = "sample" };
+        RulesItem[] array = [rule];
+        IReadOnlyList<RulesItem> readOnlyList = array;
+
+        var arrayJson = JsonUtils.Serialize(array, false);
+        var readOnlyListJson = JsonUtils.Serialize(readOnlyList, false);
+
+        await JsonUtils.Deserialize<List<RulesItem>>(arrayJson)![0].Remarks.Should().BeEqualTo("sample");
+        await JsonUtils.Deserialize<List<RulesItem>>(readOnlyListJson)![0].Remarks.Should().BeEqualTo("sample");
+    }
+
+    [Test]
     public async Task NodeAndCamelCaseSerialization_UseTheRequestedOptions()
     {
         var item = new WebDavItem { Url = "https://example.com" };

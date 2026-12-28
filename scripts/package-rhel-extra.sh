@@ -66,12 +66,18 @@ parse_args() {
 
   while [[ $# -gt 0 ]]; do
     case "$1" in
-      --with-core)   WITH_CORE="${2:-both}"; shift 2 ;;
-      --xray-ver)    XRAY_VER="${2:-}"; shift 2 ;;
-      --singbox-ver) SING_VER="${2:-}"; shift 2 ;;
-      --netcore)     FORCE_NETCORE=1; shift ;;
-      --arch)        ARCH_OVERRIDE="${2:-}"; shift 2 ;;
-      --buildfrom)   BUILD_FROM="${2:-}"; shift 2 ;;
+      --with-core|--xray-ver|--singbox-ver|--arch|--buildfrom)
+        [[ $# -ge 2 && "$2" != --* ]] || die "Missing value for $1."
+        case "$1" in
+          --with-core)   WITH_CORE="${2:-both}" ;;
+          --xray-ver)    XRAY_VER="$2" ;;
+          --singbox-ver) SING_VER="$2" ;;
+          --arch)        ARCH_OVERRIDE="$2" ;;
+          --buildfrom)   BUILD_FROM="$2" ;;
+        esac
+        shift 2
+        ;;
+      --netcore) FORCE_NETCORE=1; shift ;;
       *)
         [[ -n "${VERSION_ARG:-}" ]] || VERSION_ARG="$1"
         shift
