@@ -28,11 +28,6 @@
         <Setter Property="AllowAutoHide" Value="False" />
     </Style>
 
-    <Style Selector="FlyoutPresenter.column-filter">
-        <Setter Property="Padding" Value="4" />
-        <Setter Property="MinHeight" Value="0" />
-    </Style>
-
     <Style Selector="TabControl">
         <Setter Property="Theme" Value="{StaticResource LineTabControl}" />
     </Style>

@@ -23,9 +23,14 @@
             <StackPanel Width="240" Spacing="8">
                 <TextBlock FontWeight="SemiBold" Text="{Binding Label}" />
                 <ListBox MaxHeight="280" ItemsSource="{Binding Options}">
+                    <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                            <Setter Property="Padding" Value="2,0" />
+                        </Style>
+                    </ListBox.Styles>
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="filtering:IFilterDistinctValueOption">
-                            <Grid Margin="0,2" ColumnDefinitions="Auto,*,Auto">
+                            <Grid Margin="0,1" ColumnDefinitions="Auto,*,Auto">
                                 <CheckBox
                                     Padding="0"
                                     VerticalAlignment="Center"
@@ -84,6 +89,10 @@
         </DataTemplate>
     </UserControl.Resources>
     <UserControl.Styles>
+        <Style Selector="FlyoutPresenter.column-filter">
+            <Setter Property="Padding" Value="4" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
         <Style Selector="TextBlock.filter-header.active">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
