@@ -6,8 +6,8 @@ namespace ServiceLib.Manager;
 public sealed partial class CoreInfoManager
 {
     private static readonly Lazy<CoreInfoManager> _instance = new(() => new());
-    private static readonly TimeSpan _coreVersionCacheTtl = TimeSpan.FromMinutes(10);
-    private readonly ConcurrentDictionary<ECoreType, (SemanticVersion Version, DateTimeOffset ExpiresAt)> _coreVersionCache = new();
+    private readonly ConcurrentDictionary<ECoreType, SemanticVersion> _coreVersionCache = new();
+    private readonly SemaphoreSlim _coreVersionLock = new(1, 1);
     private List<CoreInfo>? _coreInfo;
     public static CoreInfoManager Instance => _instance.Value;
 
@@ -80,18 +80,53 @@ public sealed partial class CoreInfoManager
     [GeneratedRegex(@"v?(?<version>\d+\.\d+\.\d+(?:-[0-9a-zA-Z.-]+)?(?:\+[0-9a-zA-Z.-]+)?)", RegexOptions.IgnoreCase)]
     private static partial Regex SemVerRegex();
 
-    public void InvalidateCoreVersionCache(ECoreType coreType)
-    {
-        _coreVersionCache.TryRemove(coreType, out _);
-    }
-
     public async Task<SemanticVersion> GetCoreVersion(ECoreType coreType, CancellationToken cancellationToken = default)
     {
-        if (_coreVersionCache.TryGetValue(coreType, out var cached) && cached.ExpiresAt > DateTimeOffset.UtcNow)
+        if (_coreVersionCache.TryGetValue(coreType, out var cached))
         {
-            return cached.Version;
+            return cached;
         }
 
+        await _coreVersionLock.WaitAsync(cancellationToken);
+        try
+        {
+            if (_coreVersionCache.TryGetValue(coreType, out cached))
+            {
+                return cached;
+            }
+
+            var version = await ReadCoreVersion(coreType, cancellationToken);
+            _coreVersionCache[coreType] = version;
+            return version;
+        }
+        finally
+        {
+            _coreVersionLock.Release();
+        }
+    }
+
+    public async Task<SemanticVersion> RefreshCoreVersion(ECoreType coreType, CancellationToken cancellationToken = default)
+    {
+        await _coreVersionLock.WaitAsync(cancellationToken);
+        try
+        {
+            var version = await ReadCoreVersion(coreType, cancellationToken);
+            _coreVersionCache[coreType] = version;
+            return version;
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog($"Failed to get core version for {coreType}: {ex.Message}");
+            return SemanticVersion.Zero;
+        }
+        finally
+        {
+            _coreVersionLock.Release();
+        }
+    }
+
+    private async Task<SemanticVersion> ReadCoreVersion(ECoreType coreType, CancellationToken cancellationToken)
+    {
         var coreInfo = GetCoreInfo(coreType);
         if (coreInfo == null || coreInfo.VersionArg.IsNullOrEmpty())
         {
@@ -116,22 +151,7 @@ public sealed partial class CoreInfoManager
         {
             throw new FormatException($"Failed to parse version from output for {coreType}");
         }
-        var version = new SemanticVersion(match.Groups["version"].Value);
-        _coreVersionCache[coreType] = (version, DateTimeOffset.UtcNow + _coreVersionCacheTtl);
-        return version;
-    }
-
-    public async Task<SemanticVersion> GetCoreVersionOrZero(ECoreType coreType, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            return await GetCoreVersion(coreType, cancellationToken);
-        }
-        catch (Exception ex)
-        {
-            Logging.SaveLog($"Failed to get core version for {coreType}: {ex.Message}");
-            return SemanticVersion.Zero;
-        }
+        return new SemanticVersion(match.Groups["version"].Value);
     }
 
     public bool IsCheckUpdateSupported(ECoreType type)
