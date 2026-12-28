@@ -2112,4 +2112,10 @@
   <data name="TbBridge" xml:space="preserve">
     <value>Bridge</value>
   </data>
+  <data name="TbClosed" xml:space="preserve">
+    <value>Закрыто</value>
+  </data>
+  <data name="MsgGroupChainDuplicateNodeWarning" xml:space="preserve">
+    <value>В цепочке прокси {0} узел {1} повторяется не подряд. Рекомендуется проверить конфигурацию</value>
+  </data>
 </root>
