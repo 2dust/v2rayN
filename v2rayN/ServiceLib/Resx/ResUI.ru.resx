@@ -1026,8 +1026,14 @@
   <data name="TbSettingsMux4RayConcurrency" xml:space="preserve">
     <value>Лимит дочерних соединений Mux для Xray</value>
   </data>
+  <data name="TbSettingsMux4RayMaxReuseTimes" xml:space="preserve">
+    <value>Лимит повторных использований соединения Mux для Xray</value>
+  </data>
   <data name="TbSettingsMux4RayXudpConcurrency" xml:space="preserve">
     <value>Лимит дочерних XUDP-соединений Mux для Xray</value>
+  </data>
+  <data name="TbSettingsMux4RayXudpMaxReuseTimes" xml:space="preserve">
+    <value>Лимит повторных использований XUDP-соединения Mux для Xray</value>
   </data>
   <data name="TbSettingsMux4RayXudpProxyUDP443" xml:space="preserve">
     <value>Обработка UDP443 (QUIC) в Mux для Xray</value>
@@ -2069,5 +2075,41 @@
   </data>
   <data name="TbRuleFieldOutboundTag" xml:space="preserve">
     <value>Исходящий тег</value>
+  </data>
+  <data name="TbRuleFieldAll" xml:space="preserve">
+    <value>Все</value>
+  </data>
+  <data name="TbSettingsMux4Sbox" xml:space="preserve">
+    <value>Настройки Mux для sing-box</value>
+  </data>
+  <data name="TbSettingsMux4SboxMaxConnections" xml:space="preserve">
+    <value>Максимальное число соединений</value>
+  </data>
+  <data name="TbSettingsMux4SboxMinStreams" xml:space="preserve">
+    <value>Минимальное число потоков</value>
+  </data>
+  <data name="TbSettingsMux4SboxMaxStreams" xml:space="preserve">
+    <value>Максимальное число потоков</value>
+  </data>
+  <data name="TbSettingsMux4SboxPadding" xml:space="preserve">
+    <value>Заполнение (padding)</value>
+  </data>
+  <data name="MsgMuxNotSupport4Ray" xml:space="preserve">
+    <value>{0} не поддерживает Mux в Xray, будут использоваться обычные соединения</value>
+  </data>
+  <data name="MsgMuxNotSupport4Sbox" xml:space="preserve">
+    <value>{0} не поддерживает Mux в sing-box, будут использоваться обычные соединения</value>
+  </data>
+  <data name="MsgMuxMaxStreamsIgnored" xml:space="preserve">
+    <value>Mux использует режим максимального числа соединений, максимальное число потоков ({0}) будет проигнорировано</value>
+  </data>
+  <data name="MsgMuxMinStreamsRequiresMaxConnections" xml:space="preserve">
+    <value>Минимальное число потоков Mux ({0}) будет проигнорировано: для него требуется максимальное число соединений больше 0</value>
+  </data>
+  <data name="MsgMuxMinStreamsIgnored" xml:space="preserve">
+    <value>Mux использует режим максимального числа потоков, минимальное число потоков ({0}) будет проигнорировано</value>
+  </data>
+  <data name="TbBridge" xml:space="preserve">
+    <value>Bridge</value>
   </data>
 </root>
