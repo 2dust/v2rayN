@@ -1,13 +1,15 @@
-# Xray with Whisper
+# Xray with Whisper and Echo
 
 The Xray that this fork of v2rayN ships: XTLS/Xray-core at the release named in
-`build.sh`, plus one TCP mask, `whisper`. It carries a RAW connection, with
-REALITY, TLS and Vision inside it, in UDP packets that read as DNS queries and
-answers. The server is the `whisper` branch of the V2bX fork
-(`docs/whisper.md` there). Stock Xray and sing-box cannot connect to it.
+`build.sh`, plus two TCP masks. Both carry a RAW connection, with REALITY, TLS
+and Vision inside it: `whisper` in UDP packets that read as DNS queries and
+answers, `echo` in pings (ICMP echo requests and replies). The server is a V2bX
+that has them; the `whisper` branch of the V2bX fork has Whisper only. Stock
+Xray and sing-box cannot connect to it.
 
 ```json
 "finalmask": { "tcp": [ { "type": "whisper", "settings": { "domain": "cdn.akamai.net", "mtu": 1400, "key": "..." } } ] }
+"finalmask": { "tcp": [ { "type": "echo", "settings": { "mtu": 1400, "key": "..." } } ] }
 ```
 
 `domain` must be the server's. `key` is the server's public key: with it, the
@@ -17,7 +19,7 @@ refused without the key.
 
 | | |
 | --- | --- |
-| `whisper/` | The tunnel. A copy of V2bX's `common/whisper`: change both together, the workflow compares them. |
+| `whisper/` | The tunnel. A copy of `common/whisper` of V2bX, whose format it has to keep: the workflow connects it to the V2bX fork. |
 | `mask/` | The Xray mask around it. Goes to `transport/internet/finalmask/whisper`. |
 | `xray.patch` | Lets a mask make the connection itself, registers this one, and allows plain VLESS through it when the key is set. |
 | `build.sh` | `build.sh test`, `build.sh windows/amd64 OUT` |
@@ -25,12 +27,27 @@ refused without the key.
 To move to a newer Xray, change `ref` and `commit` in `build.sh` and run
 `build.sh test`.
 
+## Echo
+
+- IPv4 only. ICMP has no ports: the port of the server only tells its nodes
+  apart, and has to be the one of the node.
+- Windows: through the system's own ping (`IcmpSendEcho2Ex`), so it needs no
+  administrator and no firewall rule. Linux: a ping socket, which
+  distributions allow every user (`net.ipv4.ping_group_range`), or else a raw
+  socket, as root.
+- Windows takes one reply for each ping, as strict firewalls do. The client
+  therefore sends about as many small pings as it receives packets, and a
+  download costs about 3 % of its size in upload.
+- In TUN mode, pings that the TUN takes in do not come out towards the server.
+  Echo goes past the adapters named `singbox_tun` and `xray_tun`.
+
 ## In v2rayN
 
 - Share link (`V2bX whisper` on the server prints the last part):
   `vless://UUID@SERVER:53?type=tcp&security=none&encryption=none&headerType=whisper&host=cdn.akamai.net&path=PUBLIC_KEY#name`
-- By hand: network `raw`, header type `whisper`, the domain in the host field
-  (empty for the default) and the server's public key in the path field.
+  For Echo: `headerType=echo&path=PUBLIC_KEY`, and no host.
+- By hand: network `raw`, header type `whisper` or `echo`, the domain in the host field
+  (Whisper; empty for the default) and the server's public key in the path field.
 - A link may carry the mask itself in `fm` instead, URL-encoded.
 - The node's core must be Xray.
 - In TUN mode the core's own packets to port 53 are let out instead of being

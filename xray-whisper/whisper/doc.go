@@ -26,6 +26,8 @@
 // client without the key is safe only from someone who reads along, and has to
 // settle who the server is by what runs inside.
 //
+// The packets can also be dressed as pings: echo.go.
+//
 // v2rayN's Xray build carries a copy of this package (xray-whisper/whisper in
 // that repository). The two ends must agree on the wire format and on the ALPN
 // below: change both together.

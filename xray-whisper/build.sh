@@ -2,7 +2,9 @@
 # Builds Xray with the Whisper mask: the pinned release of XTLS/Xray-core, the
 # files of this folder, and a small patch that makes room for them.
 #
-#   build.sh test                 run the tests
+#   build.sh test                 run the tests; with sudo where there is one: a server of
+#                                 Echo needs root
+#   build.sh test-windows OUT     build the test of Echo on Windows into OUT
 #   build.sh linux/amd64 OUT      build the program for a platform into OUT
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
@@ -29,10 +31,20 @@ cd "$src"
 
 if [[ $platform == test ]]; then
   go vet ./common/whisper ./transport/internet/finalmask/whisper ./infra/conf
-  go test -race -count=1 ./common/whisper
+  root=()
+  if [[ $(id -u) != 0 ]] && sudo -n true 2> /dev/null; then
+    root=(-exec "sudo -n -E")
+  fi
+  go test -race -count=1 "${root[@]}" ./common/whisper
   # Without the race detector: Xray's own Vision code has a race, which it
   # reports for Vision over plain TCP as well.
-  go test -count=1 ./transport/internet/finalmask/whisper ./transport/internet ./infra/conf
+  go test -count=1 "${root[@]}" ./transport/internet/finalmask/whisper ./transport/internet ./infra/conf
+  exit
+fi
+
+if [[ $platform == test-windows ]]; then
+  GOOS=windows go vet ./common/whisper
+  GOOS=windows CGO_ENABLED=0 go test -c -o "$out/whisper-test.exe" ./common/whisper
   exit
 fi
 

@@ -41,7 +41,8 @@ type path struct {
 	down  atomic.Int64
 	up    atomic.Int64
 	seen  func(b []byte, answer bool)
-	lines [2]chan delayed // keep the order, as a real path nearly does
+	drop  func(b []byte, answer bool) bool // what a firewall on the way refuses
+	lines [2]chan delayed                  // keep the order, as a real path nearly does
 	done  chan struct{}
 }
 
@@ -103,7 +104,7 @@ func (p *path) pass(b []byte, dir int, write func([]byte)) {
 	if p.seen != nil {
 		p.seen(b, dir == 1)
 	}
-	if mrand.Uint64N(1e6) < p.loss.Load() {
+	if p.drop != nil && p.drop(b, dir == 1) || mrand.Uint64N(1e6) < p.loss.Load() {
 		return
 	}
 	wait := p.delay
@@ -152,8 +153,11 @@ func (p *path) run() {
 				b := make([]byte, 65535)
 				for {
 					n, err := out.Read(b)
-					if err != nil {
+					if errors.Is(err, net.ErrClosed) {
 						return
+					}
+					if err != nil {
+						continue // "port unreachable": a real path goes on
 					}
 					p.down.Add(int64(n))
 					p.pass(b[:n], 1, func(c []byte) { p.front.WriteToUDPAddrPort(c, from) })
@@ -450,11 +454,11 @@ func TestStrangersGetNoAnswer(t *testing.T) {
 	junk := make([]byte, 1200)
 	for _, b := range [][]byte{
 		{}, {1}, make([]byte, 12), make([]byte, 600),
-		bytes.Clone(other.seal(buf, 7, false, junk)),
-		bytes.Clone(ours.seal(buf, 7, true, junk)),        // an answer
-		bytes.Clone(ours.seal(buf, 7, false, nil)),        // a spare query of nobody's
-		bytes.Clone(ours.seal(buf, 7, false, junk))[:600], // cut short
-		bytes.Clone(ours.seal(buf, 7, false, junk)),       // not QUIC
+		bytes.Clone(other.seal(buf, head{id: 7}, false, junk)),
+		bytes.Clone(ours.seal(buf, head{id: 7}, true, junk)),        // an answer
+		bytes.Clone(ours.seal(buf, head{id: 7}, false, nil)),        // a spare query of nobody's
+		bytes.Clone(ours.seal(buf, head{id: 7}, false, junk))[:600], // cut short
+		bytes.Clone(ours.seal(buf, head{id: 7}, false, junk)),       // not QUIC
 	} {
 		c.Write(b)
 	}
@@ -506,14 +510,14 @@ func TestConfigIsChecked(t *testing.T) {
 func TestWireFormatIsStable(t *testing.T) {
 	cd, _ := newCodec("")
 	frame := []byte("the frame, 0123456789")
-	pkt := cd.seal(make([]byte, 2048), 0xbeef, false, frame)
+	pkt := cd.seal(make([]byte, 2048), head{id: 0xbeef}, false, frame)
 	const want = "beef010000010000000000010363646e06616b616d6169036e6574000001000100002904d0000000000019000c0015b403aa44cb05312f8cfe4748514b01c93ab49ea442"
 	if got := hex.EncodeToString(pkt); got != want {
 		t.Errorf("wire format changed: %s", got)
 	}
-	got, id, err := cd.open(pkt, false)
-	if err != nil || id != 0xbeef || !bytes.Equal(got, frame) {
-		t.Fatalf("%q %x %v", got, id, err)
+	got, h, err := cd.open(pkt, false)
+	if err != nil || h.id != 0xbeef || !bytes.Equal(got, frame) {
+		t.Fatalf("%q %x %v", got, h, err)
 	}
 }
 

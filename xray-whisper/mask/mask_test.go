@@ -16,12 +16,14 @@ import (
 	"io"
 	"math/big"
 	"net"
+	"net/netip"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	xnet "github.com/xtls/xray-core/common/net"
+	tunnel "github.com/xtls/xray-core/common/whisper"
 	"github.com/xtls/xray-core/core"
 	"github.com/xtls/xray-core/infra/conf"
 	_ "github.com/xtls/xray-core/main/distro/all"
@@ -207,10 +209,29 @@ func TestVLESSThroughWhisper(t *testing.T) {
 	}
 }
 
+// The same through pings, to a server found by its name.
+func TestVLESSThroughEcho(t *testing.T) {
+	pc, err := tunnel.ListenEcho(netip.Addr{}, 1)
+	if err != nil {
+		t.Skip(err) // needs root
+	}
+	pc.Close()
+	to, port := echo(t), freePort(t)
+	instance(t, fmt.Sprintf(`{"log":{"loglevel":"none"},"inbounds":[{"listen":"127.0.0.1","port":%d,"protocol":"vless","settings":{"clients":[{"id":%q}],"decryption":"none"},"streamSettings":{"network":"raw","finalmask":{"tcp":[{"type":"echo"}]}}}],"outbounds":[{"protocol":"freedom","settings":{"finalRules":[{"action":"allow","ip":["127.0.0.0/8"]}]}}]}`,
+		port, uuid))
+	for _, sockopt := range []string{`{}`, `{"interface":"lo"}`} {
+		client := instance(t, fmt.Sprintf(`{"log":{"loglevel":"none"},"outbounds":[{"protocol":"vless","settings":{"address":"localhost","port":%d,"id":%q,"encryption":"none"},"streamSettings":{"network":"raw","sockopt":%s,"finalmask":{"tcp":[{"type":"echo"}]}}}]}`,
+			port, uuid, sockopt))
+		for range 3 {
+			pass(t, client, to, 500<<10)
+		}
+	}
+}
+
 func TestSettingsAreChecked(t *testing.T) {
-	for _, s := range []string{`{"mtu":900}`, `{"domain":"a b"}`} {
+	for s, mask := range map[string]string{`{"mtu":900}`: "whisper", `{"domain":"a b"}`: "whisper", `{"mtu":901}`: "echo"} {
 		var c conf.Config
-		raw := fmt.Sprintf(`{"outbounds":[{"protocol":"freedom","streamSettings":{"finalmask":{"tcp":[{"type":"whisper","settings":%s}]}}}]}`, s)
+		raw := fmt.Sprintf(`{"outbounds":[{"protocol":"freedom","streamSettings":{"finalmask":{"tcp":[{"type":%q,"settings":%s}]}}}]}`, mask, s)
 		if err := json.Unmarshal([]byte(raw), &c); err != nil {
 			t.Fatal(err)
 		}
@@ -223,18 +244,24 @@ func TestSettingsAreChecked(t *testing.T) {
 // Xray refuses VLESS without TLS to a public address. Whisper with the
 // server's key is as good as TLS; without it, it is not.
 func TestKeyStandsInForTLS(t *testing.T) {
+	for _, mask := range []string{"whisper", "echo"} {
+		testKeyStandsInForTLS(t, mask)
+	}
+}
+
+func testKeyStandsInForTLS(t *testing.T, mask string) {
 	for settings, ok := range map[string]bool{
 		`{"key":"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"}`: true,
 		`{"key":"short"}`: false,
 		`{}`:              false,
 	} {
 		var c conf.Config
-		raw := fmt.Sprintf(`{"outbounds":[{"protocol":"vless","settings":{"address":"8.8.8.8","port":53,"id":%q,"encryption":"none"},"streamSettings":{"network":"raw","finalmask":{"tcp":[{"type":"whisper","settings":%s}]}}}]}`, uuid, settings)
+		raw := fmt.Sprintf(`{"outbounds":[{"protocol":"vless","settings":{"address":"8.8.8.8","port":53,"id":%q,"encryption":"none"},"streamSettings":{"network":"raw","finalmask":{"tcp":[{"type":%q,"settings":%s}]}}}]}`, uuid, mask, settings)
 		if err := json.Unmarshal([]byte(raw), &c); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := c.Build(); (err == nil) != ok {
-			t.Errorf("%s: %v", settings, err)
+			t.Errorf("%s %s: %v", mask, settings, err)
 		}
 	}
 }

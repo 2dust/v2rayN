@@ -459,7 +459,7 @@ public partial class AddServerWindow : WindowBase<AddServerViewModel>
 
         var rawHeaderType = cmbHeaderTypeRaw.SelectedItem?.ToString();
         var showRawHttpFields = network == nameof(ETransport.raw)
-                                && rawHeaderType is Global.RawHeaderHttp or Global.RawHeaderWhisper;
+                                && rawHeaderType is Global.RawHeaderHttp or Global.RawHeaderWhisper or Global.RawHeaderEcho;
         gridTransportRawHttp.IsVisible = showRawHttpFields;
     }
 }

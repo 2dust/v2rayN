@@ -41,6 +41,12 @@ type Config struct {
 	Domain string // the name the queries ask for; "" = DefaultDomain
 	MTU    int    // the largest IP packet to put on the network; 0 = DefaultMTU
 
+	// Echo dresses the packets as pings instead of DNS (echo.go). There is no
+	// domain then. Port tells the nodes of a server apart and must be the same
+	// on both ends.
+	Echo bool
+	Port uint16
+
 	// PrivateKey is the server's key; "" = a new one at each start, which
 	// clients cannot check.
 	PrivateKey string
@@ -54,11 +60,17 @@ type Config struct {
 	Tune func(*quic.Conn)
 }
 
-// check returns the codec and the largest QUIC packet.
-func (c Config) check() (*codec, uint16, error) {
-	cd, err := newCodec(c.Domain)
-	if err != nil {
-		return nil, 0, err
+// check returns the dress and the largest QUIC packet.
+func (c Config) check() (dress, uint16, error) {
+	var d dress = echoDress{c.Port}
+	headers := 20 // IPv4's; ICMP's is the dress's own
+	if !c.Echo {
+		cd, err := newCodec(c.Domain)
+		if err != nil {
+			return nil, 0, err
+		}
+		// The outer headers are counted for IPv6.
+		d, headers = cd, 40+8
 	}
 	for _, k := range []string{c.PrivateKey, c.PublicKey} {
 		if k != "" {
@@ -71,12 +83,11 @@ func (c Config) check() (*codec, uint16, error) {
 	if mtu == 0 {
 		mtu = DefaultMTU
 	}
-	// The outer headers are counted for IPv6. QUIC takes no less than 1200.
-	size := mtu - 40 - 8 - cd.overhead()
-	if mtu > MaxMTU || size < 1200 {
+	size := mtu - headers - d.overhead()
+	if mtu > MaxMTU || size < 1200 { // QUIC takes no less
 		return nil, 0, errors.New("whisper: the mtu must be between 1300 and 1500, and more than 1300 with a long domain")
 	}
-	return cd, uint16(size), nil
+	return d, uint16(size), nil
 }
 
 // Validate reports whether a configuration can be used.
@@ -138,6 +149,9 @@ func (c *Conn) Close() error {
 
 // tcpAddr gives a UDP address the type that callers expect of a stream.
 func tcpAddr(a net.Addr) net.Addr {
+	if e, ok := a.(*echoPeer); ok {
+		return &net.TCPAddr{IP: e.ip.AsSlice(), Port: int(uint16(e.flow))}
+	}
 	if u, ok := a.(*net.UDPAddr); ok {
 		ip := u.IP
 		if v4 := ip.To4(); v4 != nil {

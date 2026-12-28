@@ -1,0 +1,259 @@
+package whisper
+
+import (
+	"context"
+	"encoding/binary"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/netip"
+	"os"
+	"os/exec"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+	"golang.zx2c4.com/wintun"
+)
+
+// Echo through Windows' own ICMP. The server is this process, behind a virtual
+// network adapter: Windows routes the pings into it, and what comes out of it
+// is taken for the network. Needs an administrator and wintun.dll beside the
+// test program: ECHO_WINTUN=1.
+
+const (
+	winServer = "10.97.0.9:53"
+	winSource = "10.97.0.1"
+)
+
+// adapter is the network with a server in it, as an echoIO.
+type adapter struct {
+	session wintun.Session
+	late    chan lateMessage // to the client, after a delay
+}
+
+type lateMessage struct {
+	at  time.Time
+	pkt []byte
+}
+
+func newAdapter(t *testing.T, name string, address string) *wintun.Adapter {
+	t.Helper()
+	a, err := wintun.CreateAdapter(name, "Echo test", nil)
+	if err != nil {
+		t.Fatal(name, err)
+	}
+	t.Cleanup(func() { a.Close() })
+	run(t, "netsh", "interface", "ipv4", "set", "address", "name="+name, "static", address, "255.255.255.0")
+	return a
+}
+
+func run(t *testing.T, name string, args ...string) string {
+	t.Helper()
+	out, err := exec.Command(name, args...).CombinedOutput()
+	if err != nil {
+		t.Fatalf("%s %v: %v\n%s", name, args, err, out)
+	}
+	return string(out)
+}
+
+func (a *adapter) read(b []byte) ([]byte, netip.Addr, netip.Addr, error) {
+	var none netip.Addr
+	for {
+		p, err := a.session.ReceivePacket()
+		if errors.Is(err, windows.ERROR_NO_MORE_ITEMS) {
+			_, _ = windows.WaitForSingleObject(a.session.ReadWaitEvent(), 1000)
+			continue
+		}
+		if err != nil {
+			return nil, none, none, net.ErrClosed
+		}
+		n := copy(b, p)
+		a.session.ReleaseReceivePacket(p)
+		if n < 28 || b[0]>>4 != 4 || b[9] != 1 {
+			continue
+		}
+		h := int(b[0]&15) * 4
+		return b[h:n], netip.AddrFrom4([4]byte(b[12:16])), netip.AddrFrom4([4]byte(b[16:20])), nil
+	}
+}
+
+func (a *adapter) write(msg []byte, from, to netip.Addr) error {
+	pkt := make([]byte, 20+len(msg))
+	pkt[0], pkt[8], pkt[9] = 0x45, 64, 1
+	binary.BigEndian.PutUint16(pkt[2:4], uint16(len(pkt)))
+	src, dst := from.As4(), to.As4()
+	copy(pkt[12:16], src[:])
+	copy(pkt[16:20], dst[:])
+	binary.BigEndian.PutUint16(pkt[10:12], icmpChecksum(pkt[:20]))
+	copy(pkt[20:], msg)
+	select {
+	case a.late <- lateMessage{time.Now().Add(winDelay), pkt}:
+	default:
+	}
+	return nil
+}
+
+const winDelay = 40 * time.Millisecond
+
+func (a *adapter) deliver() {
+	for m := range a.late {
+		if d := time.Until(m.at); d > 0 {
+			time.Sleep(d)
+		}
+		p, err := a.session.AllocateSendPacket(len(m.pkt))
+		if err != nil {
+			continue
+		}
+		copy(p, m.pkt)
+		a.session.SendPacket(p)
+	}
+}
+
+func (a *adapter) Close() error { return nil }
+
+func TestEchoOnWindows(t *testing.T) {
+	if os.Getenv("ECHO_WINTUN") == "" {
+		t.Skip("set ECHO_WINTUN=1")
+	}
+	outside := newAdapter(t, "echo_test", winSource)
+	session, err := outside.StartSession(8 << 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	network := &adapter{session: session, late: make(chan lateMessage, 1<<16)}
+	go network.deliver()
+	h := newEchoHub(network)
+	l := listenEcho(t, h, Config{Port: 53})
+	go serveEcho(l)
+
+	// Windows takes a moment to have a new address ready.
+	for end := time.Now().Add(20 * time.Second); ; time.Sleep(500 * time.Millisecond) {
+		out, err := exec.Command("ping", "-n", "1", "-w", "1000", "10.97.0.9").CombinedOutput()
+		if err == nil && strings.Contains(string(out), "TTL=") {
+			t.Logf("an ordinary ping is answered")
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatalf("no answer to a ping: %v\n%s", err, out)
+		}
+	}
+	t.Log(run(t, "netsh", "advfirewall", "show", "allprofiles", "state"))
+
+	t.Run("alone", func(t *testing.T) { t.Log(windowsClient(t)) })
+	t.Run("without an administrator", func(t *testing.T) {
+		token := plainUser(t)
+		cmd := exec.Command(os.Args[0], "-test.run", "^TestEchoWindowsClient$", "-test.v")
+		cmd.Env = append(os.Environ(), "ECHO_CLIENT=1")
+		cmd.SysProcAttr = &syscall.SysProcAttr{Token: syscall.Token(token)}
+		out, err := cmd.CombinedOutput()
+		t.Logf("%s", out)
+		if err != nil || !strings.Contains(string(out), "administrator: false") {
+			t.Fatal(err)
+		}
+	})
+	t.Run("past a TUN", func(t *testing.T) {
+		if got := aroundTUN(netip.MustParseAddr("10.97.0.9")); got.IsValid() {
+			t.Errorf("without a TUN, a source of %v", got)
+		}
+		newAdapter(t, "singbox_tun", "10.98.0.1")
+		run(t, "netsh", "interface", "ipv4", "add", "route", "10.97.0.0/25", "singbox_tun", "metric=0", "store=active")
+		if got := aroundTUN(netip.MustParseAddr("10.97.0.9")); got.String() != winSource {
+			t.Fatalf("with a TUN in the way, a source of %v", got)
+		}
+		t.Log(windowsClient(t))
+	})
+
+	for end := time.Now().Add(5 * time.Second); ; time.Sleep(100 * time.Millisecond) {
+		pings.RLock()
+		n := len(pings.pingers)
+		pings.RUnlock()
+		if n == 0 {
+			break
+		}
+		if time.Now().After(end) {
+			t.Fatalf("%d threads are left", n)
+		}
+	}
+}
+
+func TestEchoWindowsClient(t *testing.T) {
+	if os.Getenv("ECHO_CLIENT") == "" {
+		t.Skip("the other test runs this")
+	}
+	t.Logf("administrator: %v", windows.GetCurrentProcessToken().IsElevated() && isAdmin())
+	t.Log(windowsClient(t))
+}
+
+func windowsClient(t *testing.T) string {
+	t.Helper()
+	var client Client
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	open := func(ctx context.Context) (net.Conn, error) {
+		return DialEcho(ctx, netip.MustParseAddrPort(winServer), EchoOptions{})
+	}
+	cfg := Config{Echo: true, Port: 53, Tune: bbr}
+	start := time.Now()
+	c, err := client.Dial(ctx, "k", cfg, open)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opened := time.Since(start)
+	echoes(t, c, 1<<20)
+	c.Close()
+
+	const size = 64 << 20
+	if c, err = client.Dial(ctx, "k", cfg, open); err != nil {
+		t.Fatal(err)
+	}
+	start = time.Now()
+	c.SetDeadline(start.Add(60 * time.Second))
+	go func() {
+		b := make([]byte, 64<<10)
+		for range size / len(b) {
+			if _, err := c.Write(b); err != nil {
+				return
+			}
+		}
+	}()
+	if n, err := io.CopyN(io.Discard, c, size); err != nil {
+		t.Fatalf("after %d bytes: %v", n, err)
+	}
+	speed := size * 8 / 1e6 / time.Since(start).Seconds()
+	c.Close()
+	client.tunnels["k"].tunnel.close()
+	return fmt.Sprintf("opened in %v; %.0f Mbit/s each way at once, over %v", opened.Round(time.Millisecond), speed, winDelay)
+}
+
+func isAdmin() bool {
+	sid, err := windows.CreateWellKnownSid(windows.WinBuiltinAdministratorsSid)
+	if err != nil {
+		return false
+	}
+	ok, err := windows.Token(0).IsMember(sid)
+	return err == nil && ok
+}
+
+// plainUser returns this user's token without the administrator's rights, as
+// programs get it that are started without elevation.
+func plainUser(t *testing.T) windows.Token {
+	t.Helper()
+	const luaToken = 4
+	var token, plain windows.Token
+	if err := windows.OpenProcessToken(windows.CurrentProcess(), windows.TOKEN_ALL_ACCESS, &token); err != nil {
+		t.Fatal(err)
+	}
+	defer token.Close()
+	r, _, err := windows.NewLazySystemDLL("advapi32.dll").NewProc("CreateRestrictedToken").Call(
+		uintptr(token), luaToken, 0, 0, 0, 0, 0, 0, uintptr(unsafe.Pointer(&plain)))
+	if r == 0 {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { plain.Close() })
+	return plain
+}

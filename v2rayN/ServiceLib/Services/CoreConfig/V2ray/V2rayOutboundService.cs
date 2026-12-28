@@ -277,7 +277,8 @@ public partial class CoreConfigV2rayService
             var kcpSeed = string.Empty;
             var kcpMtu = 0;
             var headerType = string.Empty;
-            string? whisperDomain = null;
+            string? whisperType = null;
+            var whisperDomain = string.Empty;
             var whisperKey = string.Empty;
             var xhttpExtra = string.Empty;
             switch (network)
@@ -286,10 +287,11 @@ public partial class CoreConfigV2rayService
                     host = transport.Host?.TrimEx() ?? string.Empty;
                     path = transport.Path?.TrimEx() ?? string.Empty;
                     headerType = transport.RawHeaderType?.TrimEx() ?? string.Empty;
-                    if (headerType == Global.RawHeaderWhisper)
+                    if (headerType is Global.RawHeaderWhisper or Global.RawHeaderEcho)
                     {
                         // The host is Whisper's domain, not a name for TLS to fall back on, and
                         // the path is the server's key.
+                        whisperType = headerType;
                         whisperDomain = host;
                         whisperKey = path;
                         host = path = string.Empty;
@@ -741,9 +743,9 @@ public partial class CoreConfigV2rayService
             {
                 streamSettings.finalmask = JsonUtils.ParseJson(_node.Finalmask) as JsonObject;
             }
-            if (whisperDomain != null)
+            if (whisperType != null)
             {
-                streamSettings.finalmask = WhisperMask.AddTo(streamSettings.finalmask, whisperDomain, whisperKey);
+                streamSettings.finalmask = WhisperMask.AddTo(streamSettings.finalmask, whisperType, whisperDomain, whisperKey);
             }
         }
         catch (Exception ex)

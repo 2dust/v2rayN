@@ -102,6 +102,31 @@ public class WhisperTests
         await InsecureNodeChecker.IsInsecure(VLESSFmt.Resolve(link + "#whisper", out _)!, ECoreType.Xray).Should().BeTrue();
     }
 
+    /// <summary>The link that "V2bX whisper" prints the end of.</summary>
+    [Test]
+    public async Task EchoLink_ShouldBecomeTheEchoMask()
+    {
+        const string key = "A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg";
+        const string link = "vless://01234567-89ab-cdef-0123-456789abcdef@8.8.8.8:53?type=tcp&security=none&encryption=none"
+                            + "&headerType=echo";
+
+        var node = VLESSFmt.Resolve($"{link}&path={key}#echo", out _)!;
+        await WhisperMask.TypeOf(node).Should().BeEqualTo("echo");
+        await WhisperMask.TypeOf(VLESSFmt.Resolve(VLESSFmt.ToUri(node)!, out _)).Should().BeEqualTo("echo");
+        await InsecureNodeChecker.IsInsecure(node, ECoreType.Xray).Should().BeFalse();
+        await InsecureNodeChecker.IsInsecure(VLESSFmt.Resolve(link + "#echo", out _)!, ECoreType.Xray).Should().BeTrue();
+        await NodeValidator.Validate(node, ECoreType.Xray).Success.Should().BeTrue();
+        await NodeValidator.Validate(node, ECoreType.sing_box).Success.Should().BeFalse();
+
+        node.IndexId = "n-echo";
+        node.CoreType = ECoreType.Xray;
+        var masks = StreamSettings(await Generate(CoreConfigTestFactory.CreateConfig(ECoreType.Xray), node))["finalmask"]!["tcp"]!.AsArray();
+        await masks.Count.Should().BeEqualTo(1);
+        await masks[0]!["type"]!.GetValue<string>().Should().BeEqualTo("echo");
+        await masks[0]!["settings"]!["key"]!.GetValue<string>().Should().BeEqualTo(key);
+        await (masks[0]!["settings"]!["domain"] == null).Should().BeTrue();
+    }
+
     [Test]
     public async Task IsUsedBy_ShouldRecognizeBothForms()
     {

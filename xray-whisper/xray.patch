@@ -1,5 +1,5 @@
 diff --git a/infra/conf/transport_finalmask.go b/infra/conf/transport_finalmask.go
-index ad51b69..63be0d9 100644
+index ad51b69..b3b0df9 100644
 --- a/infra/conf/transport_finalmask.go
 +++ b/infra/conf/transport_finalmask.go
 @@ -35,6 +35,7 @@ import (
@@ -10,15 +10,16 @@ index ad51b69..63be0d9 100644
  	"github.com/xtls/xray-core/transport/internet/finalmask/xdns"
  	"github.com/xtls/xray-core/transport/internet/finalmask/xicmp"
  	"github.com/xtls/xray-core/transport/internet/finalmask/xmc"
-@@ -87,6 +88,7 @@ var (
+@@ -87,6 +88,8 @@ var (
  		"fragment":       func() interface{} { return new(FragmentMask) },
  		"sudoku":         func() interface{} { return new(Sudoku) },
  		"xmc":            func() interface{} { return new(XMC) },
 +		"whisper":        func() interface{} { return new(Whisper) },
++		"echo":           func() interface{} { return new(Echo) },
  	}, "type", "settings")
  
  	udpmaskLoader = NewJSONConfigLoader(ConfigCreatorCache{
-@@ -104,6 +106,21 @@ var (
+@@ -104,6 +107,35 @@ var (
  	}, "type", "settings")
  )
  
@@ -37,11 +38,25 @@ index ad51b69..63be0d9 100644
 +	return config, nil
 +}
 +
++// Echo carries the TCP connection inside pings.
++type Echo struct {
++	MTU uint32 `json:"mtu"`
++	Key string `json:"key"`
++}
++
++func (c *Echo) Build() (proto.Message, error) {
++	config := &whisper.Config{Echo: true, Mtu: c.MTU, Key: c.Key}
++	if err := config.Validate(); err != nil {
++		return nil, err
++	}
++	return config, nil
++}
++
  type ProxyProtocol struct {
  	Version uint32 `json:"version"`
  }
 diff --git a/infra/conf/xray.go b/infra/conf/xray.go
-index 1515948..e3e90b5 100644
+index 1515948..be23dbb 100644
 --- a/infra/conf/xray.go
 +++ b/infra/conf/xray.go
 @@ -21,6 +21,7 @@ import (
@@ -56,7 +71,7 @@ index 1515948..e3e90b5 100644
  	return !geodata.GetPrivateDomainMatcher().MatchAny(domain)
  }
  
-+// whisperIsSecure reports whether the connection goes through Whisper to a
++// whisperIsSecure reports whether the connection goes through Whisper or Echo to a
 +// server whose key is checked: that is encryption and authentication, as TLS.
 +func whisperIsSecure(s *internet.StreamConfig) bool {
 +	if s == nil || len(s.Tcpmasks) == 0 {
@@ -81,22 +96,68 @@ index 1515948..e3e90b5 100644
  	if vlessCfg, ok := rawConfig.(*VLessOutboundConfig); ok {
  		if vlessCfg.Encryption != "" && vlessCfg.Encryption != "none" {
 diff --git a/transport/internet/finalmask.go b/transport/internet/finalmask.go
-index e3d17bd..84889cb 100644
+index e3d17bd..e6b9cec 100644
 --- a/transport/internet/finalmask.go
 +++ b/transport/internet/finalmask.go
-@@ -128,10 +128,23 @@ func (fm FinalMask) maskDialer() *MaskDialer {
- 	}
+@@ -4,6 +4,7 @@ import (
+ 	"context"
+ 	"fmt"
+ 	"slices"
++	"syscall"
+ 
+ 	"github.com/xtls/xray-core/common"
+ 	"github.com/xtls/xray-core/common/buf"
+@@ -22,6 +23,11 @@ type MaskDialer struct {
+ 	Source   net.Addr
+ 	DialTCP  func(context.Context, net.Destination) (net.Conn, error)
+ 	DialUDP  func(context.Context, net.Destination) (net.PacketConn, net.Addr, error)
++
++	// For masks that open a socket of another kind: the interface to leave by,
++	// if one is set, and what prepares the socket as those of DialUDP.
++	Interface string
++	Control   func(network, address string, c syscall.RawConn) error
  }
  
+ func (d *MaskDialer) Owner() context.Context {
+@@ -124,14 +130,48 @@ func (fm FinalMask) maskDialer() *MaskDialer {
+ 		DialTCP: func(ctx context.Context, dest net.Destination) (net.Conn, error) {
+ 			return DialSystem(ctx, dest, fm.SocketSettings)
+ 		},
+-		DialUDP: fm.dialBaseUDPPacket,
++		DialUDP:   fm.dialBaseUDPPacket,
++		Interface: fm.SocketSettings.GetInterface(),
++		Control:   fm.control,
++	}
++}
++
++func (fm FinalMask) control(network, address string, c syscall.RawConn) error {
++	for _, ctl := range Controllers {
++		if err := ctl(network, address, c); err != nil {
++			return err
++		}
++	}
++	if fm.SocketSettings == nil {
++		return nil
++	}
++	var opt error
++	err := c.Control(func(fd uintptr) {
++		opt = applyOutboundSocketOptions(network, address, fd, fm.SocketSettings)
++	})
++	if opt != nil {
++		return opt
++	}
++	return err
++}
++
 +// replacesTCP reports whether the first TCP mask makes its connection itself.
 +func (fm FinalMask) replacesTCP() bool {
 +	if len(fm.tcpMasks) == 0 {
 +		return false
-+	}
+ 	}
 +	_, ok := fm.tcpMasks[0].(interface{ ReplacesTCP() })
 +	return ok
-+}
-+
+ }
+ 
  func (fm FinalMask) DialTCP(ctx context.Context, dest net.Destination) (net.Conn, error) {
 -	conn, err := DialSystem(ctx, dest, fm.SocketSettings)
 -	if err != nil || len(fm.tcpMasks) == 0 {
@@ -111,7 +172,7 @@ index e3d17bd..84889cb 100644
  	}
  	dialer := fm.maskDialer()
  	if inbound := session.InboundFromContext(ctx); inbound != nil && inbound.Source.IsValid() {
-@@ -140,7 +153,9 @@ func (fm FinalMask) DialTCP(ctx context.Context, dest net.Destination) (net.Conn
+@@ -140,7 +180,9 @@ func (fm FinalMask) DialTCP(ctx context.Context, dest net.Destination) (net.Conn
  	for _, mask := range fm.tcpMasks {
  		wrapped, err := mask.WrapConnClient(ctx, conn, &dest, dialer)
  		if err != nil {

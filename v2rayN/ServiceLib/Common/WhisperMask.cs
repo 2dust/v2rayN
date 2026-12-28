@@ -1,14 +1,15 @@
 namespace ServiceLib.Common;
 
 /// <summary>
-///     Whisper carries a RAW (TCP) connection inside DNS-shaped UDP packets. It is a TCP mask of the
-///     Xray built from xray-whisper in this repository; stock Xray and sing-box do not have it.
-///     A profile asks for it with the RAW header type "whisper", Host being the domain and Path the
-///     server's public key, or with the mask itself in its finalmask JSON.
+///     Whisper carries a RAW (TCP) connection inside DNS-shaped UDP packets, and Echo inside pings.
+///     Both are TCP masks of the Xray built from xray-whisper in this repository; stock Xray and
+///     sing-box do not have them. A profile asks for one with the RAW header type of its name, Host
+///     being Whisper's domain and Path the server's public key, or with the mask itself in its
+///     finalmask JSON.
 /// </summary>
 public static class WhisperMask
 {
-    public const string Type = "whisper";
+    private static readonly List<string> Types = [Global.RawHeaderWhisper, Global.RawHeaderEcho];
 
     /// <summary>
     ///     Destinations of the core's own DNS queries that TUN mode still has to answer while a
@@ -27,22 +28,32 @@ public static class WhisperMask
         "fe80::/10"
     ];
 
-    public static bool IsUsedBy(ProfileItem? item)
+    /// <summary>"whisper" or "echo" for a profile that uses it, null for the others.</summary>
+    public static string? TypeOf(ProfileItem? item)
     {
         if (item == null)
         {
-            return false;
+            return null;
         }
-        if (item.GetNetwork() == nameof(ETransport.raw)
-            && item.GetTransportExtra().RawHeaderType == Global.RawHeaderWhisper)
+        // A mask in the finalmask JSON is the one that is used.
+        if (FindMask(item) is { } mask)
         {
-            return true;
+            return mask["type"]!.GetValue<string>();
         }
-        return FindMask(item) != null;
+        return item.GetNetwork() == nameof(ETransport.raw)
+               && item.GetTransportExtra().RawHeaderType is { } type
+               && Types.Contains(type)
+            ? type
+            : null;
+    }
+
+    public static bool IsUsedBy(ProfileItem? item)
+    {
+        return TypeOf(item) != null;
     }
 
     /// <summary>
-    ///     Whether the profile goes through Whisper to a server whose key is checked. That encrypts
+    ///     Whether the profile goes through Whisper or Echo to a server whose key is checked. That encrypts
     ///     and authenticates as TLS does, so VLESS needs nothing more inside.
     /// </summary>
     public static bool IsSecure(ProfileItem? item)
@@ -63,9 +74,9 @@ public static class WhisperMask
     }
 
     /// <summary>
-    ///     Returns the finalmask with Whisper as its first TCP mask, where it has to be.
+    ///     Returns the finalmask with Whisper or Echo as its first TCP mask, where it has to be.
     /// </summary>
-    public static JsonObject AddTo(JsonObject? finalmask, string? domain, string? key)
+    public static JsonObject AddTo(JsonObject? finalmask, string type, string? domain, string? key)
     {
         finalmask ??= new JsonObject();
         if (FindMask(finalmask) != null)
@@ -73,9 +84,9 @@ public static class WhisperMask
             return finalmask;
         }
 
-        var mask = new JsonObject { ["type"] = Type };
+        var mask = new JsonObject { ["type"] = type };
         var settings = new JsonObject();
-        if (domain.IsNotEmpty())
+        if (type == Global.RawHeaderWhisper && domain.IsNotEmpty())
         {
             settings["domain"] = domain;
         }
@@ -100,7 +111,7 @@ public static class WhisperMask
 
     private static JsonObject? FindMask(ProfileItem item)
     {
-        return item.Finalmask.IsNotEmpty() && item.Finalmask.Contains(Type)
+        return item.Finalmask.IsNotEmpty() && Types.Any(item.Finalmask.Contains)
             ? FindMask(JsonUtils.ParseJson(item.Finalmask) as JsonObject)
             : null;
     }
@@ -111,6 +122,6 @@ public static class WhisperMask
             .OfType<JsonObject>()
             .FirstOrDefault(mask => mask["type"] is JsonValue value
                                     && value.TryGetValue<string>(out var type)
-                                    && type == Type);
+                                    && Types.Contains(type));
     }
 }

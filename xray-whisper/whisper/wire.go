@@ -33,7 +33,26 @@ const DefaultDomain = "cdn.akamai.net"
 
 var errNotWhisper = errors.New("whisper: not one of ours")
 
-// codec wraps and unwraps frames for one domain.
+// dress is what the packets of a tunnel look like from outside.
+type dress interface {
+	// overhead is what a packet adds to a frame.
+	overhead() int
+	// seal writes the packet that carries frame into out and returns it.
+	seal(out []byte, h head, answer bool, frame []byte) []byte
+	// open checks a packet and returns what seal was given. The frame aliases
+	// pkt, which is unscrambled in place.
+	open(pkt []byte, answer bool) (frame []byte, h head, err error)
+}
+
+// head is what a packet says besides its frame.
+type head struct {
+	id uint32 // what an answer has in common with its query
+	// Echo only:
+	flow  uint32 // the client's socket, which UDP tells by its port
+	stock uint16 // in an answer: the queries left at the server
+}
+
+// codec wraps and unwraps frames for one domain: the dress of Whisper.
 type codec struct {
 	question []byte // the encoded name, TYPE and CLASS
 }
@@ -62,11 +81,10 @@ func newCodec(domain string) (*codec, error) {
 	return &codec{question: q}, nil
 }
 
-// overhead is what a packet adds to a frame.
 func (c *codec) overhead() int { return dnsHeaderLen + len(c.question) + optLen }
 
-// seal writes the packet that carries frame into out and returns it.
-func (c *codec) seal(out []byte, id uint16, answer bool, frame []byte) []byte {
+func (c *codec) seal(out []byte, h head, answer bool, frame []byte) []byte {
+	id := uint16(h.id) // the transaction ID
 	binary.BigEndian.PutUint16(out[0:2], id)
 	if answer {
 		out[2], out[3] = 0x81, 0x80 // QR, RD, RA
@@ -89,32 +107,34 @@ func (c *codec) seal(out []byte, id uint16, answer bool, frame []byte) []byte {
 	return out[:n]
 }
 
-// open checks a packet and returns the frame in it and its transaction ID.
-// The frame aliases pkt, which is unscrambled in place.
-func (c *codec) open(pkt []byte, answer bool) (frame []byte, id uint16, err error) {
+func (c *codec) open(pkt []byte, answer bool) (frame []byte, h head, err error) {
 	end := dnsHeaderLen + len(c.question)
 	if len(pkt) < end+optLen || (pkt[2]&0x80 != 0) != answer ||
 		binary.BigEndian.Uint16(pkt[4:6]) != 1 || binary.BigEndian.Uint16(pkt[10:12]) != 1 ||
 		string(pkt[dnsHeaderLen:end]) != string(c.question) {
-		return nil, 0, errNotWhisper
+		return nil, h, errNotWhisper
 	}
 	o := pkt[end:]
 	n := int(binary.BigEndian.Uint16(o[13:15]))
 	if o[0] != 0 || binary.BigEndian.Uint16(o[1:3]) != typeOPT || binary.BigEndian.Uint16(o[11:13]) != optPad ||
 		int(binary.BigEndian.Uint16(o[9:11])) != 4+n || len(o) != optLen+n {
-		return nil, 0, errNotWhisper
+		return nil, h, errNotWhisper
 	}
-	id = binary.BigEndian.Uint16(pkt[0:2])
+	id := binary.BigEndian.Uint16(pkt[0:2])
 	frame = o[optLen:]
 	scramble(frame, id)
-	return frame, id, nil
+	return frame, head{id: uint32(id)}, nil
 }
 
 // scramble XORs b with a keystream drawn from the transaction ID (its own
 // inverse), as Exitnode's fakedns does. It hides the bytes from pattern
 // matching; it is not encryption.
 func scramble(b []byte, id uint16) {
-	s := uint64(id)*0x9e3779b97f4a7c15 ^ 0x45786974_6e6f6465 // "Exitnode"
+	mask(b, uint64(id)*0x9e3779b97f4a7c15^0x45786974_6e6f6465) // "Exitnode"
+}
+
+// mask XORs b with the keystream (splitmix64) that s starts.
+func mask(b []byte, s uint64) {
 	next := func() uint64 {
 		s += 0x9e3779b97f4a7c15
 		z := s

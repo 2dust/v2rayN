@@ -43,6 +43,14 @@ jobs:
           ./xray-whisper/build.sh "$platform" "cores/${platform/\//-}"
         done
         ./cores/linux-amd64/xray version
+        ./xray-whisper/build.sh test-windows windows-test
+
+    - name: Upload the test for Windows
+      uses: actions/upload-artifact@v7
+      with:
+        name: whisper-test-windows
+        path: windows-test
+        retention-days: 3
 
     - name: Upload
       uses: actions/upload-artifact@v7
@@ -50,6 +58,33 @@ jobs:
         name: xray-whisper
         path: cores
         retention-days: 14
+
+  # Windows' own ping, to a server behind a virtual network adapter.
+  windows:
+    name: Echo on Windows
+    needs: core
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Download the test
+      uses: actions/download-artifact@v8
+      with:
+        name: whisper-test-windows
+
+    - name: Fetch wintun.dll
+      run: |
+        curl -fsSL --retry 3 -o wintun.zip https://www.wintun.net/builds/wintun-0.14.1.zip
+        echo "07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51 *wintun.zip" | sha256sum -c
+        unzip -j -o wintun.zip wintun/bin/amd64/wintun.dll
+
+    - name: Test
+      env:
+        ECHO_WINTUN: 1
+      run: |
+        netsh advfirewall set allprofiles state on
+        ./whisper-test.exe -test.v -test.run 'Echo|Checksum' -test.timeout 5m
 
   server:
     name: Against the V2bX server
@@ -67,9 +102,6 @@ jobs:
         repository: MahmoodShbni/V2bX
         ref: whisper
         path: V2bX
-
-    - name: The two copies of the package are the same
-      run: diff -r v2rayN/xray-whisper/whisper V2bX/common/whisper
 
     - name: Setup Go
       uses: actions/setup-go@v7

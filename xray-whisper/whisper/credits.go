@@ -13,42 +13,73 @@ import "time"
 // With none left the newest ID is used again: still correct on a lenient
 // network, and no worse on a strict one.
 //
+// For Echo a query is an echo request, and its ID is the ICMP identifier and
+// number together: the reply must have both.
+//
 // Taken from Exitnode's relay (server/credits.go).
 type credits struct {
-	id   [creditCap]uint16
-	at   [creditCap]int64 // unixnano
-	head int              // index of the oldest
+	q    []credit // a ring; its length is a power of two
+	head int      // index of the oldest
 	n    int
-	last uint16 // the newest query's ID
+	last uint32 // the newest query's ID
 }
 
+type credit struct {
+	id uint32
+	at uint32 // milliseconds; wraps
+}
+
+// stale: the difference is signed, as now may have been read before at.
+func (c credit) stale(now uint32) bool { return int32(now-c.at) > creditMaxAge }
+
 const (
-	creditCap = 256
+	creditCap     = 256
+	echoCreditCap = 4096 // stock.go
 	// A query older than this is not answered any more: strict firewalls
 	// forget an unanswered lookup after a couple of seconds.
-	creditMaxAge = int64(1500 * time.Millisecond)
+	creditMaxAge = 1500
 )
 
-func (c *credits) add(id uint16, now int64) {
+func millis(t time.Time) uint32 { return uint32(t.UnixMilli()) }
+
+// add remembers a query; limit is the most to remember.
+func (c *credits) add(id uint32, now uint32, limit int) {
 	c.last = id
-	if c.n == creditCap {
-		c.head = (c.head + 1) % creditCap
-		c.n--
+	if c.n == len(c.q) {
+		if c.n < limit {
+			q := make([]credit, max(16, 2*c.n))
+			for i := range c.n {
+				q[i] = c.q[(c.head+i)&(c.n-1)]
+			}
+			c.q, c.head = q, 0
+		} else {
+			c.head = (c.head + 1) & (len(c.q) - 1)
+			c.n--
+		}
 	}
-	i := (c.head + c.n) % creditCap
-	c.id[i], c.at[i] = id, now
+	c.q[(c.head+c.n)&(len(c.q)-1)] = credit{id, now}
 	c.n++
 }
 
-// take returns the ID for the next answer.
-func (c *credits) take(now int64) uint16 {
+// take returns the ID for the next answer; fresh says that its query has had
+// none yet.
+func (c *credits) take(now uint32) (id uint32, fresh bool) {
 	if c.n > 0 {
-		i := (c.head + c.n - 1) % creditCap
+		e := c.q[(c.head+c.n-1)&(len(c.q)-1)]
 		c.n--
-		if now-c.at[i] <= creditMaxAge {
-			return c.id[i]
+		if !e.stale(now) {
+			return e.id, true
 		}
 		c.n = 0 // the others are older still
 	}
-	return c.last
+	return c.last, false
+}
+
+// left is how many queries can still be answered.
+func (c *credits) left(now uint32) int {
+	for c.n > 0 && c.q[c.head].stale(now) {
+		c.head = (c.head + 1) & (len(c.q) - 1)
+		c.n--
+	}
+	return c.n
 }

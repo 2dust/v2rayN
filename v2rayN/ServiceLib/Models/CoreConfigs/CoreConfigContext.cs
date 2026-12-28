@@ -24,7 +24,7 @@ public record CoreConfigContext
 
     // The node behind a pre-socks TUN core uses Whisper
     public bool IsWhisperBehind { get; init; } = false;
-    public bool UsesWhisper => IsWhisperBehind || AllProxiesMap.Values.Any(WhisperMask.IsUsedBy);
+    public bool UsesWhisper => IsWhisperBehind || AllProxiesMap.Values.Any(item => WhisperMask.TypeOf(item) == Global.RawHeaderWhisper);
 
     public bool IsWindows { get; init; }
     public bool IsMacOS { get; init; }

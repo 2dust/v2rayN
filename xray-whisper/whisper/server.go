@@ -17,7 +17,7 @@ import (
 )
 
 // Listener accepts the connections that arrive through Whisper on one UDP
-// socket. Packets of any other kind are not answered.
+// socket, or through Echo. Packets of any other kind are not answered here.
 type Listener struct {
 	transport *quic.Transport
 	quic      *quic.Listener
@@ -34,8 +34,9 @@ type Listener struct {
 }
 
 // Listen serves Whisper on pc, which it owns once it has returned a Listener.
+// For Echo, pc has to come from ListenEcho.
 func Listen(pc net.PacketConn, cfg Config) (*Listener, error) {
-	cd, size, err := cfg.check()
+	d, size, err := cfg.check()
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +45,7 @@ func Listen(pc net.PacketConn, cfg Config) (*Listener, error) {
 		return nil, err
 	}
 	setBuffers(pc)
-	sc := &serverConn{PacketConn: pc, codec: cd, peers: make(map[netip.AddrPort]*peer), done: make(chan struct{})}
+	sc := &serverConn{PacketConn: pc, dress: d, echo: cfg.Echo, peers: make(map[peerKey]*peer), done: make(chan struct{})}
 	tr := &quic.Transport{Conn: sc}
 	ln, err := tr.Listen(&tls.Config{
 		Certificates: []tls.Certificate{cert},
@@ -114,7 +115,7 @@ func (l *Listener) Accept() (net.Conn, error) {
 	}
 }
 
-// Addr is the UDP socket's address.
+// Addr is the UDP socket's address, or what stands for it with Echo.
 func (l *Listener) Addr() net.Addr { return l.addr }
 
 // Close stops listening and ends every connection. The clients are told, so a
@@ -165,17 +166,31 @@ func certificate(private string) (tls.Certificate, error) {
 // read and goes on what is written, each answer to a query of that client's.
 type serverConn struct {
 	net.PacketConn
-	codec *codec
+	dress dress
+	echo  bool
 
 	mu    sync.RWMutex
-	peers map[netip.AddrPort]*peer
+	peers map[peerKey]*peer
 	done  chan struct{}
+}
+
+// peerKey is a client's socket: its address, and with Echo its flow, as ICMP
+// has no ports.
+type peerKey struct {
+	addr netip.AddrPort
+	flow uint32
 }
 
 type peer struct {
 	mu      sync.Mutex
 	credits credits
-	seen    int64 // unixnano
+	seen    int64    // unixnano
+	addr    net.Addr // the client, as QUIC and those above see it
+	to      net.Addr // the client, for the socket below
+
+	// Echo: an answer that waits for a request.
+	waiting bool
+	more    *sync.Cond
 }
 
 const (
@@ -184,13 +199,18 @@ const (
 	maxPeers = 1 << 16
 )
 
-func addrPort(a net.Addr) (netip.AddrPort, bool) {
-	u, ok := a.(*net.UDPAddr)
-	if !ok {
-		return netip.AddrPort{}, false
+// keyOf takes the address of a packet, or the one QUIC was given for it.
+func keyOf(a net.Addr, flow uint32) (peerKey, bool) {
+	switch a := a.(type) {
+	case *net.UDPAddr:
+		ap := a.AddrPort()
+		return peerKey{addr: netip.AddrPortFrom(ap.Addr().Unmap(), ap.Port())}, true
+	case *echoAddr:
+		return peerKey{netip.AddrPortFrom(a.from, 0), flow}, true
+	case *echoPeer:
+		return peerKey{netip.AddrPortFrom(a.ip, 0), a.flow}, true
 	}
-	ap := u.AddrPort()
-	return netip.AddrPortFrom(ap.Addr().Unmap(), ap.Port()), true
+	return peerKey{}, false
 }
 
 func (c *serverConn) ReadFrom(b []byte) (int, net.Addr, error) {
@@ -199,62 +219,113 @@ func (c *serverConn) ReadFrom(b []byte) (int, net.Addr, error) {
 		if err != nil {
 			return 0, addr, err
 		}
-		frame, id, err := c.codec.open(b[:n], false)
+		frame, h, err := c.dress.open(b[:n], false)
 		if err != nil {
 			continue
 		}
-		ap, ok := addrPort(addr)
+		k, ok := keyOf(addr, h.flow)
 		if !ok {
 			continue
 		}
 		c.mu.RLock()
-		p := c.peers[ap]
+		p := c.peers[k]
 		c.mu.RUnlock()
 		if p == nil {
 			if len(frame) == 0 {
 				continue
 			}
 			c.mu.Lock()
-			if p = c.peers[ap]; p == nil {
+			if p = c.peers[k]; p == nil {
 				if len(c.peers) >= maxPeers {
 					c.mu.Unlock()
 					continue
 				}
-				p = &peer{}
-				c.peers[ap] = p
+				p = &peer{addr: addr}
+				p.more = sync.NewCond(&p.mu)
+				if e, ok := addr.(*echoAddr); ok {
+					p.addr = newEchoPeer(e.from, h.flow)
+				}
+				c.peers[k] = p
 			}
 			c.mu.Unlock()
 		}
-		now := time.Now().UnixNano()
+		now, limit := time.Now(), creditCap
+		if c.echo {
+			limit = echoCreditCap
+		}
 		p.mu.Lock()
-		p.seen = now
-		p.credits.add(id, now)
+		p.seen = now.UnixNano()
+		p.credits.add(h.id, millis(now), limit)
+		p.to = addr
+		if p.waiting {
+			p.more.Signal()
+		}
 		p.mu.Unlock()
 		if len(frame) == 0 {
 			continue
 		}
-		return copy(b, frame), addr, nil
+		return copy(b, frame), p.addr, nil
 	}
 }
 
 func (c *serverConn) WriteTo(b []byte, addr net.Addr) (int, error) {
-	ap, ok := addrPort(addr)
-	if !ok || len(b)+c.codec.overhead() > packetSize {
+	k, ok := keyOf(addr, 0)
+	if !ok || len(b)+c.dress.overhead() > packetSize {
 		return len(b), nil
 	}
 	c.mu.RLock()
-	p := c.peers[ap]
+	p := c.peers[k]
 	c.mu.RUnlock()
 	if p == nil {
 		return len(b), nil // forgotten: there is no query to answer
 	}
+	h := head{flow: k.flow}
 	p.mu.Lock()
-	id := p.credits.take(time.Now().UnixNano())
+	now := millis(time.Now())
+	id, fresh := p.credits.take(now)
+	if !fresh && c.echo {
+		id = p.wait()
+	}
+	h.id = id
+	if c.echo {
+		h.stock = uint16(p.credits.left(now))
+	}
+	to := p.to
 	p.mu.Unlock()
 	buf := packetPool.Get().(*[packetSize]byte)
-	_, err := c.PacketConn.WriteTo(c.codec.seal(buf[:], id, true, b), addr)
+	_, err := c.PacketConn.WriteTo(c.dress.seal(buf[:], h, true, b), to)
 	packetPool.Put(buf)
 	return len(b), err
+}
+
+// echoWait is how long an answer waits for a request that it can answer. Each
+// QUIC connection sends from a goroutine of its own, so it holds up this
+// client's packets only, and QUIC slows down as for a full link.
+const echoWait = 50 * time.Millisecond
+
+// wait returns the ID for an answer when there was no fresh one, with p.mu
+// held. In the end the last request is answered once more: many networks let
+// that through.
+func (p *peer) wait() uint32 {
+	if p.waiting { // not from two goroutines
+		return p.credits.last
+	}
+	p.waiting = true
+	over := false
+	t := time.AfterFunc(echoWait, func() {
+		p.mu.Lock()
+		over = true
+		p.more.Signal()
+		p.mu.Unlock()
+	})
+	defer t.Stop()
+	for {
+		p.more.Wait()
+		if id, fresh := p.credits.take(millis(time.Now())); fresh || over {
+			p.waiting = false
+			return id
+		}
+	}
 }
 
 func (c *serverConn) sweep() {

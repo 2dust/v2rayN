@@ -460,7 +460,7 @@ public partial class AddServerWindow
 
         var rawHeaderType = cmbHeaderTypeRaw.SelectedItem?.ToString();
         var showRawHttpFields = network == nameof(ETransport.raw)
-                                && rawHeaderType is Global.RawHeaderHttp or Global.RawHeaderWhisper;
+                                && rawHeaderType is Global.RawHeaderHttp or Global.RawHeaderWhisper or Global.RawHeaderEcho;
         gridTransportRawHttp.Visibility = showRawHttpFields
             ? Visibility.Visible
             : Visibility.Collapsed;

@@ -64,9 +64,9 @@ public class NodeValidator
             {
                 v.Error(transportError);
             }
-            if (WhisperMask.IsUsedBy(item))
+            if (WhisperMask.TypeOf(item) is { } mask)
             {
-                v.Error(string.Format(ResUI.MsgCoreNotSupportNetwork, nameof(ECoreType.sing_box), WhisperMask.Type));
+                v.Error(string.Format(ResUI.MsgCoreNotSupportNetwork, nameof(ECoreType.sing_box), mask));
             }
 
             if (!Global.SingboxSupportConfigType.Contains(item.ConfigType))

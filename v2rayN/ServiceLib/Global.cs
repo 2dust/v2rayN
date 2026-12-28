@@ -52,6 +52,7 @@ public class Global
     public const string DefaultNetwork = "raw";
     public const string RawHeaderHttp = "http";
     public const string RawHeaderWhisper = "whisper";
+    public const string RawHeaderEcho = "echo";
     public const string None = "none";
     public const string RawNetworkAlias = "tcp";
     public const string DefaultXhttpMode = "auto";
@@ -347,7 +348,8 @@ public class Global
     [
         None,
         RawHeaderHttp,
-        RawHeaderWhisper
+        RawHeaderWhisper,
+        RawHeaderEcho
     ];
 
     public static readonly List<string> KcpHeaderTypes =

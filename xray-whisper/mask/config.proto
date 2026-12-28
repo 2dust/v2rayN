@@ -11,4 +11,7 @@ message Config {
   uint32 mtu = 2;
   // The server's public key; empty = it is not checked.
   string key = 3;
+  // Pings instead of DNS. The port of the server then only tells its nodes
+  // apart, and there is no domain.
+  bool echo = 4;
 }

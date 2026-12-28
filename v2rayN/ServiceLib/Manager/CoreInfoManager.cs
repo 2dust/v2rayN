@@ -129,8 +129,8 @@ public sealed partial class CoreInfoManager
         {
             ECoreType.v2rayN => !Utils.IsPackagedInstall()
                 && (!Utils.IsLinux() || !string.IsNullOrEmpty(GetCoreInfo(type)?.GetLinuxDownloadUrl(RuntimeInformation.ProcessArchitecture))),
-            // This fork ships its own Xray (xray-whisper). The one from XTLS has no Whisper, and
-            // updating to it would cut off every Whisper node.
+            // This fork ships its own Xray (xray-whisper). The one from XTLS has no Whisper or Echo, and
+            // updating to it would cut off every such node.
             ECoreType.Xray => false,
             ECoreType.mihomo => true,
             ECoreType.sing_box => true,

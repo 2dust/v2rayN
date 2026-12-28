@@ -37,6 +37,9 @@ func LinkParams(domain, public string) string {
 	return "headerType=whisper&host=" + url.QueryEscape(domain) + "&path=" + public
 }
 
+// EchoLinkParams is LinkParams for a server reached through Echo.
+func EchoLinkParams(public string) string { return "headerType=echo&path=" + public }
+
 func parseKey(s string) ([]byte, error) {
 	b, err := base64.RawURLEncoding.DecodeString(strings.TrimSpace(s))
 	if err != nil || len(b) != 32 {

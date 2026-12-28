@@ -5,6 +5,7 @@ import (
 	"crypto/ed25519"
 	"crypto/tls"
 	"errors"
+	"math/rand/v2"
 	"net"
 	"sync"
 	"sync/atomic"
@@ -31,7 +32,8 @@ const (
 	tunnelIdle = 30 * time.Second
 )
 
-// DialFunc opens the UDP socket to the server: a connected net.Conn.
+// DialFunc opens the UDP socket to the server: a connected net.Conn. For Echo
+// it is DialEcho that opens one.
 type DialFunc func(ctx context.Context) (net.Conn, error)
 
 // Client keeps one tunnel per server, which all connections to it share.
@@ -111,7 +113,7 @@ type tunnel struct {
 }
 
 func newTunnel(ctx context.Context, cfg Config, dial DialFunc) (*tunnel, error) {
-	cd, size, err := cfg.check()
+	d, size, err := cfg.check()
 	if err != nil {
 		return nil, err
 	}
@@ -120,11 +122,15 @@ func newTunnel(ctx context.Context, cfg Config, dial DialFunc) (*tunnel, error) 
 		return nil, err
 	}
 	setBuffers(u)
-	pc := &clientConn{codec: cd, dial: dial, server: u.RemoteAddr(), done: make(chan struct{}), in: make(chan packet, 1024)}
+	pc := &clientConn{dress: d, dial: dial, server: u.RemoteAddr(), done: make(chan struct{}), in: make(chan packet, 1024)}
 	pc.got.Store(time.Now().UnixNano())
 	pc.want.Store(minSpare)
+	if cfg.Echo {
+		pc.stock = &stock{rtt: 300 * time.Millisecond}
+	}
 	pc.use(u)
 	tr := &quic.Transport{Conn: pc}
+	start := time.Now()
 	q, err := tr.Dial(ctx, pc.server, &tls.Config{
 		InsecureSkipVerify: true, // the key is checked instead
 		VerifyConnection:   cfg.verify,
@@ -137,6 +143,11 @@ func newTunnel(ctx context.Context, cfg Config, dial DialFunc) (*tunnel, error) 
 		_ = pc.Close()
 		_ = tr.Close()
 		return nil, err
+	}
+	if pc.stock != nil {
+		pc.stock.mu.Lock()
+		pc.stock.rtt = time.Since(start)
+		pc.stock.mu.Unlock()
 	}
 	if cfg.Tune != nil {
 		cfg.Tune(q)
@@ -196,6 +207,7 @@ func (t *tunnel) keep() {
 		case <-tick.C:
 		}
 		t.mu.Lock()
+		busy := t.conns > 0
 		if t.conns == 0 && time.Since(t.idleFrom) > tunnelIdle {
 			t.ended = true
 			t.mu.Unlock()
@@ -203,7 +215,7 @@ func (t *tunnel) keep() {
 			return
 		}
 		t.mu.Unlock()
-		t.pc.tick()
+		t.pc.tick(busy)
 		if t.pc.silent() && time.Since(replaced) >= deadAfter {
 			replaced = time.Now()
 			go t.pc.replace()
@@ -223,9 +235,10 @@ func (t *tunnel) close() {
 // clientConn is the path to the server as QUIC sees it. The socket under it
 // may be replaced; QUIC does not notice, and the server follows.
 type clientConn struct {
-	codec  *codec
+	dress  dress
 	dial   DialFunc
 	server net.Addr
+	stock  *stock // Echo's; nil for Whisper, which has spare
 
 	mu     sync.Mutex
 	sock   *socket
@@ -244,6 +257,8 @@ type clientConn struct {
 type socket struct {
 	net.Conn
 	spare atomic.Int32
+	flow  uint32        // Echo: names the socket to the server
+	seq   atomic.Uint32 // Echo: the number of the last request
 }
 
 type packet struct {
@@ -252,7 +267,7 @@ type packet struct {
 }
 
 func (c *clientConn) use(u net.Conn) bool {
-	s := &socket{Conn: u}
+	s := &socket{Conn: u, flow: rand.Uint32()}
 	c.mu.Lock()
 	if c.closed {
 		c.mu.Unlock()
@@ -304,14 +319,20 @@ func (c *clientConn) read(s *socket) {
 				continue
 			}
 		}
-		frame, _, err := c.codec.open(buf[:n], true)
-		if err != nil || len(frame) == 0 {
+		frame, h, err := c.dress.open(buf[:n], true)
+		if err != nil || len(frame) == 0 || c.stock != nil && h.flow != s.flow {
 			packetPool.Put(buf)
 			continue
 		}
 		c.got.Store(time.Now().UnixNano())
 		c.count.Add(1)
-		c.topUp(s)
+		if c.stock != nil {
+			for range c.stock.reply(time.Now(), int(h.stock)) {
+				c.query(s, nil)
+			}
+		} else {
+			c.topUp(s)
+		}
 		p := packet{buf, copy(buf[:], frame)}
 		select {
 		case c.in <- p:
@@ -335,11 +356,20 @@ func (c *clientConn) topUp(s *socket) {
 	}
 }
 
-// tick runs every tickEvery. Queries that the server has not used within a
-// second or two are of no use to it any more, so the estimate of what is in
-// stock shrinks at that rate; and the stock to keep follows the download.
-func (c *clientConn) tick() {
+// tick runs every tickEvery; busy says that connections are open. Queries that
+// the server has not used within a second or two are of no use to it any more,
+// so the estimate of what is in stock shrinks at that rate; and the stock to
+// keep follows the download.
+func (c *clientConn) tick(busy bool) {
 	s := c.current()
+	if c.stock != nil {
+		if busy {
+			for range c.stock.poll(time.Now()) {
+				c.query(s, nil)
+			}
+		}
+		return
+	}
 	n := s.spare.Load()
 	s.spare.Store(n - n/10)
 	rate := int32(int64(c.count.Swap(0)) * int64(spareTime) / int64(tickEvery))
@@ -353,10 +383,24 @@ func (c *clientConn) silent() bool {
 
 func (c *clientConn) query(s *socket, frame []byte) {
 	buf := packetPool.Get().(*[packetSize]byte)
-	s.spare.Add(1)
+	h := head{id: uint32(newID())}
+	first := false
+	if c.stock != nil {
+		c.stock.request(time.Now())
+		seq := s.seq.Add(1)
+		first = seq == 1
+		h = head{id: s.flow<<16 | seq&0xffff, flow: s.flow}
+	} else {
+		s.spare.Add(1)
+	}
 	// An error here is a lost packet, or a path that keep will replace.
-	_, _ = s.Write(c.codec.seal(buf[:], newID(), false, frame))
+	_, _ = s.Write(c.dress.seal(buf[:], h, false, frame))
 	packetPool.Put(buf)
+	if first { // the server's handshake takes several answers
+		for range echoPollBusy {
+			c.query(s, nil)
+		}
+	}
 }
 
 func (c *clientConn) WriteTo(b []byte, _ net.Addr) (int, error) {
@@ -365,7 +409,7 @@ func (c *clientConn) WriteTo(b []byte, _ net.Addr) (int, error) {
 		return 0, net.ErrClosed
 	default:
 	}
-	if len(b)+c.codec.overhead() <= packetSize {
+	if len(b)+c.dress.overhead() <= packetSize {
 		c.query(c.current(), b)
 	}
 	return len(b), nil
