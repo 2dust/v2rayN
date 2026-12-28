@@ -10,7 +10,9 @@ import (
 	"net/netip"
 	"os"
 	"os/exec"
+	"runtime"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -144,6 +146,8 @@ func TestEchoOnWindows(t *testing.T) {
 	}
 	t.Log(run(t, "netsh", "advfirewall", "show", "allprofiles", "state"))
 
+	bench(t)
+	t.Run("raw", func(t *testing.T) { useRaw = true; defer func() { useRaw = false }(); t.Log(windowsClient(t)) })
 	t.Run("alone", func(t *testing.T) { t.Log(windowsClient(t)) })
 	t.Run("without an administrator", func(t *testing.T) {
 		token := plainUser(t)
@@ -197,6 +201,17 @@ func TestEchoWindowsClient(t *testing.T) {
 	if os.Getenv("ECHO_CLIENT") == "" {
 		t.Skip("the other test runs this")
 	}
+	bench(t)
+	func() {
+		c, err := dialRawTest()
+		t.Log("raw as a plain user:", err)
+		if err == nil {
+			c.Close()
+			useRaw = true
+			defer func() { useRaw = false }()
+			t.Log(windowsClient(t))
+		}
+	}()
 	t.Logf("administrator: %v", windows.GetCurrentProcessToken().IsElevated() && isAdmin())
 	t.Log(windowsClient(t))
 }
@@ -207,6 +222,9 @@ func windowsClient(t *testing.T) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	open := func(ctx context.Context) (net.Conn, error) {
+		if useRaw {
+			return dialRawTest()
+		}
 		return DialEcho(ctx, netip.MustParseAddrPort(winServer), EchoOptions{})
 	}
 	cfg := Config{Echo: true, Port: 53, Tune: bbr}
@@ -323,3 +341,75 @@ func plainUser(t *testing.T) windows.Token {
 	t.Cleanup(func() { plain.Close() })
 	return plain
 }
+
+var useRaw bool
+
+type rawTest struct{ net.Conn }
+
+func (c rawTest) Read(b []byte) (int, error) {
+	n, err := c.Conn.Read(b)
+	if err != nil || n == 0 {
+		return n, err
+	}
+	return copy(b, b[min(int(b[0]&15)*4, n):n]), nil
+}
+func (c rawTest) RemoteAddr() net.Addr {
+	return net.UDPAddrFromAddrPort(netip.MustParseAddrPort(winServer))
+}
+
+func dialRawTest() (net.Conn, error) {
+	c, err := net.Dial("ip4:icmp", "10.97.0.9")
+	if err != nil {
+		return nil, err
+	}
+	setBuffers(c)
+	return rawTest{c}, nil
+}
+
+// What a request costs, by how many are in the air on how many handles.
+func bench(t *testing.T) {
+	for _, handles := range []int{1, 16, 128} {
+		for _, size := range []int{40, 1350} {
+			done := make(chan string)
+			go func() {
+				runtime.LockOSThread() // and never unlock: APCs may come late
+				var h []uintptr
+				for range handles {
+					f, _, _ := icmpCreateFile.Call()
+					h = append(h, f)
+				}
+				m, _ := windows.VirtualAlloc(0, 8000*2048, windows.MEM_COMMIT|windows.MEM_RESERVE, windows.PAGE_READWRITE)
+				data := make([]byte, size)
+				line := ""
+				for i := 0; i < 8000; {
+					start := time.Now()
+					for range 1000 {
+						icmpSendEcho2Ex.Call(h[i%handles], 0, benchDone, 0, 0, uintptr(asDWORD(netip.MustParseAddr("10.97.0.200"))),
+							uintptr(unsafe.Pointer(&data[0])), uintptr(size), 0, m+uintptr(i)*2048, 2048, 2500)
+						i++
+					}
+					line += fmt.Sprintf(" %d:%.1f", i, float64(time.Since(start).Microseconds())/1000)
+				}
+				before := benchCount.Load()
+				start := time.Now()
+				for benchCount.Load()-before < 8000 && time.Since(start) < 12*time.Second {
+					waitForSingleObject.Call(uintptr(windows.CurrentProcess()), 100, 1)
+				}
+				done <- fmt.Sprintf("%d handles, %d bytes: microseconds each%s; %d ended after %v", handles, size, line, benchCount.Load()-before, time.Since(start).Round(time.Millisecond))
+			}()
+			t.Log(<-done)
+		}
+	}
+	if c, err := dialRawTest(); err == nil {
+		b := make([]byte, 1350)
+		start := time.Now()
+		for range 20000 {
+			c.Write(echoDress{1}.seal(make([]byte, 2048), head{}, false, b[:1300]))
+		}
+		t.Logf("raw socket: %.1f microseconds each", float64(time.Since(start).Microseconds())/20000)
+		c.Close()
+	}
+}
+
+var benchCount atomic.Int64
+var benchDone = windows.NewCallback(func(_, _, _ uintptr) uintptr { benchCount.Add(1); return 0 })
