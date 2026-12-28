@@ -17,6 +17,19 @@ public partial class OptionSettingWindow : WindowBase<OptionSettingViewModel>
 
         clbdestOverride.SelectionChanged += ClbdestOverride_SelectionChanged;
         btnBrowseCustomSystemProxyPacPath.Click += BtnBrowseCustomSystemProxyPacPath_Click;
+        expWindowsExceptions.Expanded += (_, _) =>
+        {
+            ViewModel.PreviewWindowsExceptions();
+            itemsWindowsExceptions.ItemsSource = ViewModel.WindowsExceptions;
+            var hasItems = ViewModel.WindowsExceptions.Count > 0;
+            btnImportExceptions.IsEnabled = hasItems;
+            btnImportExceptions.Content = hasItems ? ResUI.TbImportSelected : ResUI.TbNoNewExceptions;
+        };
+        btnImportExceptions.Click += (_, _) =>
+        {
+            ViewModel.ImportWindowsExceptions();
+            expWindowsExceptions.IsExpanded = false;
+        };
         btnBrowseCustomSystemProxyScriptPath.Click += BtnBrowseCustomSystemProxyScriptPath_Click;
 
         clbdestOverride.ItemsSource = Global.destOverrideProtocols;

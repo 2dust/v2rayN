@@ -4771,6 +4771,33 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Preview additional Windows proxy exceptions 的本地化字符串。
+        /// </summary>
+        public static string TbPreviewWindowsExceptions {
+            get {
+                return ResourceManager.GetString("TbPreviewWindowsExceptions", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 Import selected entries 的本地化字符串。
+        /// </summary>
+        public static string TbImportSelected {
+            get {
+                return ResourceManager.GetString("TbImportSelected", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   查找类似 No additional exceptions found 的本地化字符串。
+        /// </summary>
+        public static string TbNoNewExceptions {
+            get {
+                return ResourceManager.GetString("TbNoNewExceptions", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   查找类似 Exception 的本地化字符串。
         /// </summary>
         public static string TbSettingsException {

@@ -137,6 +137,20 @@ public partial class OptionSettingViewModel : MyReactiveObject, ICloseable
         _ = Init();
     }
 
+    public List<ProxyBypassItem> WindowsExceptions { get; private set; } = [];
+
+    public void PreviewWindowsExceptions()
+    {
+        WindowsExceptions = OperatingSystem.IsWindows()
+            ? ProxyBypassItem.Preview(SystemProxyExceptions, ProxySettingWindows.GetProxyOverride())
+            : [];
+    }
+
+    public void ImportWindowsExceptions()
+    {
+        SystemProxyExceptions = ProxyBypassItem.AppendSelected(SystemProxyExceptions, WindowsExceptions);
+    }
+
     private async Task Init()
     {
         #region Core

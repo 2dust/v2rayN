@@ -699,6 +699,15 @@
   <data name="TbSettingsEnableUpdateViaProxy" xml:space="preserve">
     <value>透過代理更新</value>
   </data>
+  <data name="TbPreviewWindowsExceptions" xml:space="preserve">
+    <value>預覽 Windows 中額外的代理例外項</value>
+  </data>
+  <data name="TbImportSelected" xml:space="preserve">
+    <value>匯入選取項目</value>
+  </data>
+  <data name="TbNoNewExceptions" xml:space="preserve">
+    <value>未找到額外的例外項</value>
+  </data>
   <data name="TbSettingsException" xml:space="preserve">
     <value>例外</value>
   </data>

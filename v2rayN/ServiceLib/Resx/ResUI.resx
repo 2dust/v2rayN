@@ -699,6 +699,15 @@
   <data name="TbSettingsEnableUpdateViaProxy" xml:space="preserve">
     <value>Update via proxy</value>
   </data>
+  <data name="TbPreviewWindowsExceptions" xml:space="preserve">
+    <value>Preview additional Windows proxy exceptions</value>
+  </data>
+  <data name="TbImportSelected" xml:space="preserve">
+    <value>Import selected entries</value>
+  </data>
+  <data name="TbNoNewExceptions" xml:space="preserve">
+    <value>No additional exceptions found</value>
+  </data>
   <data name="TbSettingsException" xml:space="preserve">
     <value>Exception</value>
   </data>

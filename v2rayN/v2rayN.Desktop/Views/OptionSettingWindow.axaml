@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:dd="clr-namespace:v2rayN.Desktop.DesignData"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:ServiceLib.Models.Dto;assembly=ServiceLib"
     xmlns:resx="clr-namespace:ServiceLib.Resx;assembly=ServiceLib"
     xmlns:vms="clr-namespace:ServiceLib.ViewModels;assembly=ServiceLib"
     Title="{x:Static resx:ResUI.menuSetting}"
@@ -947,6 +948,30 @@
                         DockPanel.Dock="Top"
                         IsVisible="{Binding BlIsNonWindows}"
                         Text="{x:Static resx:ResUI.TbSettingsExceptionTip2}" />
+                    <Expander
+                        x:Name="expWindowsExceptions"
+                        Margin="{StaticResource Margin4}"
+                        DockPanel.Dock="Top"
+                        Header="{x:Static resx:ResUI.TbPreviewWindowsExceptions}"
+                        IsVisible="{Binding BlIsWindows}">
+                        <StackPanel>
+                            <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="itemsWindowsExceptions">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="models:ProxyBypassItem">
+                                            <CheckBox Margin="{StaticResource Margin4}" IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                                <TextBlock Text="{Binding Address}" TextWrapping="Wrap" />
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                            <Button
+                                x:Name="btnImportExceptions"
+                                Margin="{StaticResource Margin4}"
+                                HorizontalAlignment="Left" />
+                        </StackPanel>
+                    </Expander>
                     <TextBox
                         x:Name="txtsystemProxyExceptions"
                         Margin="{StaticResource Margin4}"

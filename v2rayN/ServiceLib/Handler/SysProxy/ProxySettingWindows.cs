@@ -7,6 +7,11 @@ public static class ProxySettingWindows
 {
     private const string _regPath = @"Software\Microsoft\Windows\CurrentVersion\Internet Settings";
 
+    internal static string? GetProxyOverride()
+    {
+        return WindowsUtils.RegReadValue(_regPath, "ProxyOverride", string.Empty);
+    }
+
     private static bool SetProxyFallback(string? strProxy, string? exceptions, int type)
     {
         if (type == 1)
