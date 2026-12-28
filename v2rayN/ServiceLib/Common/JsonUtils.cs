@@ -203,6 +203,8 @@ public class JsonUtils
 [JsonSerializable(typeof(Config))]
 [JsonSerializable(typeof(RulesItem))]
 [JsonSerializable(typeof(ProfileItem))]
+[JsonSerializable(typeof(RulesItem[]))]
+[JsonSerializable(typeof(IReadOnlyList<RulesItem>))]
 [JsonSerializable(typeof(List<RulesItem>))]
 [JsonSerializable(typeof(List<ProfileItem>))]
 [JsonSerializable(typeof(ProfileItemModel))]
