@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unsafe"
 
@@ -152,8 +153,8 @@ func (c *pinger) run(started chan<- error) {
 	pings.Unlock()
 	started <- nil
 
-	open := true
-	for open || c.flying > 0 {
+	open, end := true, time.Time{}
+	for open || c.flying > 0 && time.Now().Before(end) {
 		// Everything that is there to send, then the replies that have come.
 	send:
 		for range 256 {
@@ -170,11 +171,15 @@ func (c *pinger) run(started chan<- error) {
 		timeout := uint32(windows.INFINITE)
 		if len(c.out) > 0 {
 			timeout = 0
+		} else if !open {
+			timeout = 100
 		}
 		_, _, _ = waitForSingleObject.Call(uintptr(c.wake), uintptr(timeout), 1)
 		select {
 		case <-c.done:
-			open = false // the replies on their way still need their buffers
+			if open { // the replies on their way still need their buffers
+				open, end = false, time.Now().Add(2*pingTimeout)
+			}
 		default:
 		}
 	}
@@ -182,8 +187,10 @@ func (c *pinger) run(started chan<- error) {
 	pings.Lock()
 	delete(pings.pingers, name)
 	pings.Unlock()
-	for _, m := range c.memory {
-		_ = windows.VirtualFree(m, 0, windows.MEM_RELEASE)
+	if c.flying == 0 {
+		for _, m := range c.memory {
+			_ = windows.VirtualFree(m, 0, windows.MEM_RELEASE)
+		}
 	}
 }
 
@@ -220,17 +227,29 @@ func (c *pinger) send(name uintptr, msg []byte) {
 	if c.source.IsValid() {
 		from = asDWORD(c.source)
 	}
+	t0 := time.Now()
 	r, _, err := icmpSendEcho2Ex.Call(c.file, 0, pingReplied, name<<16|uintptr(n),
 		uintptr(from), uintptr(asDWORD(c.server.Addr())),
 		uintptr(unsafe.Pointer(&data[0])), uintptr(len(data)), 0,
 		c.slots[n].buf, replyBuffer, uintptr(pingTimeout.Milliseconds()))
 	runtime.KeepAlive(msg)
+	dbg[0].Add(1)
+	dbg[1].Add(int64(time.Since(t0)))
+	if r != 0 {
+		dbg[2].Add(1)
+	}
 	if r != 0 || errors.Is(err, windows.ERROR_IO_PENDING) {
 		c.flying++
 		return
 	}
+	dbg[5].Add(1)
+	if dbg[5].Load() < 5 {
+		println("send:", err.Error())
+	}
 	c.free = append(c.free, n)
 }
+
+var dbg [8]atomic.Int64
 
 // pingReplied is called by the thread of the request, within its wait: with
 // the reply, or because there was none in time.
@@ -238,12 +257,17 @@ var pingReplied = windows.NewCallback(func(context, _, _ uintptr) uintptr {
 	pings.RLock()
 	c := pings.pingers[context>>16]
 	pings.RUnlock()
-	c.replied(uint32(context & 0xffff))
+	if c != nil {
+		c.replied(uint32(context & 0xffff))
+	}
 	return 0
 })
 
 func (c *pinger) replied(n uint32) {
 	c.flying--
+	dbg[3].Add(1)
+	t0 := time.Now()
+	defer func() { dbg[4].Add(int64(time.Since(t0))) }()
 	defer func() { c.free = append(c.free, n) }()
 	buf := c.slots[n].buf
 	if r, _, _ := icmpParseReplies.Call(buf, replyBuffer); r == 0 {
@@ -251,6 +275,9 @@ func (c *pinger) replied(n uint32) {
 	}
 	r := (*icmpReply)(ptr(buf))
 	size := int(r.size)
+	if r.status != 0 {
+		dbg[6].Add(1)
+	}
 	if r.status != 0 || size+icmpHeaderLen > packetSize || r.data < buf || r.data+uintptr(size) > buf+replyBuffer {
 		return
 	}

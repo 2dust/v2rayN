@@ -129,7 +129,7 @@ func TestEchoOnWindows(t *testing.T) {
 	go network.deliver()
 	h := newEchoHub(network)
 	l := listenEcho(t, h, Config{Port: 53})
-	go serveEcho(l)
+	go serveWindows(l)
 
 	// Windows takes a moment to have a new address ready.
 	for end := time.Now().Add(20 * time.Second); ; time.Sleep(500 * time.Millisecond) {
@@ -160,10 +160,19 @@ func TestEchoOnWindows(t *testing.T) {
 		if got := aroundTUN(netip.MustParseAddr("10.97.0.9")); got.IsValid() {
 			t.Errorf("without a TUN, a source of %v", got)
 		}
-		newAdapter(t, "singbox_tun", "10.98.0.1")
+		tun := newAdapter(t, "singbox_tun", "10.98.0.1")
+		if _, err := tun.StartSession(1 << 20); err != nil { // without one it has no link
+			t.Fatal(err)
+		}
 		run(t, "netsh", "interface", "ipv4", "add", "route", "10.97.0.0/25", "singbox_tun", "metric=0", "store=active")
-		if got := aroundTUN(netip.MustParseAddr("10.97.0.9")); got.String() != winSource {
-			t.Fatalf("with a TUN in the way, a source of %v", got)
+		for end := time.Now().Add(20 * time.Second); ; time.Sleep(200 * time.Millisecond) {
+			got := aroundTUN(netip.MustParseAddr("10.97.0.9"))
+			if got.String() == winSource {
+				break
+			}
+			if time.Now().After(end) {
+				t.Fatalf("with a TUN in the way, a source of %v\n%s", got, run(t, "route", "print", "-4"))
+			}
 		}
 		t.Log(windowsClient(t))
 	})
@@ -171,6 +180,9 @@ func TestEchoOnWindows(t *testing.T) {
 	for end := time.Now().Add(5 * time.Second); ; time.Sleep(100 * time.Millisecond) {
 		pings.RLock()
 		n := len(pings.pingers)
+		for _, c := range pings.pingers {
+			t.Log("flying", c.flying)
+		}
 		pings.RUnlock()
 		if n == 0 {
 			break
@@ -204,30 +216,84 @@ func windowsClient(t *testing.T) string {
 		t.Fatal(err)
 	}
 	opened := time.Since(start)
+	if _, err := c.Write([]byte("e")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.ReadFull(c, make([]byte, 1)); err != nil {
+		t.Fatal(err)
+	}
 	echoes(t, c, 1<<20)
 	c.Close()
 
-	const size = 64 << 20
-	if c, err = client.Dial(ctx, "k", cfg, open); err != nil {
-		t.Fatal(err)
+	line := fmt.Sprintf("opened in %v;", opened.Round(time.Millisecond))
+	for _, d := range []struct {
+		name string
+		mode byte
+	}{{"down", 'd'}, {"up", 'u'}} {
+		for i := range dbg {
+			dbg[i].Store(0)
+		}
+		c, err := client.Dial(ctx, "k", cfg, open)
+		if err != nil {
+			t.Fatal(err)
+		}
+		const size = 100 << 20
+		c.SetDeadline(time.Now().Add(60 * time.Second))
+		c.Write([]byte{d.mode})
+		start := time.Now()
+		if d.mode == 'd' {
+			_, err = io.CopyN(io.Discard, c, size)
+		} else {
+			b := make([]byte, 64<<10)
+			for range size / len(b) {
+				if _, err = c.Write(b); err != nil {
+					break
+				}
+			}
+			c.(interface{ CloseWrite() error }).CloseWrite()
+			io.ReadAll(c) // the other end closes when it has all
+		}
+		if err != nil {
+			t.Fatal(d.name, err)
+		}
+		line += fmt.Sprintf(" %.0f Mbit/s %s;", size*8/1e6/time.Since(start).Seconds(), d.name)
+		t.Logf("%s: requests %d of %v, immediate %d, called back %d of %v, refused %d, timeouts %d", d.name, dbg[0].Load(), time.Duration(dbg[1].Load()/max(1, dbg[0].Load())), dbg[2].Load(), dbg[3].Load(), time.Duration(dbg[4].Load()/max(1, dbg[3].Load())), dbg[5].Load(), dbg[6].Load())
+		c.Close()
 	}
-	start = time.Now()
-	c.SetDeadline(start.Add(60 * time.Second))
-	go func() {
-		b := make([]byte, 64<<10)
-		for range size / len(b) {
-			if _, err := c.Write(b); err != nil {
+	client.tunnels["k"].tunnel.close()
+	return line + fmt.Sprintf(" a round trip of %v", winDelay)
+}
+
+// serveWindows returns what it gets, sends without end or only takes, as the
+// first byte says.
+func serveWindows(l *Listener) {
+	for {
+		c, err := l.Accept()
+		if err != nil {
+			return
+		}
+		go func() {
+			defer c.Close()
+			first := make([]byte, 1)
+			if _, err := io.ReadFull(c, first); err != nil {
 				return
 			}
-		}
-	}()
-	if n, err := io.CopyN(io.Discard, c, size); err != nil {
-		t.Fatalf("after %d bytes: %v", n, err)
+			switch first[0] {
+			case 'd':
+				b := make([]byte, 64<<10)
+				for {
+					if _, err := c.Write(b); err != nil {
+						return
+					}
+				}
+			case 'u':
+				io.Copy(io.Discard, c)
+			default:
+				c.Write(first)
+				io.Copy(c, c)
+			}
+		}()
 	}
-	speed := size * 8 / 1e6 / time.Since(start).Seconds()
-	c.Close()
-	client.tunnels["k"].tunnel.close()
-	return fmt.Sprintf("opened in %v; %.0f Mbit/s each way at once, over %v", opened.Round(time.Millisecond), speed, winDelay)
 }
 
 func isAdmin() bool {
