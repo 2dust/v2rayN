@@ -378,6 +378,38 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
     }
 
     [Test]
+    public async Task GenerateClientConfigContent_DnsLocalSuffix_ShouldUseDefaultDirectDialer()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.SimpleDNSItem.DirectDNS = "https+local://doh.pub/dns-query";
+        config.SimpleDNSItem.RemoteDNS = "https+local://dns.google/dns-query,https://cloudflare-dns.com/dns-query";
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box);
+
+        var cfg = GenerateConfig(context);
+
+        var directServer = cfg.dns.servers.Single(s => s.tag == Global.SingboxDirectDNSTag);
+        await directServer.type.Should().BeEqualTo("https");
+        await directServer.server.Should().BeEqualTo("doh.pub");
+        await directServer.detour.Should().BeNull();
+        await directServer.domain_resolver.Should().BeEqualTo(Global.SingboxLocalDNSTag);
+
+        var localRemoteServer = cfg.dns.servers.Single(s => s.tag == Global.SingboxRemoteDNSTag);
+        await localRemoteServer.type.Should().BeEqualTo("https");
+        await localRemoteServer.server.Should().BeEqualTo("dns.google");
+        await localRemoteServer.detour.Should().BeNull();
+        await localRemoteServer.domain_resolver.Should().BeEqualTo(Global.SingboxLocalDNSTag);
+
+        var proxyRemoteServer = cfg.dns.servers.Single(s => s.tag == $"{Global.SingboxRemoteDNSTagPrefix}2");
+        await proxyRemoteServer.type.Should().BeEqualTo("https");
+        await proxyRemoteServer.server.Should().BeEqualTo("cloudflare-dns.com");
+        await proxyRemoteServer.detour.Should().BeEqualTo(Global.ProxyTag);
+        await proxyRemoteServer.domain_resolver.Should().BeEqualTo(Global.SingboxLocalDNSTag);
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_AddCommonHostsWithCustomHosts_ShouldNotMutateGlobalPredefinedHosts()
     {
         var originalDnsGoogle = Global.PredefinedHosts["dns.google"].ToList();

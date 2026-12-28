@@ -43,13 +43,12 @@ public partial class CoreConfigSingboxService
             directDns.domain_resolver = Global.SingboxLocalDNSTag;
         }
 
-        var remoteDnsList = ParseDnsAddresses(simpleDnsItem.RemoteDNS, Global.DomainRemoteDNSAddress.First());
+        var remoteDnsList = ParseDnsAddresses(simpleDnsItem.RemoteDNS, Global.DomainRemoteDNSAddress.First(), Global.ProxyTag);
         for (var i = 0; i < remoteDnsList.Count; i++)
         {
             var remoteDns = remoteDnsList[i];
             var tag = string.Format(Global.SingboxRemoteDNSTagTemplate, i + 1);
             remoteDns.tag = tag;
-            remoteDns.detour = Global.ProxyTag;
             remoteDns.domain_resolver = Global.SingboxLocalDNSTag;
         }
 
@@ -636,16 +635,16 @@ public partial class CoreConfigSingboxService
         };
     }
 
-    private static List<Server4Sbox> ParseDnsAddresses(string? addresses, string defaultAddress)
+    private static List<Server4Sbox> ParseDnsAddresses(string? addresses, string defaultAddress, string? detour = null)
     {
         var servers = (Utils.String2List(addresses) ?? [])
-            .Select(ParseDnsAddress)
+            .Select(it => ParseDnsAddress(it, detour))
             .Where(s => s != null)
             .ToList();
-        return servers.Count > 0 ? servers : [ParseDnsAddress(defaultAddress)!];
+        return servers.Count > 0 ? servers : [ParseDnsAddress(defaultAddress, detour)!];
     }
 
-    private static Server4Sbox? ParseDnsAddress(string address)
+    private static Server4Sbox? ParseDnsAddress(string address, string? detour = null)
     {
         var addressFirst = Utils.String2List(address)?.FirstOrDefault()?.Trim();
         if (string.IsNullOrEmpty(addressFirst))
@@ -653,7 +652,10 @@ public partial class CoreConfigSingboxService
             return null;
         }
 
-        var server = new Server4Sbox();
+        var server = new Server4Sbox
+        {
+            detour = detour,
+        };
 
         if (addressFirst is "local" or "localhost")
         {
@@ -683,7 +685,7 @@ public partial class CoreConfigSingboxService
             const string localSuffix = "+local";
             if (scheme.EndsWith(localSuffix, StringComparison.OrdinalIgnoreCase))
             {
-                server.detour = Global.DirectTag;
+                server.detour = null;
                 server.type = scheme[..^localSuffix.Length].ToLowerInvariant();
             }
             else
