@@ -77,7 +77,7 @@ jobs:
       run: |
         curl -fsSL --retry 3 -o wintun.zip https://www.wintun.net/builds/wintun-0.14.1.zip
         echo "07c256185d6ee3652e09fa55c0b673e2624b565e02c4b9091c79ca7d2f24ef51 *wintun.zip" | sha256sum -c
-        unzip -j -o wintun.zip wintun/bin/amd64/wintun.dll
+        7z e -y wintun.zip wintun/bin/amd64/wintun.dll > /dev/null
 
     - name: Test
       env:

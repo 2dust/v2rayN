@@ -287,3 +287,34 @@ func TestEchoRefusesIPv6(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// Many clients in the middle of a download must not hold up a server that
+// stops.
+func TestEchoServerStopsAtOnce(t *testing.T) {
+	h, addr := newTestHub(t)
+	cfg := Config{Port: 53}
+	l := listenEcho(t, h, cfg)
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go c.Write(make([]byte, 64<<20))
+		}
+	}()
+	// Few pings get through, so that the server waits for them.
+	p := newPath(t, addr, 5*time.Millisecond, 0)
+	cfg.Echo = true
+	for range 60 {
+		c := dial(t, new(Client), p, cfg)
+		c.Write([]byte("x"))
+	}
+	p.loss.Store(900e3)
+	time.Sleep(500 * time.Millisecond)
+	start := time.Now()
+	l.Close()
+	if d := time.Since(start); d > time.Second {
+		t.Errorf("closing took %v", d)
+	}
+}

@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/netip"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/apernet/quic-go"
@@ -128,9 +129,18 @@ func (l *Listener) Close() error {
 		tunnels := l.tunnels
 		l.tunnels = nil
 		l.mu.Unlock()
+		// Each waits for what it has queued to go out; not one after the other,
+		// and with Echo not for pings to answer.
+		l.pc.closing.Store(true)
+		var wg sync.WaitGroup
 		for c := range tunnels {
-			_ = c.CloseWithError(0, "")
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				_ = c.CloseWithError(0, "")
+			}()
 		}
+		wg.Wait()
 		_ = l.transport.Close()
 		close(l.pc.done)
 		_ = l.pc.PacketConn.Close()
@@ -168,6 +178,8 @@ type serverConn struct {
 	net.PacketConn
 	dress dress
 	echo  bool
+	// Set when the listener closes: nothing waits any more.
+	closing atomic.Bool
 
 	mu    sync.RWMutex
 	peers map[peerKey]*peer
@@ -283,7 +295,7 @@ func (c *serverConn) WriteTo(b []byte, addr net.Addr) (int, error) {
 	p.mu.Lock()
 	now := millis(time.Now())
 	id, fresh := p.credits.take(now)
-	if !fresh && c.echo {
+	if !fresh && c.echo && !c.closing.Load() {
 		id = p.wait()
 	}
 	h.id = id
