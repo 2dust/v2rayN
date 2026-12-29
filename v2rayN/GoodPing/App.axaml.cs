@@ -50,7 +50,7 @@ public sealed partial class App : Application
         desktop.Exit += (_, _) =>
         {
             _tray?.Dispose();
-            connection.Stop();
+            connection.Finish();
         };
         desktop.ShutdownRequested += (_, _) => connection.Stop();
 

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 
 namespace GoodPing;
 
@@ -47,6 +48,7 @@ public sealed class Connection(string folder, Settings settings) : IConnection
     private readonly Lock _lock = new();
     private Core? _xray;
     private Core? _singBox;
+    private Task _cleanup = Task.CompletedTask;
 
     public event Action? Dropped;
 
@@ -122,11 +124,53 @@ public sealed class Connection(string folder, Settings settings) : IConnection
         lock (_lock)
         {
             SetSystemProxy(false);
-            _singBox?.Dispose();
-            _singBox = null;
+            StopTun();
             _xray?.Dispose();
             _xray = null;
             Port = null;
+        }
+    }
+
+    /// <summary>Stops for good, as the app ends.</summary>
+    public void Finish()
+    {
+        Stop();
+        _cleanup.Wait(3000);
+    }
+
+    private void StopTun()
+    {
+        if (_singBox is not null)
+        {
+            _singBox.Dispose();
+            _singBox = null;
+            _cleanup = Task.Run(RemoveTun);
+        }
+    }
+
+    /// <summary>The adapter outlives a sing-box that was killed. As in v2rayN's RemoveTunDevice.</summary>
+    private static void RemoveTun()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+        var id = new Guid(MD5.HashData(Encoding.UTF8.GetBytes("wintun" + CoreConfig.TunName)));
+        var info = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "pnputil.exe"))
+        {
+            CreateNoWindow = true,
+            UseShellExecute = false,
+        };
+        info.ArgumentList.Add("/remove-device");
+        info.ArgumentList.Add($@"SWD\Wintun\{id:B}");
+        try
+        {
+            using var process = Process.Start(info);
+            process?.WaitForExit(5000);
+        }
+        catch (System.ComponentModel.Win32Exception e)
+        {
+            Trace.WriteLine(e);
         }
     }
 
@@ -149,7 +193,9 @@ public sealed class Connection(string folder, Settings settings) : IConnection
         // Where IPv6 is turned off in Windows, the adapter only comes up without it.
         foreach (var ipv6 in new[] { true, false })
         {
-            _singBox?.Dispose();
+            StopTun();
+            await _cleanup;
+            await Task.Run(RemoveTun, cancel);
             _singBox = Run(SingBoxPath, "run -c stdin", CoreConfig.SingBox(port, XrayPath, domains, ipv6));
             try
             {

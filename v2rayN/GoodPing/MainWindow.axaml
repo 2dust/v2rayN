@@ -451,7 +451,10 @@
                             TextWrapping="Wrap" />
                     </StackPanel>
 
-                    <ScrollViewer Grid.Row="2" Margin="16,0,16,6">
+                    <ScrollViewer
+                        Grid.Row="2"
+                        Margin="16,0,16,6"
+                        VerticalScrollBarVisibility="Hidden">
                         <StackPanel>
                             <ItemsControl ItemsSource="{Binding Servers}">
                                 <ItemsControl.ItemsPanel>
@@ -552,7 +555,7 @@
                             Click="AskLogout"
                             Content="خروج از حساب" />
                     </Grid>
-                    <ScrollViewer>
+                    <ScrollViewer VerticalScrollBarVisibility="Hidden">
                         <StackPanel Spacing="14">
                             <Border
                                 Padding="22,20"
