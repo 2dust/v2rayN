@@ -27,7 +27,7 @@ internal static class Samples
                     ["tag"] = "proxy",
                     ["protocol"] = "vless",
                     ["settings"] = new JsonObject { ["address"] = address, ["port"] = port, ["id"] = Id, ["encryption"] = "none" },
-                    ["streamSettings"] = stream ?? new JsonObject { ["network"] = "raw" },
+                    ["streamSettings"] = stream?.DeepClone() ?? new JsonObject { ["network"] = "raw" },
                 },
                 new JsonObject { ["tag"] = "direct", ["protocol"] = "freedom", ["settings"] = new JsonObject { ["domainStrategy"] = "UseIP" } }),
             ["routing"] = new JsonObject
