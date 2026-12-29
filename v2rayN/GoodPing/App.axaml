@@ -1,0 +1,10 @@
+<Application
+    x:Class="GoodPing.App"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Name="GoodPing VPN"
+    RequestedThemeVariant="Dark">
+    <Application.Styles>
+        <SimpleTheme />
+    </Application.Styles>
+</Application>

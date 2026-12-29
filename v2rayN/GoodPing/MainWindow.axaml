@@ -1,0 +1,711 @@
+<Window
+    x:Class="GoodPing.MainWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:GoodPing"
+    Title="GoodPing VPN"
+    Width="380"
+    Height="720"
+    x:DataType="local:AppModel"
+    Background="#10151C"
+    CanMaximize="False"
+    CanResize="False"
+    FlowDirection="RightToLeft"
+    FontFamily="avares://GoodPingVPN/Assets/Fonts#Vazirmatn"
+    FontSize="14"
+    Foreground="#F2F4F7"
+    Icon="/Assets/app.ico"
+    WindowDecorations="None"
+    WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="Accent" Color="#FFB547" />
+        <SolidColorBrush x:Key="Ink" Color="#1A1206" />
+        <SolidColorBrush x:Key="Surface" Color="#1B232E" />
+        <SolidColorBrush x:Key="Deep" Color="#171E28" />
+        <SolidColorBrush x:Key="Line" Color="#2C3747" />
+        <SolidColorBrush x:Key="StrongLine" Color="#3A475A" />
+        <SolidColorBrush x:Key="Muted" Color="#A9B5C5" />
+        <SolidColorBrush x:Key="Quiet" Color="#B4C0CF" />
+        <SolidColorBrush x:Key="Warning" Color="#FF9D8A" />
+        <FontFamily x:Key="Medium">avares://GoodPingVPN/Assets/Fonts#Vazirmatn Medium</FontFamily>
+        <FontFamily x:Key="ExtraBold">avares://GoodPingVPN/Assets/Fonts#Vazirmatn ExtraBold</FontFamily>
+
+        <ControlTheme x:Key="Flat" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#F2F4F7" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter
+                        Name="PART_ContentPresenter"
+                        Padding="{TemplateBinding Padding}"
+                        HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Foreground="{TemplateBinding Foreground}" />
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:pointerover">
+                <Setter Property="Opacity" Value="0.85" />
+            </Style>
+            <Style Selector="^:pressed">
+                <Setter Property="Opacity" Value="0.7" />
+            </Style>
+            <Style Selector="^:disabled">
+                <Setter Property="Opacity" Value="0.6" />
+            </Style>
+        </ControlTheme>
+    </Window.Resources>
+
+    <Window.Styles>
+        <Style Selector="Button">
+            <Setter Property="Theme" Value="{StaticResource Flat}" />
+        </Style>
+        <Style Selector="ToggleButton">
+            <Setter Property="Theme" Value="{StaticResource Flat}" />
+        </Style>
+        <Style Selector="Path">
+            <Setter Property="StrokeThickness" Value="2" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+
+        <!-- The buttons of the title bar -->
+        <Style Selector="Button.bar">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Foreground" Value="{StaticResource Quiet}" />
+        </Style>
+        <Style Selector="Button.bar:pointerover">
+            <Setter Property="Foreground" Value="#FFFFFF" />
+            <Setter Property="Background" Value="{StaticResource Surface}" />
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+        <Style Selector="Button.text">
+            <Setter Property="Width" Value="NaN" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontFamily" Value="{StaticResource Medium}" />
+        </Style>
+
+        <Style Selector="Button.primary">
+            <Setter Property="Height" Value="54" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="Background" Value="{StaticResource Accent}" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontFamily" Value="{StaticResource ExtraBold}" />
+        </Style>
+        <Style Selector="Button.second">
+            <Setter Property="Height" Value="50" />
+            <Setter Property="CornerRadius" Value="14" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderBrush" Value="{StaticResource StrongLine}" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+
+        <Style Selector="Button.tab">
+            <Setter Property="Height" Value="44" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="FontSize" Value="15" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{StaticResource Quiet}" />
+        </Style>
+        <Style Selector="Button.tab.on">
+            <Setter Property="Background" Value="{StaticResource Accent}" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+        </Style>
+
+        <Style Selector="Button.server">
+            <Setter Property="Height" Value="46" />
+            <Setter Property="Margin" Value="4" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="Background" Value="{StaticResource Deep}" />
+            <Setter Property="FontFamily" Value="{StaticResource Medium}" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Button.server.on">
+            <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+        </Style>
+        <Style Selector="Ellipse.dot">
+            <Setter Property="Fill" Value="#46546A" />
+        </Style>
+        <Style Selector="Ellipse.dot.on">
+            <Setter Property="Fill" Value="{StaticResource Accent}" />
+        </Style>
+
+        <!-- The big button -->
+        <Style Selector="Button.dial">
+            <Setter Property="Width" Value="196" />
+            <Setter Property="Height" Value="196" />
+            <Setter Property="CornerRadius" Value="98" />
+            <Setter Property="Background" Value="{StaticResource Surface}" />
+        </Style>
+        <Style Selector="Button.dial.on">
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+        </Style>
+        <Style Selector="Ellipse.face">
+            <Setter Property="Fill" Value="#263140" />
+        </Style>
+        <Style Selector="Ellipse.face.on">
+            <Setter Property="Fill" Value="{StaticResource Accent}" />
+        </Style>
+        <Style Selector="Ellipse.ring">
+            <Setter Property="Stroke" Value="{StaticResource Line}" />
+            <Setter Property="StrokeThickness" Value="6" />
+        </Style>
+        <Style Selector="Ellipse.ring.on">
+            <Setter Property="Stroke" Value="{StaticResource Accent}" />
+        </Style>
+        <Style Selector="Arc.busy">
+            <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+            <Style.Animations>
+                <Animation IterationCount="Infinite" Duration="0:0:1.2">
+                    <KeyFrame Cue="0%">
+                        <Setter Property="RotateTransform.Angle" Value="0" />
+                    </KeyFrame>
+                    <KeyFrame Cue="100%">
+                        <Setter Property="RotateTransform.Angle" Value="360" />
+                    </KeyFrame>
+                </Animation>
+            </Style.Animations>
+        </Style>
+
+        <!-- The two switches at the bottom -->
+        <Style Selector="ToggleButton.switch">
+            <Setter Property="Height" Value="68" />
+            <Setter Property="Padding" Value="18,0" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontFamily" Value="{StaticResource Medium}" />
+        </Style>
+        <Style Selector="Border.track">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Background" Value="#46546A" />
+        </Style>
+        <Style Selector="Border.track.on">
+            <Setter Property="Background" Value="#C27A0E" />
+        </Style>
+        <Style Selector="Border.track Ellipse">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Margin" Value="3" />
+            <Setter Property="Fill" Value="White" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style Selector="Border.track.on Ellipse">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+        </Style>
+
+        <Style Selector="TextBlock.number">
+            <Setter Property="FontSize" Value="64" />
+            <Setter Property="LineHeight" Value="84" />
+            <Setter Property="FontFamily" Value="{StaticResource ExtraBold}" />
+        </Style>
+        <Style Selector="TextBlock.number.word">
+            <Setter Property="FontSize" Value="44" />
+        </Style>
+        <Style Selector="TextBlock.unit">
+            <Setter Property="FontSize" Value="18" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="VerticalAlignment" Value="Bottom" />
+            <Setter Property="Margin" Value="0,0,0,18" />
+        </Style>
+    </Window.Styles>
+
+    <Panel>
+        <DockPanel>
+
+            <!-- Title bar -->
+            <Grid
+                Height="44"
+                Background="Transparent"
+                ColumnDefinitions="*,Auto"
+                DockPanel.Dock="Top"
+                PointerPressed="DragWindow">
+                <TextBlock
+                    Margin="16,0"
+                    VerticalAlignment="Center"
+                    FontWeight="Bold"
+                    IsVisible="{Binding IsHome}"
+                    Text="GoodPing VPN" />
+                <Button
+                    Height="44"
+                    Padding="12,0"
+                    HorizontalAlignment="Left"
+                    AutomationProperties.Name="برگشت"
+                    Click="OpenHome"
+                    IsVisible="{Binding IsSettings}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Viewbox
+                            Width="18"
+                            Height="18"
+                            FlowDirection="LeftToRight">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="M9 5l7 7-7 7" Stroke="{Binding $parent[Button].Foreground}" />
+                            </Canvas>
+                        </Viewbox>
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontWeight="Bold"
+                            Text="تنظیمات" />
+                    </StackPanel>
+                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button
+                        Classes="bar text"
+                        Click="AskLogout"
+                        Content="خروج از حساب"
+                        IsVisible="{Binding IsHome}" />
+                    <Button
+                        AutomationProperties.Name="تنظیمات"
+                        Classes="bar"
+                        Click="OpenSettings"
+                        IsVisible="{Binding IsHome}"
+                        ToolTip.Tip="تنظیمات">
+                        <Viewbox
+                            Width="18"
+                            Height="18"
+                            FlowDirection="LeftToRight">
+                            <Canvas Width="24" Height="24">
+                                <Path Data="M4 7h9M19 7h1M4 17h1M11 17h9 M19 7a3 3 0 1 1 -6 0a3 3 0 1 1 6 0 M11 17a3 3 0 1 1 -6 0a3 3 0 1 1 6 0" Stroke="{Binding $parent[Button].Foreground}" />
+                            </Canvas>
+                        </Viewbox>
+                    </Button>
+                    <Button
+                        AutomationProperties.Name="کوچک کردن"
+                        Classes="bar"
+                        Click="Minimize">
+                        <Canvas Width="14" Height="14">
+                            <Path
+                                Data="M2 7h10"
+                                Stroke="{Binding $parent[Button].Foreground}"
+                                StrokeThickness="1.6" />
+                        </Canvas>
+                    </Button>
+                    <Button
+                        AutomationProperties.Name="بستن"
+                        Classes="bar"
+                        Click="CloseWindow">
+                        <Canvas Width="14" Height="14">
+                            <Path
+                                Data="M2.5 2.5l9 9M11.5 2.5l-9 9"
+                                Stroke="{Binding $parent[Button].Foreground}"
+                                StrokeThickness="1.6" />
+                        </Canvas>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <Panel>
+
+                <!-- Login -->
+                <ScrollViewer IsVisible="{Binding IsLogin}">
+                    <StackPanel Margin="28,20,28,60" VerticalAlignment="Center">
+                        <Image
+                            Width="112"
+                            Height="112"
+                            RenderOptions.BitmapInterpolationMode="HighQuality"
+                            Source="/Assets/logo.png" />
+                        <TextBlock
+                            Margin="0,20,0,0"
+                            HorizontalAlignment="Center"
+                            FontFamily="{StaticResource ExtraBold}"
+                            FontSize="26"
+                            Text="GoodPing VPN" />
+                        <TextBlock
+                            Margin="0,4,0,32"
+                            HorizontalAlignment="Center"
+                            Foreground="{StaticResource Muted}"
+                            Text="با ایمیل اشتراک خود وارد شوید" />
+                        <TextBlock
+                            Margin="0,0,0,8"
+                            FontFamily="{StaticResource Medium}"
+                            FontSize="13"
+                            Text="ایمیل" />
+                        <Border
+                            Height="54"
+                            Background="{StaticResource Deep}"
+                            BorderBrush="{StaticResource StrongLine}"
+                            BorderThickness="1.5"
+                            CornerRadius="14">
+                            <TextBox
+                                Name="Email"
+                                Padding="16,0"
+                                VerticalContentAlignment="Center"
+                                AutomationProperties.Name="ایمیل"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                FlowDirection="LeftToRight"
+                                FontFamily="{StaticResource Medium}"
+                                FontSize="15"
+                                MaxLines="1"
+                                Text="{Binding LoginText}" />
+                        </Border>
+                        <TextBlock
+                            Margin="2,8,2,0"
+                            Foreground="{StaticResource Warning}"
+                            IsVisible="{Binding LoginError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Text="{Binding LoginError}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Margin="0,16,0,0"
+                            Classes="primary"
+                            Click="Login"
+                            Content="{Binding LoginAction}"
+                            IsDefault="True"
+                            IsEnabled="{Binding !IsLoggingIn}" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- Home -->
+                <Grid IsVisible="{Binding IsHome}" RowDefinitions="Auto,Auto,*,Auto">
+                    <Border
+                        Margin="20,8,20,0"
+                        Padding="4"
+                        Background="{StaticResource Surface}"
+                        CornerRadius="16">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                            <Button
+                                Classes="tab"
+                                Classes.on="{Binding IsVip}"
+                                Click="PickVip"
+                                Content="VIP" />
+                            <Button
+                                Grid.Column="1"
+                                Classes="tab"
+                                Classes.on="{Binding IsNim}"
+                                Click="PickNim"
+                                Content="نیم مصرف" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Row="1" Margin="20,24,20,14">
+                        <Button
+                            HorizontalAlignment="Center"
+                            AutomationProperties.Name="{Binding DialAction}"
+                            Classes="dial"
+                            Classes.on="{Binding IsOn}"
+                            Click="Toggle">
+                            <Panel
+                                Width="196"
+                                Height="196"
+                                FlowDirection="LeftToRight">
+                                <Ellipse Classes="ring" Classes.on="{Binding IsOn}" />
+                                <Arc
+                                    Classes.busy="{Binding IsConnecting}"
+                                    IsVisible="{Binding IsConnecting}"
+                                    StartAngle="-90"
+                                    Stroke="{StaticResource Accent}"
+                                    StrokeLineCap="Round"
+                                    StrokeThickness="6"
+                                    SweepAngle="100" />
+                                <Ellipse
+                                    Margin="24"
+                                    Classes="face"
+                                    Classes.on="{Binding IsOn}" />
+                                <Viewbox Width="58" Height="58">
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="M12 3v8M6.6 6.8a8 8 0 1 0 10.8 0" Stroke="{Binding $parent[Button].Foreground}" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Panel>
+                        </Button>
+                        <TextBlock
+                            Margin="0,14,0,0"
+                            HorizontalAlignment="Center"
+                            FontFamily="{StaticResource ExtraBold}"
+                            FontSize="20"
+                            Text="{Binding Status}" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontSize="13"
+                            Foreground="{StaticResource Muted}"
+                            IsVisible="{Binding !HasError}"
+                            Text="{Binding Hint}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontSize="13"
+                            Foreground="{StaticResource Warning}"
+                            IsVisible="{Binding HasError}"
+                            Text="{Binding Hint}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <ScrollViewer Grid.Row="2" Margin="16,0,16,6">
+                        <StackPanel>
+                            <ItemsControl ItemsSource="{Binding Servers}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="local:ServerItem">
+                                        <Button
+                                            Classes="server"
+                                            Classes.on="{Binding IsPicked}"
+                                            Click="PickServer">
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <Ellipse
+                                                    Width="10"
+                                                    Height="10"
+                                                    VerticalAlignment="Center"
+                                                    Classes="dot"
+                                                    Classes.on="{Binding IsPicked}" />
+                                                <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock
+                                Margin="0,12"
+                                HorizontalAlignment="Center"
+                                Foreground="{StaticResource Muted}"
+                                IsVisible="{Binding HasNoServers}"
+                                Text="سروری در این بخش نیست" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <Border
+                        Grid.Row="3"
+                        Background="{StaticResource Deep}"
+                        BorderBrush="{StaticResource Line}"
+                        BorderThickness="0,1,0,0">
+                        <Grid ColumnDefinitions="*,1,*">
+                            <ToggleButton Classes="switch" IsChecked="{Binding Tun}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock VerticalAlignment="Center" Text="Tun mode" />
+                                    <Border
+                                        Grid.Column="1"
+                                        Classes="track"
+                                        Classes.on="{Binding Tun}"
+                                        FlowDirection="LeftToRight">
+                                        <Ellipse />
+                                    </Border>
+                                </Grid>
+                            </ToggleButton>
+                            <Rectangle Grid.Column="1" Fill="{StaticResource Line}" />
+                            <ToggleButton
+                                Grid.Column="2"
+                                Classes="switch"
+                                IsChecked="{Binding SystemProxy}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock VerticalAlignment="Center" Text="System proxy" />
+                                    <Border
+                                        Grid.Column="1"
+                                        Classes="track"
+                                        Classes.on="{Binding SystemProxy}"
+                                        FlowDirection="LeftToRight">
+                                        <Ellipse />
+                                    </Border>
+                                </Grid>
+                            </ToggleButton>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Settings -->
+                <DockPanel Margin="20,16,20,24" IsVisible="{Binding IsSettings}">
+                    <Grid
+                        Margin="4,12,4,0"
+                        ColumnDefinitions="*,Auto"
+                        DockPanel.Dock="Bottom">
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{StaticResource Muted}"
+                                Text="حساب شما" />
+                            <SelectableTextBlock
+                                HorizontalAlignment="Left"
+                                FlowDirection="LeftToRight"
+                                FontFamily="{StaticResource Medium}"
+                                Text="{Binding User}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <Button
+                            Grid.Column="1"
+                            Height="46"
+                            Margin="12,0,0,0"
+                            Padding="18,0"
+                            Classes="second"
+                            Click="AskLogout"
+                            Content="خروج از حساب" />
+                    </Grid>
+                    <ScrollViewer>
+                        <StackPanel Spacing="14">
+                            <Border
+                                Padding="22,20"
+                                Background="{StaticResource Accent}"
+                                CornerRadius="22"
+                                TextElement.Foreground="{StaticResource Ink}">
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="روزهای باقی‌مانده" />
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock
+                                            Classes="number"
+                                            Classes.word="{Binding !HasExpiry}"
+                                            Text="{Binding Days}" />
+                                        <TextBlock Classes="unit" Text="{Binding DaysUnit}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        FontFamily="{StaticResource Medium}"
+                                        FontSize="15"
+                                        Text="{Binding ExpiryDate}" />
+                                </StackPanel>
+                            </Border>
+                            <Border
+                                Padding="22,20,22,24"
+                                Background="{StaticResource Surface}"
+                                CornerRadius="22">
+                                <StackPanel>
+                                    <TextBlock
+                                        FontWeight="Bold"
+                                        Foreground="#C6D0DC"
+                                        Text="حجم باقی‌مانده" />
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBlock
+                                            Classes="number"
+                                            Classes.word="{Binding !HasLimit}"
+                                            Text="{Binding Traffic}" />
+                                        <TextBlock Classes="unit" Text="{Binding TrafficUnit}" />
+                                    </StackPanel>
+                                    <Border
+                                        Height="10"
+                                        Margin="0,6,0,0"
+                                        Background="#364355"
+                                        ClipToBounds="True"
+                                        CornerRadius="5"
+                                        IsVisible="{Binding HasLimit}">
+                                        <local:Share Value="{Binding TrafficShare}">
+                                            <Border Background="{StaticResource Accent}" CornerRadius="5" />
+                                        </local:Share>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Panel>
+        </DockPanel>
+
+        <!-- Pop-ups -->
+        <Border Background="#CC0A0E13" IsVisible="{Binding IsPopupOpen}">
+            <Panel VerticalAlignment="Center">
+                <Border
+                    Margin="24"
+                    Padding="22,26,22,22"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource StrongLine}"
+                    BorderThickness="1"
+                    CornerRadius="22"
+                    IsVisible="{Binding IsRenewPopup}">
+                    <StackPanel>
+                        <Panel Width="60" Height="60">
+                            <Ellipse Fill="{StaticResource Accent}" />
+                            <Viewbox Width="32" Height="32">
+                                <Canvas Width="24" Height="24">
+                                    <Path
+                                        Data="M12 5v9M12 18.5v.01"
+                                        Stroke="{StaticResource Ink}"
+                                        StrokeThickness="3" />
+                                </Canvas>
+                            </Viewbox>
+                        </Panel>
+                        <TextBlock
+                            Margin="0,16,0,0"
+                            HorizontalAlignment="Center"
+                            FontFamily="{StaticResource ExtraBold}"
+                            FontSize="18"
+                            Text="{Binding RenewTitle}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Margin="0,8,0,0"
+                            HorizontalAlignment="Center"
+                            Foreground="{StaticResource Quiet}"
+                            LineHeight="25"
+                            Text="برای تمدید، در تلگرام به پشتیبانی پیام بدهید:"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <SelectableTextBlock
+                            Margin="0,4,0,20"
+                            HorizontalAlignment="Center"
+                            FlowDirection="LeftToRight"
+                            FontSize="18"
+                            FontWeight="Bold"
+                            Foreground="{StaticResource Accent}"
+                            Text="@Goodping" />
+                        <Button
+                            Classes="primary"
+                            Click="OpenSupport"
+                            Content="پیام به پشتیبانی" />
+                        <Button
+                            Margin="0,10,0,0"
+                            Classes="second"
+                            Click="ClosePopup"
+                            Content="بستن" />
+                    </StackPanel>
+                </Border>
+                <Border
+                    Margin="24"
+                    Padding="22"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource StrongLine}"
+                    BorderThickness="1"
+                    CornerRadius="22"
+                    IsVisible="{Binding IsLogoutPopup}">
+                    <StackPanel>
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontFamily="{StaticResource ExtraBold}"
+                            FontSize="18"
+                            Text="از حساب خارج می‌شوید؟" />
+                        <TextBlock
+                            Margin="0,8,0,20"
+                            HorizontalAlignment="Center"
+                            Foreground="{StaticResource Quiet}"
+                            LineHeight="25"
+                            Text="برای ورود دوباره به ایمیل اشتراک نیاز دارید."
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Classes="primary"
+                            Click="Logout"
+                            Content="خروج از حساب" />
+                        <Button
+                            Margin="0,10,0,0"
+                            Classes="second"
+                            Click="ClosePopup"
+                            Content="انصراف" />
+                    </StackPanel>
+                </Border>
+            </Panel>
+        </Border>
+
+        <Border
+            BorderBrush="{StaticResource Line}"
+            BorderThickness="1"
+            IsHitTestVisible="False" />
+    </Panel>
+</Window>

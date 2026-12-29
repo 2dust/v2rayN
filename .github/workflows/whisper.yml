@@ -8,6 +8,11 @@ on:
     branches:
       - whisper
       - master
+    paths-ignore:
+      - 'v2rayN/GoodPing/**'
+      - 'v2rayN/GoodPing.Tests/**'
+      - 'v2rayN/v2rayN.slnx'
+      - '.github/workflows/goodping.yml'
   pull_request:
     branches:
       - master

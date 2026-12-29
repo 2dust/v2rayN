@@ -1,0 +1,5 @@
+GoodPing VPN is made from v2rayN and comes under the GPL-3.0, see LICENSE.txt.
+Its source code: https://github.com/MahmoodShbni/v2rayN/tree/whisper
+It runs Xray (MPL-2.0, https://github.com/XTLS/Xray-core, with the changes in xray-whisper of the source above)
+and sing-box (GPL-3.0, https://github.com/SagerNet/sing-box).
+The font is Vazirmatn (OFL-1.1, https://github.com/rastikerdar/vazirmatn).

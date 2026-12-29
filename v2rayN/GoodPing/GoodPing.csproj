@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <AssemblyName>GoodPingVPN</AssemblyName>
+        <AssemblyTitle>GoodPing VPN</AssemblyTitle>
+        <Product>GoodPing VPN</Product>
+        <Version>1.0.0</Version>
+        <Authors>GoodPing</Authors>
+        <Copyright>GPL-3.0, made from v2rayN</Copyright>
+        <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+        <ApplicationManifest>app.manifest</ApplicationManifest>
+        <Nullable>enable</Nullable>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+        <!-- The address of the API, such as https://api.example.com. A file api.txt next to the app goes before it. -->
+        <GoodPingApi Condition="'$(GoodPingApi)' == ''"></GoodPingApi>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <AssemblyMetadata Include="Api" Value="$(GoodPingApi)" />
+        <InternalsVisibleTo Include="GoodPing.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia.Desktop" />
+        <PackageReference Include="Avalonia.Themes.Simple" />
+        <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <AvaloniaResource Include="Assets\**" />
+    </ItemGroup>
+
+    <!-- Two parts of v2rayN: the system proxy, and closing the cores along with the app. -->
+    <ItemGroup>
+        <Compile Include="..\ServiceLib\Handler\SysProxy\ProxySettingWindows.cs" Link="V2rayN\ProxySettingWindows.cs" />
+        <Compile Include="..\ServiceLib\Services\WindowsJobService.cs" Link="V2rayN\WindowsJobService.cs" />
+    </ItemGroup>
+
+</Project>

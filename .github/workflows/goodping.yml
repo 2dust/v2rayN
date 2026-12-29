@@ -1,0 +1,173 @@
+name: GoodPing VPN
+
+# Tests the app, connects it to a server on Windows, and packs it.
+# The packages are the artifacts of the run. The address of the API comes from
+# the variable GOODPING_API of the repository, when there is one.
+
+on:
+  push:
+    branches:
+      - whisper
+    paths:
+      - 'v2rayN/GoodPing/**'
+      - 'v2rayN/GoodPing.Tests/**'
+      - 'v2rayN/Directory.*.props'
+      - 'xray-whisper/**'
+      - '.github/workflows/goodping.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: goodping-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Logic and screens
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Build
+      run: dotnet build ./v2rayN/GoodPing.Tests/GoodPing.Tests.csproj -c Release
+
+    - name: Test
+      env:
+        GOODPING_SCREENS: ${{ github.workspace }}\screens
+      run: dotnet test --project ./v2rayN/GoodPing.Tests -c Release --no-build
+
+    - name: Upload the screens
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: screens
+        path: screens
+        if-no-files-found: ignore
+        retention-days: 14
+
+    # For those who can read the log but not the artifacts.
+    - name: Print the screens
+      if: always()
+      run: |
+        for file in screens/*.png; do
+          [ -f "$file" ] && echo "PICTURE $(basename "$file") $(base64 -w0 "$file")"
+        done
+
+  core:
+    name: Xray
+    runs-on: ubuntu-24.04
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Setup Go
+      uses: actions/setup-go@v7
+      with:
+        go-version: '1.27.x'
+        cache: false
+
+    - name: Build
+      run: ./xray-whisper/build.sh windows/amd64 core
+
+    - name: Upload
+      uses: actions/upload-artifact@v7
+      with:
+        name: goodping-xray
+        path: core
+        retention-days: 3
+
+  package:
+    name: Windows
+    needs: [test, core]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v7
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Build
+      env:
+        GOODPING_API: ${{ vars.GOODPING_API }}
+      run: |
+        dotnet publish ./v2rayN/GoodPing/GoodPing.csproj -c Release -r win-x64 -p:SelfContained=true -p:GoodPingApi="$GOODPING_API" -o "out/GoodPing VPN"
+        find out -name '*.pdb' -delete
+
+    - name: Download Xray
+      uses: actions/download-artifact@v8
+      with:
+        name: goodping-xray
+        path: core
+
+    - name: Add the cores
+      run: |
+        curl -fsSL --retry 3 -o core.zip https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-windows-64.zip
+        7z x -y -ocores core.zip > /dev/null
+        bin="out/GoodPing VPN/bin"
+        mkdir "$bin"
+        cp core/xray.exe "$bin/"
+        for file in sing-box.exe geoip.dat geosite.dat; do
+          cp "$(find cores -name "$file" | head -1)" "$bin/"
+        done
+        cp LICENSE "out/GoodPing VPN/LICENSE.txt"
+        cp v2rayN/GoodPing/SOURCE.txt "out/GoodPing VPN/"
+        "$bin/xray.exe" version | head -1
+        "$bin/sing-box.exe" version | head -1
+        find out -type f -printf '%s %p\n'
+
+    - name: Connect to a server
+      env:
+        GOODPING_BIN: ${{ github.workspace }}\out\GoodPing VPN\bin
+      run: |
+        dotnet build ./v2rayN/GoodPing.Tests/GoodPing.Tests.csproj -c Release
+        dotnet run --project ./v2rayN/GoodPing.Tests -c Release --no-build -- --treenode-filter "/*/*/ServerTests/*" --output Detailed
+
+    - name: Pack
+      run: |
+        (cd out && 7z a -tzip -mx7 GoodPingVPN-portable.zip "GoodPing VPN" > /dev/null)
+        iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+        [ -f "$iscc" ] || choco install innosetup -y --no-progress
+        "$iscc" //Qp v2rayN/GoodPing/setup.iss
+
+    - name: Install and use the app
+      shell: pwsh
+      timeout-minutes: 8
+      run: ./v2rayN/GoodPing.Tests/use-the-app.ps1
+
+    - name: Print the pictures
+      if: always()
+      run: |
+        for file in pictures/*.png; do
+          [ -f "$file" ] && echo "PICTURE $(basename "$file") $(base64 -w0 "$file")"
+        done
+
+    - name: Upload the installer
+      uses: actions/upload-artifact@v7
+      with:
+        name: GoodPingVPN-setup
+        path: out/GoodPingVPN-setup.exe
+        retention-days: 30
+
+    - name: Upload the zip
+      uses: actions/upload-artifact@v7
+      with:
+        name: GoodPingVPN-portable
+        path: out/GoodPingVPN-portable.zip
+        retention-days: 30

@@ -1,0 +1,217 @@
+namespace GoodPing.Tests;
+
+public class ModelTests
+{
+    private readonly FakeApi _api = new();
+    private readonly FakeConnection _connection = new();
+    private readonly Settings _settings = Samples.NewSettings();
+    private DateTimeOffset _now = Samples.Now;
+    private bool _isAdmin = true;
+    private int _restarts;
+
+    private AppModel NewModel()
+    {
+        return new AppModel(_settings, _api, _connection, () => _now)
+        {
+            IsAdmin = () => _isAdmin,
+            RestartAsAdmin = () =>
+            {
+                _restarts++;
+                return true;
+            },
+        };
+    }
+
+    private async Task<AppModel> LoggedIn()
+    {
+        var model = NewModel();
+        model.LoginText = "ali4821";
+        await model.Login();
+        return model;
+    }
+
+    [Test]
+    public async Task LogsInAndOut()
+    {
+        var model = await LoggedIn();
+        await Assert.That(model.Page).IsEqualTo(Page.Home);
+        await Assert.That(model.Servers.Count).IsEqualTo(6);
+        await Assert.That(model.Servers[1].Label).IsEqualTo("سرور ۲");
+        model.PickTab(true);
+        await Assert.That(model.Servers.Count).IsEqualTo(2);
+
+        await model.ConnectAsync();
+        await Assert.That(model.IsOn).IsTrue();
+        model.AskLogout();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Logout);
+        model.Logout();
+        await Assert.That(model.Page).IsEqualTo(Page.Login);
+        await Assert.That(model.IsOff).IsTrue();
+        await Assert.That(_connection.Log[^1]).IsEqualTo("stop");
+        await Assert.That(_settings.LoadAccount()).IsNull();
+    }
+
+    [Test]
+    public async Task SaysWhyLoginFails()
+    {
+        var model = NewModel();
+        await model.Login();
+        await Assert.That(model.LoginError).IsEqualTo("ایمیل را وارد کنید");
+        _api.Error = ApiError.UnknownUser;
+        model.LoginText = "nobody";
+        await model.Login();
+        await Assert.That(model.LoginError).IsEqualTo("این ایمیل پیدا نشد");
+        await Assert.That(model.IsLogin).IsTrue();
+    }
+
+    [Test]
+    public async Task OpensTheLastAccountWithoutTheApi()
+    {
+        await LoggedIn();
+        _api.Error = ApiError.Unreachable;
+        var model = NewModel();
+        await model.Start(false);
+        await Assert.That(model.IsHome).IsTrue();
+        await model.ConnectAsync();
+        await Assert.That(model.IsOn).IsTrue();
+    }
+
+    [Test]
+    public async Task GivesTheProxyBackAfterACrash()
+    {
+        _settings.ProxyIsSet = true;
+        await NewModel().Start(false);
+        await Assert.That(string.Join(",", _connection.Log)).IsEqualTo("stop");
+    }
+
+    [Test]
+    public async Task ConnectsWithTheChosenServerAndMode()
+    {
+        var model = await LoggedIn();
+        await model.ConnectAsync();
+        await Assert.That(_connection.Log[^1]).IsEqualTo("start vip proxy");
+        await Assert.That(model.Hint).IsEqualTo("سرور ۱ VIP، برای قطع بزنید");
+
+        model.SystemProxy = false;
+        await Assert.That(model.IsOff).IsTrue();
+        await Assert.That(model.HasError).IsTrue();
+
+        model.Tun = true;
+        model.PickTab(true);
+        await model.ConnectAsync();
+        await Assert.That(_connection.Log[^1]).IsEqualTo("start nim tun");
+        model.SystemProxy = true;
+        await Assert.That(_connection.Log[^1]).IsEqualTo("proxy on");
+        await Assert.That(model.IsOn).IsTrue();
+    }
+
+    [Test]
+    public async Task ReconnectsOnAnotherServer()
+    {
+        var model = await LoggedIn();
+        await model.ConnectAsync();
+        _connection.Log.Clear();
+        model.PickServer(model.Servers[0]);
+        await Assert.That(_connection.Log.Count).IsEqualTo(0);
+        model.PickServer(model.Servers[3]);
+        await Eventually(() => model.IsOn);
+        await Assert.That(string.Join(",", _connection.Log)).IsEqualTo("stop,start vip proxy");
+        await Assert.That(model.Hint).Contains("۴");
+    }
+
+    [Test]
+    public async Task CancelsWhileConnecting()
+    {
+        var model = await LoggedIn();
+        _connection.Wait = new TaskCompletionSource();
+        var connecting = model.ConnectAsync();
+        await Assert.That(model.IsConnecting).IsTrue();
+        model.Toggle();
+        await connecting;
+        await Assert.That(model.IsOff).IsTrue();
+        await Assert.That(model.HasError).IsFalse();
+    }
+
+    [Test]
+    public async Task SaysThatAServerIsSilent()
+    {
+        var model = await LoggedIn();
+        _connection.Error = ConnectError.Server;
+        await model.ConnectAsync();
+        await Assert.That(model.IsOff && model.HasError).IsTrue();
+        await Assert.That(model.Hint).Contains("جواب نمی‌دهد");
+    }
+
+    [Test]
+    public async Task TunAsksForAnAdministrator()
+    {
+        _isAdmin = false;
+        var model = await LoggedIn();
+        await model.ConnectAsync();
+        await Assert.That(_restarts).IsEqualTo(0);
+        model.Tun = true;
+        await Eventually(() => _restarts == 1);
+        await Assert.That(model.IsOff).IsTrue();
+    }
+
+    [Test]
+    [Arguments(true)]
+    [Arguments(false)]
+    public async Task DisconnectsAtTheEnd(bool time)
+    {
+        var model = await LoggedIn();
+        await model.ConnectAsync();
+        var attention = 0;
+        model.NeedsAttention += () => attention++;
+        if (time)
+        {
+            // Even when the API can't be reached.
+            _api.Error = ApiError.Unreachable;
+            _now = _now.AddDays(18);
+        }
+        else
+        {
+            _api.Answer = Samples.Answer(usedGiga: 100);
+            _now = _now.AddMinutes(6);
+        }
+        await model.Tick();
+        await Assert.That(model.IsOff).IsTrue();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Renew);
+        await Assert.That(model.RenewTitle).Contains(time ? "زمان" : "حجم");
+        await Assert.That(attention).IsEqualTo(1);
+
+        // Closed once, it stays away until the user wants to connect.
+        model.ClosePopup();
+        await model.Tick();
+        await Assert.That(model.Popup).IsEqualTo(Popup.None);
+        await model.ConnectAsync();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Renew);
+        await Assert.That(model.IsOff).IsTrue();
+
+        // Renewed: the next try works.
+        _api.Error = null;
+        _api.Answer = Samples.Answer(usedGiga: 0, days: 50);
+        await model.ConnectAsync();
+        await Assert.That(model.IsOn).IsTrue();
+        await Assert.That(model.Popup).IsEqualTo(Popup.None);
+    }
+
+    [Test]
+    public async Task SaysThatTheConnectionEnded()
+    {
+        var model = await LoggedIn();
+        _connection.Dropped += model.OnDropped;
+        await model.ConnectAsync();
+        _connection.Drop();
+        await Assert.That(model.IsOff && model.HasError).IsTrue();
+    }
+
+    private static async Task Eventually(Func<bool> done)
+    {
+        for (var i = 0; i < 100 && !done(); i++)
+        {
+            await Task.Delay(20);
+        }
+        await Assert.That(done()).IsTrue();
+    }
+}
