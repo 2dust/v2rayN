@@ -374,6 +374,16 @@ public static class ConfigTextHandler
 
     #endregion DefaultServer
 
+    #region Port
+
+    public static int GetLocalPort(EInboundProtocol protocol)
+    {
+        var localPort = Config.Inbound.FirstOrDefault(t => t.Protocol == nameof(EInboundProtocol.socks))?.LocalPort ?? 10808;
+        return localPort + (int)protocol;
+    }
+
+    #endregion Port
+
     #region Migrate
 
     public static async Task MigrateConfigText()

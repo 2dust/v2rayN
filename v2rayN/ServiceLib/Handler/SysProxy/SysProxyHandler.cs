@@ -16,7 +16,7 @@ public static class SysProxyHandler
 
         try
         {
-            var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+            var port = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks);
             if (port <= 0)
             {
                 return false;
@@ -110,7 +110,7 @@ public static class SysProxyHandler
     [SupportedOSPlatform("windows")]
     private static async Task SetWindowsProxyPac(int port)
     {
-        var portPac = AppManager.Instance.GetLocalPort(EInboundProtocol.pac);
+        var portPac = ConfigTextHandler.GetLocalPort(EInboundProtocol.pac);
         await _pacManager.Value.StartAsync(port, portPac);
         var strProxy = $"{Global.HttpProtocol}{Global.Loopback}:{portPac}/pac?t={DateTime.Now.Ticks}";
         ProxySettingWindows.SetProxy(strProxy, "", 4);

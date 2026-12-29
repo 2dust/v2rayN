@@ -2,20 +2,22 @@ namespace ServiceLib.Manager;
 
 public sealed class AppManager
 {
-    #region Property
-
     private static readonly Lazy<AppManager> _instance = new(() => new());
+    public static AppManager Instance => _instance.Value;
+
+    #region Property 
+
     private static Config CurrentConfig => ConfigState.Instance.Current;
+
     private int? _statePort;
     private int? _statePort2;
-    public static AppManager Instance => _instance.Value;
     public IWindowDialog WindowDialog { get; set; } = null!;
 
     public int StatePort
     {
         get
         {
-            _statePort ??= Utils.GetFreePort(GetLocalPort(EInboundProtocol.api));
+            _statePort ??= Utils.GetFreePort(ConfigTextHandler.GetLocalPort(EInboundProtocol.api));
             return _statePort.Value;
         }
     }
@@ -24,7 +26,7 @@ public sealed class AppManager
     {
         get
         {
-            _statePort2 ??= Utils.GetFreePort(GetLocalPort(EInboundProtocol.api2));
+            _statePort2 ??= Utils.GetFreePort(ConfigTextHandler.GetLocalPort(EInboundProtocol.api2));
             return _statePort2.Value + (CurrentConfig.TunModeItem.EnableTun ? 1 : 0);
         }
     }
@@ -161,16 +163,6 @@ public sealed class AppManager
     }
 
     #endregion App
-
-    #region Config
-
-    public int GetLocalPort(EInboundProtocol protocol)
-    {
-        var localPort = CurrentConfig.Inbound.FirstOrDefault(t => t.Protocol == nameof(EInboundProtocol.socks))?.LocalPort ?? 10808;
-        return localPort + (int)protocol;
-    }
-
-    #endregion Config
 
     #region Core Type
 

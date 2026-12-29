@@ -1505,7 +1505,7 @@ public sealed partial class V2rayRuntime(
         listeners.Add(new RuntimeListenerSnapshot("local", localProtocols, localAddress, inbound.LocalPort));
         if (inbound.SecondLocalPortEnabled)
         {
-            var secondaryPort = AppManager.Instance.GetLocalPort(EInboundProtocol.socks2);
+            var secondaryPort = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks2);
             if (secondaryPort is > 0 and <= 65535)
             {
                 listeners.Add(new RuntimeListenerSnapshot("local-secondary", localProtocols, "127.0.0.1", secondaryPort));
@@ -1513,7 +1513,7 @@ public sealed partial class V2rayRuntime(
         }
         if (inbound.AllowLANConn && inbound.NewPort4LAN)
         {
-            var lanPort = AppManager.Instance.GetLocalPort(EInboundProtocol.socks3);
+            var lanPort = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks3);
             if (lanPort is > 0 and <= 65535)
             {
                 listeners.Add(new RuntimeListenerSnapshot("lan", localProtocols, "0.0.0.0", lanPort));

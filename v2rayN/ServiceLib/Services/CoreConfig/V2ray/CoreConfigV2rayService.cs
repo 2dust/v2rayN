@@ -114,7 +114,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
             _coreConfig.outbounds.Clear();
             _coreConfig.routing.rules.Clear();
 
-            var initPort = AppManager.Instance.GetLocalPort(EInboundProtocol.speedtest);
+            var initPort = ConfigTextHandler.GetLocalPort(EInboundProtocol.speedtest);
 
             foreach (var it in selecteds)
             {

@@ -100,7 +100,7 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
             _coreConfig.inbounds.Clear();
             _coreConfig.outbounds.RemoveAt(0);
 
-            var initPort = AppManager.Instance.GetLocalPort(EInboundProtocol.speedtest);
+            var initPort = ConfigTextHandler.GetLocalPort(EInboundProtocol.speedtest);
 
             foreach (var it in selecteds)
             {

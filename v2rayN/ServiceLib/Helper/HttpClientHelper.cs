@@ -19,7 +19,7 @@ public class HttpClientHelper
     {
         get
         {
-            var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+            var port = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks);
             var proxyUri = new Uri($"socks5://{Global.Loopback}:{port}");
             if (_proxyUri != proxyUri)
             {
@@ -58,7 +58,7 @@ public class HttpClientHelper
         }
         else
         {
-            var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+            var port = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks);
             handler = CreateProxySocketsHttpHandler(port);
         }
         return handler;

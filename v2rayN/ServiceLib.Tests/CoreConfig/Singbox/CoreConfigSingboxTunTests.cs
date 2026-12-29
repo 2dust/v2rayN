@@ -23,7 +23,7 @@ public class CoreConfigSingboxTunTests : CoreConfigSingboxServiceTestsBase
         await cfg.inbounds.Should().Contain(i =>
             i.type == nameof(EInboundProtocol.mixed)
             && i.listen == Global.Loopback
-            && i.listen_port == AppManager.Instance.GetLocalPort(EInboundProtocol.socks));
+            && i.listen_port == ConfigTextHandler.GetLocalPort(EInboundProtocol.socks));
         await cfg.inbounds.Should().Contain(i => i.type == "tun");
     }
 

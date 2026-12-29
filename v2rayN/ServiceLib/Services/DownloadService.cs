@@ -394,7 +394,7 @@ public class DownloadService : IDisposable
         {
             return null;
         }
-        var port = AppManager.Instance.GetLocalPort(EInboundProtocol.socks);
+        var port = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks);
         if (!await SocksPortCheck(Global.Loopback, port, cancellationToken))
         {
             return null;
