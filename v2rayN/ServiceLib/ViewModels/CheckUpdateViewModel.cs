@@ -404,6 +404,14 @@ public partial class CheckUpdateViewModel : MyReactiveObject
                 }
             }
 
+            if (item.CoreType.HasValue)
+            {
+                if (CoreInfoManager.Instance.GetCoreInfo(item.CoreType.Value)?.VersionArg.IsNotEmpty() == true)
+                {
+                    await CoreInfoManager.Instance.RefreshCoreVersion(item.CoreType.Value);
+                }
+            }
+
             await UpdateView(item.CoreType, ResUI.MsgUpdateV2rayCoreSuccessfully);
 
             if (File.Exists(fileName))
