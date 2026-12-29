@@ -46,28 +46,32 @@ function Take-Picture($name) {
     $picture.Save("$root\pictures\$name.png")
 }
 $ui = [System.Windows.Automation.AutomationElement]
-function Find($name) {
+function Find($name, $pattern) {
     $condition = New-Object System.Windows.Automation.PropertyCondition $ui::NameProperty, $name
     foreach ($i in 1..100) {
-        $found = $script:window.FindAll('Descendants', $condition) | Where-Object { -not $_.Current.IsOffscreen } | Select-Object -Last 1
+        $found = $script:window.FindAll('Descendants', $condition) | Where-Object { -not $_.Current.IsOffscreen -and (-not $pattern -or $_.GetSupportedPatterns() -contains $pattern) } | Select-Object -Last 1
         if ($found) { return $found }
         Start-Sleep -Milliseconds 300
     }
-    Take-Picture 'missing'
+    Take-Picture 'app-9-missing'
+    $script:window.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) |
+        ForEach-Object { Write-Host $_.Current.ControlType.ProgrammaticName '|' $_.Current.Name '|' $_.Current.IsOffscreen '|' (($_.GetSupportedPatterns() | ForEach-Object ProgrammaticName) -join ' ') }
     throw "'$name' is not on the screen"
 }
 function Press($name) {
-    (Find $name).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $pattern = [System.Windows.Automation.InvokePattern]::Pattern
+    (Find $name $pattern).GetCurrentPattern($pattern).Invoke()
 }
 function Switch-On($name) {
-    (Find $name).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
+    $pattern = [System.Windows.Automation.TogglePattern]::Pattern
+    (Find $name $pattern).GetCurrentPattern($pattern).Toggle()
 }
 function Get-Proxy {
     $key = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
     if ($key.ProxyEnable) { $key.ProxyServer } else { '' }
 }
 function Assert($ok, $what) {
-    if (-not $ok) { Take-Picture 'failed'; throw "not true: $what" }
+    if (-not $ok) { Take-Picture 'app-9-failed'; throw "not true: $what" }
     Write-Host "ok: $what"
 }
 

@@ -496,7 +496,10 @@
                         BorderBrush="{StaticResource Line}"
                         BorderThickness="0,1,0,0">
                         <Grid ColumnDefinitions="*,1,*">
-                            <ToggleButton Classes="switch" IsChecked="{Binding Tun}">
+                            <ToggleButton
+                                AutomationProperties.Name="Tun mode"
+                                Classes="switch"
+                                IsChecked="{Binding Tun}">
                                 <Grid ColumnDefinitions="*,Auto">
                                     <TextBlock VerticalAlignment="Center" Text="Tun mode" />
                                     <Border
@@ -511,6 +514,7 @@
                             <Rectangle Grid.Column="1" Fill="{StaticResource Line}" />
                             <ToggleButton
                                 Grid.Column="2"
+                                AutomationProperties.Name="System proxy"
                                 Classes="switch"
                                 IsChecked="{Binding SystemProxy}">
                                 <Grid ColumnDefinitions="*,Auto">
