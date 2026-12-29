@@ -41,7 +41,9 @@ public class ShadowsocksFmt : BaseFmt
         //    item.port);
         //url = Utile.Base64Encode(url);
         //new Sip002
-        var pw = Utils.Base64Encode($"{item.GetProtocolExtra().SsMethod}:{item.Password}", true);
+        // SIP002 asks for Base64URL here; a '+' or '/' would otherwise leave as %2B or %2F.
+        var pw = Utils.Base64Encode($"{item.GetProtocolExtra().SsMethod}:{item.Password}", true)
+            .Replace('+', '-').Replace('/', '_');
         var transport = item.GetTransportExtra();
 
         // plugin
