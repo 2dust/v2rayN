@@ -112,18 +112,7 @@ public class Utils
                 return string.Empty;
             }
 
-            plainText = plainText.Trim()
-                .ReplaceLineBreaks("")
-                .Replace('_', '/')
-                .Replace('-', '+')
-                .Replace(" ", "");
-
-            if (plainText.Length % 4 > 0)
-            {
-                plainText = plainText.PadRight(plainText.Length + 4 - (plainText.Length % 4), '=');
-            }
-
-            var data = Convert.FromBase64String(plainText);
+            var data = Convert.FromBase64String(NormalizeBase64(plainText));
             return Encoding.UTF8.GetString(data);
         }
         catch (Exception ex)
@@ -132,6 +121,22 @@ public class Utils
         }
 
         return string.Empty;
+    }
+
+    private static string NormalizeBase64(string plainText)
+    {
+        plainText = plainText.Trim()
+            .ReplaceLineBreaks("")
+            .Replace('_', '/')
+            .Replace('-', '+')
+            .Replace(" ", "");
+
+        if (plainText.Length % 4 > 0)
+        {
+            plainText = plainText.PadRight(plainText.Length + 4 - (plainText.Length % 4), '=');
+        }
+
+        return plainText;
     }
 
     public static bool ToBool(object obj)
@@ -309,6 +314,7 @@ public class Utils
             return false;
         }
 
+        plainText = NormalizeBase64(plainText);
         var buffer = new Span<byte>(new byte[plainText.Length]);
         return Convert.TryFromBase64String(plainText, buffer, out var _);
     }
