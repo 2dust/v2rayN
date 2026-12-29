@@ -28,4 +28,26 @@ public class ParseHostsToDictionaryTests
         await map.Count.Should().BeEqualTo(1);
         await map.ContainsKey("dns.google").Should().BeTrue();
     }
+
+    [Test]
+    [Arguments("example.com 1.1.1.1 # home", "1.1.1.1")]
+    [Arguments("example.com 1.1.1.1 1.0.0.1 #home", "1.1.1.1,1.0.0.1")]
+    [Arguments("example.com\ttarget.com\t# 1.1.1.1", "target.com")]
+    [Arguments("example.com 1.1.1.1 #1", "1.1.1.1")]
+    [Arguments("example.com #3", "#3")]
+    [Arguments("example.com #3 # blocked", "#3")]
+    public async Task TrailingComment_ShouldBeIgnored(string line, string expected)
+    {
+        var map = Utils.ParseHostsToDictionary(line);
+
+        await string.Join(",", map["example.com"]).Should().BeEqualTo(expected);
+    }
+
+    [Test]
+    public async Task CommentWithoutValue_ShouldBeIgnored()
+    {
+        var map = Utils.ParseHostsToDictionary("example.com # todo");
+
+        await map.Count.Should().BeEqualTo(0);
+    }
 }

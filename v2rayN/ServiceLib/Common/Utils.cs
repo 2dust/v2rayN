@@ -368,6 +368,8 @@ public class Utils
             .Where(line => !string.IsNullOrWhiteSpace(line) && !line.StartsWith('#'))
             // split on spaces and tabs; lines that are tab-separated only must be kept as well
             .Select(line => line.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries))
+            // a trailing comment is not a value, but "example.com #3" is: it sets the response code
+            .Select(parts => parts.TakeWhile((part, i) => !part.StartsWith('#') || (i == 1 && int.TryParse(part.AsSpan(1), out _))).ToArray())
             .Where(parts => parts.Length >= 2)
             .GroupBy(parts => parts[0])
             .ToDictionary(
