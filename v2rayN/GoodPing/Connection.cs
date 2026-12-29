@@ -51,6 +51,9 @@ public sealed class Connection(string folder, Settings settings) : IConnection
 
     private static readonly string[] _pages = ["http://www.gstatic.com/generate_204", "http://cp.cloudflare.com/generate_204"];
 
+    // Over HTTPS the pages share one connection through the server, and only the first pays for opening it.
+    private static readonly string[] _pingPages = ["https://www.gstatic.com/generate_204", "https://cp.cloudflare.com/generate_204"];
+
     private readonly Lock _lock = new();
     private readonly HashSet<int> _pingPorts = [];
     private Core? _xray;
@@ -123,7 +126,7 @@ public sealed class Connection(string folder, Settings settings) : IConnection
             await Until(() => IsListening(port), xray, TimeSpan.FromSeconds(15), ConnectError.Core, cancel);
 
             // The first page also opens the connection. The best of three is the ping.
-            using var client = Http.Client(port, TimeSpan.FromSeconds(8));
+            using var client = Http.Client(port, TimeSpan.FromSeconds(5));
             int? best = null;
             var failures = 0;
             for (var i = 0; i < 3 && failures < 2; i++)
@@ -131,9 +134,10 @@ public sealed class Connection(string folder, Settings settings) : IConnection
                 var clock = Stopwatch.StartNew();
                 try
                 {
-                    using var response = await client.GetAsync(_pages[failures], cancel);
+                    using var response = await client.GetAsync(_pingPages[failures], cancel);
                     if (response.StatusCode == HttpStatusCode.NoContent)
                     {
+                        Trace.WriteLine($"ping {i}: {clock.ElapsedMilliseconds} ms");
                         best = Math.Min(best ?? int.MaxValue, Math.Max(1, (int)clock.ElapsedMilliseconds));
                         continue;
                     }

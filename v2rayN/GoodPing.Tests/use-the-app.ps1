@@ -90,8 +90,11 @@ Find 'VIP-Off' | Out-Null
 Press 'تست پینگ همه'
 Find 'جواب نداد' | Out-Null
 Take-Picture 'app-1-tested'
-$pings = $window.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match '^\d+ ms$' }
-Write-Host "pings: $pings"
+foreach ($i in 1..3) {
+    if ($i -gt 1) { Press 'تست پینگ همه'; Start-Sleep 1; Find 'جواب نداد' | Out-Null }
+    $pings = $window.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match '^\d+ ms$' }
+    Write-Host "pings: $pings"
+}
 Assert (@($pings).Count -eq 5) 'every server but the silent one has a ping'
 Press 'اتصال'
 Find 'متصل' | Out-Null
