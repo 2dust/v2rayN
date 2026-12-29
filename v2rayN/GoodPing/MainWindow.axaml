@@ -129,8 +129,8 @@
         </Style>
 
         <Style Selector="Button.server">
-            <Setter Property="Height" Value="44" />
-            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Height" Value="42" />
+            <Setter Property="Margin" Value="0,0,0,5" />
             <Setter Property="Padding" Value="14,0" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="BorderThickness" Value="1.5" />
@@ -473,7 +473,7 @@
                                 VerticalAlignment="Center"
                                 FontSize="13"
                                 Foreground="{StaticResource Muted}"
-                                Text="سرورها" />
+                                Text="{Binding ServerCount}" />
                             <Button
                                 Grid.Column="1"
                                 AutomationProperties.Name="تست پینگ همه"

@@ -233,6 +233,7 @@ public sealed class AppModel : Observable
     public bool IsVip => !_settings.Nim;
     public bool HasNoServers => Servers.Count == 0;
     public bool HasServers => Servers.Count > 0;
+    public string ServerCount => Texts.Digits($"{Servers.Count} سرور");
 
     public bool IsTesting => _testCancel is not null;
     public string TestAction => IsTesting ? "در حال تست…" : "تست پینگ همه";
