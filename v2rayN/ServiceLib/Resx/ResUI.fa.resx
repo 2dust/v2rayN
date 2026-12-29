@@ -649,7 +649,7 @@
     <value>رمزگذاری</value>
   </data>
   <data name="TbPreSocksPort" xml:space="preserve">
-    <value>txtPreSocksPort</value>
+    <value>پورت Socks</value>
   </data>
   <data name="TipPreSocksPort" xml:space="preserve">
     <value>* پس از تنظیم این مقدار، یک سرویس جوراب با استفاده از Xray/sing-box (Tun) برای ارائه عملکردهایی مانند نمایش سرعت شروع می شود.</value>
@@ -1048,7 +1048,7 @@
     <value>دامنه</value>
   </data>
   <data name="menuAddHysteria2Server" xml:space="preserve">
-    <value>Add [Hysteria2] server</value>
+    <value>افزودن سرور [Hysteria2]</value>
   </data>
   <data name="TbSettingsHysteriaBandwidth" xml:space="preserve">
     <value>حداکتر پهنای باند هیستریا (آپلود/دانلود)</value>
@@ -1120,7 +1120,7 @@
     <value>پایان تست...</value>
   </data>
   <data name="TransportRequestHostTip5" xml:space="preserve">
-    <value>RPC Authority</value>
+    <value>gRPC Authority</value>
   </data>
   <data name="menuAddHttpServer" xml:space="preserve">
     <value>افزودن سرور [HTTP]</value>
@@ -1435,7 +1435,7 @@
     <value>Mldsa65Verify</value>
   </data>
   <data name="menuAddAnytlsServer" xml:space="preserve">
-    <value>Add [Anytls] Configuration</value>
+    <value>افزودن سرور [Anytls]</value>
   </data>
   <data name="TbRemoteDNS" xml:space="preserve">
     <value>DNS راه دور</value>
@@ -1546,16 +1546,16 @@
     <value>نوع گروه سیاست</value>
   </data>
   <data name="menuAddPolicyGroupServer" xml:space="preserve">
-    <value>Add Policy Group Configuration</value>
+    <value>افزودن گروه سیاست</value>
   </data>
   <data name="menuAddProxyChainServer" xml:space="preserve">
-    <value>Add Proxy Chain Configuration</value>
+    <value>افزودن زنجیره‌ی پروکسی</value>
   </data>
   <data name="menuAddChildServer" xml:space="preserve">
-    <value>Add Child Configuration</value>
+    <value>افزودن زیرمجموعه</value>
   </data>
   <data name="menuRemoveChildServer" xml:space="preserve">
-    <value>Remove Child Configuration</value>
+    <value>حذف زیرمجموعه</value>
   </data>
   <data name="menuServerList" xml:space="preserve">
     <value>مورد پیکربندی ۱، افزودن خودکار از گروه اشتراک</value>
@@ -1603,10 +1603,10 @@
     <value>پین کردن گواهی</value>
   </data>
   <data name="TbCertPinningTips" xml:space="preserve">
-    <value>Server Certificate (PEM format, optional)
-When specified, the certificate will be pinned, and "Allow Insecure" will be disabled.
+    <value>گواهی پین‌شده (یکی از دو مورد را پر کنید)
+وقتی مشخص شود، گواهی پین می‌شود و «اعطای مجوز ناامن» غیرفعال خواهد شد.
 
-The "Get Certificate" action may fail if a self-signed certificate is used or if the system contains an untrusted or malicious CA.</value>
+اگر از گواهی خودامضا استفاده شده باشد یا سیستم دارای یک CA غیرقابل اعتماد یا مخرب باشد، عملیات «دریافت گواهی» ممکن است ناموفق باشد.</value>
   </data>
   <data name="TbFetchCert" xml:space="preserve">
     <value>دریافت گواهی</value>
@@ -1735,7 +1735,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>UDP روی TCP</value>
   </data>
   <data name="menuAddNaiveServer" xml:space="preserve">
-    <value>Add NaïveProxy</value>
+    <value>افزودن سرور [NaïveProxy]</value>
   </data>
   <data name="TbInsecureConcurrency" xml:space="preserve">
     <value>همزمانی ناامن</value>
@@ -1774,7 +1774,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>اتصال به رابط شبکه</value>
   </data>
   <data name="TbSettingsBindInterfaceTip" xml:space="preserve">
-    <value>For multi-interface environments, enter the name of the interface to bind. Only effective on Windows systems or TUN mode</value>
+    <value>در سیستم‌هایی با چند رابط شبکه، نام رابط مورد استفاده برای اتصال‌های خروجی را وارد کنید. در Linux/macOS فقط وقتی حالت TUN فعال باشد کار می‌کند.</value>
   </data>
   <data name="TbPreSharedKey" xml:space="preserve">
     <value>PreSharedKey</value>
@@ -1789,7 +1789,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>فقط بررسی</value>
   </data>
   <data name="MsgNotSupport" xml:space="preserve">
-    <value>Not Support</value>
+    <value>پشتیبانی نمی‌شود</value>
   </data>
   <data name="LvTestIpInfo" xml:space="preserve">
     <value>اطلاعات IP</value>
@@ -2111,5 +2111,14 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
   </data>
   <data name="TbBridge" xml:space="preserve">
     <value>Bridge</value>
+  </data>
+  <data name="TbClosed" xml:space="preserve">
+    <value>بسته‌شده</value>
+  </data>
+  <data name="MsgGroupChainDuplicateNodeWarning" xml:space="preserve">
+    <value>زنجیره‌ی پروکسی {0} دارای نود تکراری غیرمجاور {1} است. بهتر است پیکربندی را بررسی کنید.</value>
+  </data>
+  <data name="MsgFilterSearch" xml:space="preserve">
+    <value>جستجو</value>
   </data>
 </root>
