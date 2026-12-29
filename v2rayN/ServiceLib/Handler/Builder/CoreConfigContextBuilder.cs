@@ -767,7 +767,7 @@ public class CoreConfigContextBuilder
                 CoreType = ECoreType.sing_box,
                 ConfigType = EConfigType.SOCKS,
                 Address = Global.Loopback,
-                Port = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks),
+                Port = ConfigTextHandler.GetLocalPort(),
             };
         }
         else if (node.ConfigType == EConfigType.Custom

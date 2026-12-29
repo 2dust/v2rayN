@@ -7,7 +7,7 @@ public partial class CoreConfigV2rayService
         try
         {
             var listen = "0.0.0.0";
-            var listenPort = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks);
+            var listenPort = ConfigTextHandler.GetLocalPort();
             _coreConfig.inbounds = [];
             var inboundConf = _config.Inbound.First();
             var inbound = BuildInbound(inboundConf, EInboundProtocol.socks, true);

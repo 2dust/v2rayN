@@ -376,6 +376,11 @@ public static class ConfigTextHandler
 
     #region Port
 
+    public static int GetLocalPort()
+    {
+        return GetLocalPort(EInboundProtocol.socks);
+    }
+
     public static int GetLocalPort(EInboundProtocol protocol)
     {
         var localPort = Config.Inbound.FirstOrDefault(t => t.Protocol == nameof(EInboundProtocol.socks))?.LocalPort ?? 10808;

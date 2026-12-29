@@ -209,7 +209,7 @@ public partial class StatusBarViewModel : MyReactiveObject
     private async Task CopyProxyCmdToClipboard()
     {
         var cmd = Utils.IsWindows() ? "set" : "export";
-        var address = $"{Global.Loopback}:{ConfigTextHandler.GetLocalPort(EInboundProtocol.socks)}";
+        var address = $"{Global.Loopback}:{ConfigTextHandler.GetLocalPort()}";
 
         var sb = new StringBuilder();
         sb.AppendLine($"{cmd} http_proxy={Global.HttpProtocol}{address}");
@@ -442,7 +442,7 @@ public partial class StatusBarViewModel : MyReactiveObject
     public async Task InboundDisplayStatus()
     {
         StringBuilder sb = new();
-        sb.Append($"[{EInboundProtocol.mixed}:{ConfigTextHandler.GetLocalPort(EInboundProtocol.socks)}");
+        sb.Append($"[{EInboundProtocol.mixed}:{ConfigTextHandler.GetLocalPort()}");
         if (_config.Inbound.First().SecondLocalPortEnabled)
         {
             sb.Append($",{ConfigTextHandler.GetLocalPort(EInboundProtocol.socks2)}");
@@ -454,7 +454,7 @@ public partial class StatusBarViewModel : MyReactiveObject
         {
             var lan = _config.Inbound.First().NewPort4LAN
                 ? $"[{EInboundProtocol.mixed}:{ConfigTextHandler.GetLocalPort(EInboundProtocol.socks3)}]"
-                : $"[{EInboundProtocol.mixed}:{ConfigTextHandler.GetLocalPort(EInboundProtocol.socks)}]";
+                : $"[{EInboundProtocol.mixed}:{ConfigTextHandler.GetLocalPort()}]";
             InboundLanDisplay = $"{ResUI.LabLAN}:{lan}";
         }
         else

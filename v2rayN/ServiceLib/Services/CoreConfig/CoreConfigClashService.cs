@@ -71,8 +71,8 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
             }
 
             //mixed-port
-            //fileContent["mixed-port"] = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks);
-            fileContent.Children[new YamlScalarNode("mixed-port")] = new YamlScalarNode(ConfigTextHandler.GetLocalPort(EInboundProtocol.socks).ToString());
+            //fileContent["mixed-port"] = ConfigTextHandler.GetLocalPort();
+            fileContent.Children[new YamlScalarNode("mixed-port")] = new YamlScalarNode(ConfigTextHandler.GetLocalPort().ToString());
             //log-level
             //fileContent["log-level"] = GetLogLevel(config.CoreBasicItem.Loglevel);
             fileContent.Children[new YamlScalarNode("log-level")] = new YamlScalarNode(GetLogLevel(config.CoreBasicItem.Loglevel));

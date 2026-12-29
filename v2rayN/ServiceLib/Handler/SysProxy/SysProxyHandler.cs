@@ -16,7 +16,7 @@ public static class SysProxyHandler
 
         try
         {
-            var port = ConfigTextHandler.GetLocalPort(EInboundProtocol.socks);
+            var port = ConfigTextHandler.GetLocalPort();
             if (port <= 0)
             {
                 return false;
