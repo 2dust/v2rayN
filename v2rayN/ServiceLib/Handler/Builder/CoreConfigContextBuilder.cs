@@ -89,10 +89,17 @@ public class CoreConfigContextBuilder
         var routing = context.RoutingItem;
         var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
         foreach (var ruleItem in rules.Where(ruleItem =>
-                     ruleItem.Enabled && !Global.OutboundTags.Contains(ruleItem.OutboundTag)))
+                     ruleItem.Enabled && (ruleItem.OutboundProfileId.IsNotEmpty()
+                         || !Global.OutboundTags.Contains(ruleItem.OutboundTag))))
         {
             ruleItem.OutboundTag = await ResolveRoutingOutboundAsync(
-                context, ruleItem.OutboundTag, ruleItem.Remarks, false, validatorResult);
+                context, ruleItem.OutboundTag, ruleItem.Remarks, false, validatorResult, ruleItem.OutboundProfileId);
+        }
+
+        // Both core generators read RuleSet again. Keep resolved keys local to this build.
+        if (routing != null && rules.Any(r => r.Enabled && r.OutboundProfileId.IsNotEmpty()))
+        {
+            routing.RuleSet = JsonUtils.Serialize(rules, false);
         }
 
         if (routing is not null
@@ -111,7 +118,8 @@ public class CoreConfigContextBuilder
         string? outboundTag,
         string? remarks,
         bool isFinal,
-        NodeValidatorResult validatorResult)
+        NodeValidatorResult validatorResult,
+        string? profileId = null)
     {
         if (outboundTag.IsNullOrEmpty())
         {
@@ -119,7 +127,16 @@ public class CoreConfigContextBuilder
             return Global.ProxyTag;
         }
 
-        var ruleOutboundNode = await ConfigDbQuery.GetProfileItemViaRemarks(outboundTag);
+        // Do not silently bind a deleted profile to another group with the same name.
+        var key = profileId.IsNotEmpty() ? $"profile:{profileId}" : outboundTag;
+        if (routingContext.AllProxiesMap.ContainsKey($"remark:{key}"))
+        {
+            return key;
+        }
+
+        var ruleOutboundNode = profileId.IsNotEmpty()
+            ? await ConfigDbQuery.GetProfileItem(profileId)
+            : await ConfigDbQuery.GetProfileItemViaRemarks(outboundTag);
         if (ruleOutboundNode == null)
         {
             validatorResult.Warnings.Add(isFinal
@@ -128,7 +145,7 @@ public class CoreConfigContextBuilder
             return Global.ProxyTag;
         }
 
-        var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(routingContext, ruleOutboundNode, false);
+        var (actRuleNode, ruleNodeValidatorResult) = await ResolveNodeAsync(routingContext, ruleOutboundNode);
         validatorResult.Warnings.AddRange(ruleNodeValidatorResult.Warnings.Select(w => isFinal
             ? string.Format(ResUI.MsgFinalOutboundNodeWarning, outboundTag, w)
             : string.Format(ResUI.MsgRoutingRuleOutboundNodeWarning, remarks, outboundTag, w)));
@@ -140,8 +157,8 @@ public class CoreConfigContextBuilder
             return Global.ProxyTag;
         }
 
-        routingContext.AllProxiesMap[$"remark:{outboundTag}"] = actRuleNode;
-        return outboundTag;
+        routingContext.AllProxiesMap[$"remark:{key}"] = actRuleNode;
+        return key;
     }
 
     private static CoreConfigContext ProcessTunRouteExcludeAddresses(
