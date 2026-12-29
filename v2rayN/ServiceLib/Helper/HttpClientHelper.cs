@@ -6,44 +6,46 @@ public class HttpClientHelper
 {
     private static readonly Lazy<HttpClientHelper> _instance = new(() => new());
 
-    // private readonly SocketsHttpHandler _directHandler = CreateSocketsHttpHandler(false);
     private readonly Lazy<SocketsHttpHandler> _directHandlerLazy = new(() => CreateSocketsHttpHandler(false));
-
-    private Uri _proxyUri = null!;
+    private readonly Lock _proxyLock = new();
+    private int? _proxyPort;
+    private SocketsHttpHandler? _proxyHandler;
 
     public static HttpClientHelper Instance => _instance.Value;
 
     public HttpMessageHandler DirectHandler => new SharedHandlerAdapter(_directHandlerLazy.Value);
 
-    public HttpMessageHandler ProxyHandler
+    public HttpMessageHandler GetProxyHandler(int port)
     {
-        get
+        lock (_proxyLock)
         {
-            var port = ConfigTextHandler.GetLocalPort();
-            var proxyUri = new Uri($"socks5://{Global.Loopback}:{port}");
-            if (_proxyUri != proxyUri)
+            if (_proxyHandler is null || _proxyPort != port)
             {
-                //field?.Dispose();
-                _proxyUri = proxyUri;
-                field = CreateProxySocketsHttpHandler(port);
+                _proxyHandler = CreateProxySocketsHttpHandler(port);
+                _proxyPort = port;
             }
-            return new SharedHandlerAdapter(field);
+            return new SharedHandlerAdapter(_proxyHandler);
         }
-    } = null!;
-
-    public HttpMessageHandler GetHandler(bool useProxy)
-    {
-        return useProxy ? ProxyHandler : DirectHandler;
     }
 
-    public HttpClient GetHttpClient(bool useProxy)
+    public HttpMessageHandler GetHandler(bool useProxy, int? proxyPort = null)
     {
-        var handler = GetHandler(useProxy);
+        return useProxy ? GetProxyHandler(proxyPort ?? throw new ArgumentNullException(nameof(proxyPort))) : DirectHandler;
+    }
+
+    public HttpClient GetHttpClient()
+    {
+        return GetHttpClient(false);
+    }
+
+    public HttpClient GetHttpClient(bool useProxy, int? proxyPort = null)
+    {
+        var handler = GetHandler(useProxy, proxyPort);
         var client = new HttpClient(handler);
         return client;
     }
 
-    public static SocketsHttpHandler CreateSocketsHttpHandler(bool useProxy)
+    public static SocketsHttpHandler CreateSocketsHttpHandler(bool useProxy, int? proxyPort = null)
     {
         SocketsHttpHandler handler;
         if (!useProxy)
@@ -58,15 +60,14 @@ public class HttpClientHelper
         }
         else
         {
-            var port = ConfigTextHandler.GetLocalPort();
-            handler = CreateProxySocketsHttpHandler(port);
+            handler = CreateProxySocketsHttpHandler(proxyPort ?? throw new ArgumentNullException(nameof(proxyPort)));
         }
         return handler;
     }
 
-    public static SocketsHttpHandler CreateSocketsHttpHandler(bool useProxy, CookieContainer cookieContainer)
+    public static SocketsHttpHandler CreateSocketsHttpHandler(bool useProxy, CookieContainer cookieContainer, int? proxyPort = null)
     {
-        var handler = CreateSocketsHttpHandler(useProxy);
+        var handler = CreateSocketsHttpHandler(useProxy, proxyPort);
         handler.UseCookies = true;
         handler.CookieContainer = cookieContainer;
         return handler;
@@ -105,17 +106,17 @@ public class HttpClientHelper
         return handler;
     }
 
-    public HttpMessageHandler CreateFallbackHandler(bool preferProxy)
+    public HttpMessageHandler CreateFallbackHandler(bool preferProxy, int proxyPort)
     {
-        var primaryHandler = preferProxy ? ProxyHandler : DirectHandler;
-        var fallbackHandler = preferProxy ? DirectHandler : ProxyHandler;
+        var primaryHandler = preferProxy ? GetProxyHandler(proxyPort) : DirectHandler;
+        var fallbackHandler = preferProxy ? DirectHandler : GetProxyHandler(proxyPort);
         return new DualHandlerFallbackHandler(primaryHandler, fallbackHandler);
     }
 
-    public HttpMessageHandler CreateFallbackHandler(bool preferProxy, CookieContainer cookieContainer)
+    public HttpMessageHandler CreateFallbackHandler(bool preferProxy, CookieContainer cookieContainer, int proxyPort)
     {
-        var primaryHandler = preferProxy ? CreateSocketsHttpHandler(true, cookieContainer) : CreateSocketsHttpHandler(false, cookieContainer);
-        var fallbackHandler = preferProxy ? CreateSocketsHttpHandler(false, cookieContainer) : CreateSocketsHttpHandler(true, cookieContainer);
+        var primaryHandler = preferProxy ? CreateSocketsHttpHandler(true, cookieContainer, proxyPort) : CreateSocketsHttpHandler(false, cookieContainer);
+        var fallbackHandler = preferProxy ? CreateSocketsHttpHandler(false, cookieContainer) : CreateSocketsHttpHandler(true, cookieContainer, proxyPort);
         return new DualHandlerFallbackHandler(primaryHandler, fallbackHandler);
     }
 

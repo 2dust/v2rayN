@@ -22,7 +22,7 @@ public static class ConnectionHandler
     {
         using var downloadHandle = new DownloadService
         {
-            Handler = HttpClientHelper.CreateSocketsHttpHandler(true, new()),
+            Handler = HttpClientHelper.CreateSocketsHttpHandler(true, new(), ConfigTextHandler.GetLocalPort()),
             DisposeHandler = true,
         };
         var ipInfo = await GetIPInfo(downloadHandle);
@@ -63,7 +63,8 @@ public static class ConnectionHandler
         var responseTime = -1;
         try
         {
-            using var client = HttpClientHelper.Instance.GetHttpClient(useProxy);
+            int? proxyPort = useProxy ? ConfigTextHandler.GetLocalPort() : null;
+            using var client = HttpClientHelper.Instance.GetHttpClient(useProxy, proxyPort);
             responseTime = await GetRealPingTime(client, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

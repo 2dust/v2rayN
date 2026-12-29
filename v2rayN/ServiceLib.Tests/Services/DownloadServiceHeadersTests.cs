@@ -98,6 +98,130 @@ public class DownloadServiceHeadersTests
     }
 
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task FallbackHandler_UsesSuppliedProxyAndFallsBackToDirect(bool useCookies)
+    {
+        await using var server = new SubscriptionHttpServer();
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var rejectProxy = Task.Run(async () =>
+        {
+            using var connection = await listener.AcceptTcpClientAsync(timeout.Token);
+            var greeting = new byte[3];
+            await connection.GetStream().ReadExactlyAsync(greeting, timeout.Token);
+            return greeting[0];
+        });
+        var helper = new HttpClientHelper();
+        using var handler = useCookies
+            ? helper.CreateFallbackHandler(true, new CookieContainer(), port)
+            : helper.CreateFallbackHandler(true, port);
+        using var client = new HttpClient(handler);
+
+        var content = await client.GetStringAsync(server.Url, timeout.Token);
+
+        await (await rejectProxy).Should().BeEqualTo((byte)5);
+        await content.Should().BeEqualTo(SubscriptionHttpServer.Body);
+        await server.Requests.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task FallbackHandler_PrefersDirectConnection(bool useCookies)
+    {
+        await using var server = new SubscriptionHttpServer();
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var helper = new HttpClientHelper();
+        using var handler = useCookies
+            ? helper.CreateFallbackHandler(false, new CookieContainer(), port)
+            : helper.CreateFallbackHandler(false, port);
+        using var client = new HttpClient(handler);
+
+        var content = await client.GetStringAsync(server.Url).WaitAsync(TimeSpan.FromSeconds(10));
+
+        await content.Should().BeEqualTo(SubscriptionHttpServer.Body);
+        await server.Requests.Count.Should().BeEqualTo(1);
+        await listener.Pending().Should().BeFalse();
+    }
+
+    [Test]
+    public async Task GetHttpClient_WithoutArgumentsUsesDirectConnection()
+    {
+        await using var server = new SubscriptionHttpServer();
+        var helper = new HttpClientHelper();
+        using var client = helper.GetHttpClient();
+
+        var content = await client.GetStringAsync(server.Url).WaitAsync(TimeSpan.FromSeconds(10));
+
+        await content.Should().BeEqualTo(SubscriptionHttpServer.Body);
+        await server.Requests.Count.Should().BeEqualTo(1);
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task FallbackHandler_DirectFailureUsesSuppliedProxy(bool useCookies)
+    {
+        await using var server = new SubscriptionHttpServer(failFirstRequest: true);
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var proxyRequest = Task.Run(async () =>
+        {
+            using var connection = await listener.AcceptTcpClientAsync(timeout.Token);
+            await using var stream = connection.GetStream();
+            var greeting = new byte[2];
+            await stream.ReadExactlyAsync(greeting, timeout.Token);
+            var methods = new byte[greeting[1]];
+            await stream.ReadExactlyAsync(methods, timeout.Token);
+            await stream.WriteAsync(new byte[] { 5, 0 }, timeout.Token);
+
+            var header = new byte[4];
+            await stream.ReadExactlyAsync(header, timeout.Token);
+            var addressLength = header[3] switch
+            {
+                1 => 4,
+                4 => 16,
+                3 => stream.ReadByte(),
+                _ => throw new InvalidOperationException("Unexpected SOCKS address type."),
+            };
+            var addressAndPort = new byte[addressLength + 2];
+            await stream.ReadExactlyAsync(addressAndPort, timeout.Token);
+            await stream.WriteAsync(new byte[] { 5, 0, 0, 1, 127, 0, 0, 1, 0, 0 }, timeout.Token);
+
+            using var reader = new StreamReader(stream, Encoding.ASCII, leaveOpen: true);
+            var requestLine = await reader.ReadLineAsync(timeout.Token);
+            while (await reader.ReadLineAsync(timeout.Token) is { Length: > 0 }) { }
+            const string body = "proxy-response";
+            var response = $"HTTP/1.1 200 OK\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}";
+            await stream.WriteAsync(Encoding.ASCII.GetBytes(response), timeout.Token);
+            var destinationPort = (addressAndPort[^2] << 8) | addressAndPort[^1];
+            return (greeting[0], header[1], destinationPort, requestLine);
+        });
+        var helper = new HttpClientHelper();
+        using var handler = useCookies
+            ? helper.CreateFallbackHandler(false, new CookieContainer(), port)
+            : helper.CreateFallbackHandler(false, port);
+        using var client = new HttpClient(handler);
+
+        var content = await client.GetStringAsync(server.Url, timeout.Token);
+        var (version, command, destinationPort, requestLine) = await proxyRequest;
+
+        await server.Requests.Count.Should().BeEqualTo(1);
+        await version.Should().BeEqualTo((byte)5);
+        await command.Should().BeEqualTo((byte)1);
+        await destinationPort.Should().BeEqualTo(new Uri(server.Url).Port);
+        await requestLine.Should().BeEqualTo("GET /subscription HTTP/1.1");
+        await content.Should().BeEqualTo("proxy-response");
+    }
+
+    [Test]
     public async Task DownloadService_ShouldSendRandomUserAgent()
     {
         await CertPemManager.Instance.Init(new Config { GuiItem = new GUIItem() });

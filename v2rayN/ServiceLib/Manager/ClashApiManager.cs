@@ -12,7 +12,7 @@ public sealed class ClashApiManager
 
     public async Task<ClashItem?> GetProxies()
     {
-        using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
+        using var httpClient = HttpClientHelper.Instance.GetHttpClient();
         for (var i = 0; i < 3; i++)
         {
             ClashProxies? clashProxies = null;
@@ -98,7 +98,7 @@ public sealed class ClashApiManager
     {
         try
         {
-            using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
+            using var httpClient = HttpClientHelper.Instance.GetHttpClient();
             var result = await httpClient.GetStringAsync(url);
             var jsonObject = JsonUtils.ParseJson(result) as JsonObject;
             return jsonObject?["delay"] is { } n && n.GetValueKind() == JsonValueKind.Number &&
@@ -117,7 +117,7 @@ public sealed class ClashApiManager
     {
         try
         {
-            using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
+            using var httpClient = HttpClientHelper.Instance.GetHttpClient();
             var url = $"{ApiUrl}/proxies/{Utils.UrlEncode(groupName)}";
             var jsonObject = new JsonObject
             {
@@ -148,7 +148,7 @@ public sealed class ClashApiManager
         {
             var urlBase = $"{ApiUrl}/configs";
 
-            using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
+            using var httpClient = HttpClientHelper.Instance.GetHttpClient();
             var jsonString = JsonUtils.Serialize(jsonObject);
             var buffer = Encoding.UTF8.GetBytes(jsonString);
             var byteContent = new ByteArrayContent(buffer);
@@ -194,7 +194,7 @@ public sealed class ClashApiManager
         try
         {
             var url = $"{ApiUrl}/configs";
-            using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
+            using var httpClient = HttpClientHelper.Instance.GetHttpClient();
             var result = await httpClient.GetStringAsync(url);
             var jsonNode = JsonUtils.ParseJson(result);
             if (jsonNode is not JsonObject jsonObject)
@@ -215,7 +215,7 @@ public sealed class ClashApiManager
         try
         {
             var url = $"{ApiUrl}/connections";
-            using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
+            using var httpClient = HttpClientHelper.Instance.GetHttpClient();
             var result = await httpClient.GetStringAsync(url);
             var clashConnections = JsonUtils.Deserialize<ClashConnections>(result);
 
@@ -234,7 +234,7 @@ public sealed class ClashApiManager
         try
         {
             var url = $"{ApiUrl}/connections/{id}";
-            using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
+            using var httpClient = HttpClientHelper.Instance.GetHttpClient();
             using var response = await httpClient.DeleteAsync(url);
             return response.IsSuccessStatusCode;
         }

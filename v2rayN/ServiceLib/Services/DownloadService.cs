@@ -68,7 +68,7 @@ public class DownloadService : IDisposable
     {
         return new DownloadService
         {
-            Handler = HttpClientHelper.Instance.CreateFallbackHandler(preferProxy, new()),
+            Handler = HttpClientHelper.Instance.CreateFallbackHandler(preferProxy, new(), ConfigTextHandler.GetLocalPort()),
             DisposeHandler = true,
         };
     }

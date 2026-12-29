@@ -49,7 +49,7 @@ public class StatisticsXrayService
                 }
 
                 //var result = await HttpClientHelper.Instance.TryGetAsync(Url, token);
-                using var httpClient = HttpClientHelper.Instance.GetHttpClient(false);
+                using var httpClient = HttpClientHelper.Instance.GetHttpClient();
                 var result = await httpClient.GetStringAsync(Url, token).ConfigureAwait(false);
                 if (result != null)
                 {

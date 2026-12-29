@@ -279,7 +279,7 @@ public class SubscriptionHandler
             //        directDownloadService,
             //    proxyDownloadService,
             //    ];
-            var handler = HttpClientHelper.Instance.CreateFallbackHandler(_handler._blProxy, new());
+            var handler = HttpClientHelper.Instance.CreateFallbackHandler(_handler._blProxy, new(), ConfigTextHandler.GetLocalPort());
             var headersHandler = HttpRequestHeadersHelper.CreateHandler(handler, userAgent, "*/*", requestHeaders);
             return
             [
