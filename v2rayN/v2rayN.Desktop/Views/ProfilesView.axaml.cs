@@ -1,3 +1,6 @@
+using Avalonia.Controls.DataGridFiltering;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
 using Avalonia.VisualTree;
 using DialogHostAvalonia;
 using v2rayN.Desktop.Common;
@@ -9,6 +12,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
     private static Config _config;
     private static readonly string _tag = "ProfilesView";
     private bool _isDndRegistered = false;
+    private readonly Dictionary<DataGridColumn, FlyoutBase> _columnFilterFlyouts = [];
 
     public ProfilesView()
     {
@@ -24,6 +28,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
         lstProfiles.DoubleTapped += LstProfiles_DoubleTapped;
         lstProfiles.Sorting += LstProfiles_Sorting;
         SetupColumnHeaderContextMenu();
+        SetupColumnFiltering();
 
         this.WhenActivated(disposables =>
         {
@@ -457,6 +462,62 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
                 }
             }
         }, RoutingStrategies.Tunnel);
+    }
+
+    private void SetupColumnFiltering()
+    {
+        var valuesTemplate = Resources["ColumnFilterValuesTemplate"] as IDataTemplate;
+        var textTemplate = Resources["ColumnFilterTextTemplate"] as IDataTemplate;
+
+        foreach (var column in lstProfiles.Columns)
+        {
+            var tag = column.Tag as string;
+            IDataGridColumnValueAccessor? accessor = tag switch
+            {
+                "ConfigType" => new DataGridColumnValueAccessor<ProfileItemModel, EConfigType>(item => item.ConfigType),
+                "Remarks" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Remarks),
+                "Address" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Address),
+                "Network" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.Network),
+                "StreamSecurity" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.StreamSecurity),
+                "SubRemarks" => new DataGridColumnValueAccessor<ProfileItemModel, string>(item => item.SubRemarks),
+                _ => null
+            };
+            if (accessor == null)
+            {
+                continue;
+            }
+
+            DataGridColumnFilter.SetValueAccessor(column, accessor);
+            if (tag is "Remarks" or "Address")
+            {
+                var context = new ColumnTextFilterContext(lstProfiles.FilteringModel!, column.ColumnKey ?? column, tag);
+                _columnFilterFlyouts[column] = new Flyout
+                {
+                    Placement = PlacementMode.BottomEdgeAlignedLeft,
+                    Content = context,
+                    ContentTemplate = textTemplate,
+                    FlyoutPresenterClasses = { "column-filter" }
+                };
+            }
+            else
+            {
+                _columnFilterFlyouts[column] = new DataGridDistinctValueFilterFlyout
+                {
+                    Placement = PlacementMode.BottomEdgeAlignedLeft,
+                    ContentTemplate = valuesTemplate
+                };
+            }
+        }
+    }
+
+    private void FilterButton_Click(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Control button
+            && button.FindAncestorOfType<DataGridColumnHeader>()?.OwningColumn is { } column
+            && _columnFilterFlyouts.TryGetValue(column, out var flyout))
+        {
+            flyout.ShowAt(button);
+        }
     }
 
     private void ShowColumnHeaderContextMenu(DataGridColumnHeader header, DataGridColumn column)

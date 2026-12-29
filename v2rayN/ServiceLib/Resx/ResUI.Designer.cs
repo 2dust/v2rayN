@@ -2266,6 +2266,15 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 Search 的本地化字符串。
+        /// </summary>
+        public static string MsgFilterSearch {
+            get {
+                return ResourceManager.GetString("MsgFilterSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Filter, supports regular expressions 的本地化字符串。
         /// </summary>
         public static string MsgFilterTitle {
