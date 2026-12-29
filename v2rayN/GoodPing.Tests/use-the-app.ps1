@@ -94,6 +94,7 @@ foreach ($i in 1..3) {
     if ($i -gt 1) { Press 'تست پینگ همه'; Start-Sleep 1; Find 'جواب نداد' | Out-Null }
     $pings = $window.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match '^\d+ ms$' }
     Write-Host "pings: $pings"
+    Assert (@($pings | Where-Object { [int]($_ -replace '\D') -gt 300 }).Count -eq 0) 'the pings are those of the servers, not of the app'
 }
 Assert (@($pings).Count -eq 5) 'every server but the silent one has a ping'
 Press 'اتصال'

@@ -263,7 +263,7 @@ public sealed class Connection(string folder, Settings settings) : IConnection
             _singBox = Run(SingBoxPath, "run -c stdin", CoreConfig.SingBox(port, XrayPath, domains, ipv6));
             try
             {
-                await Until(HasTun, _singBox, TimeSpan.FromSeconds(20), ConnectError.Tun, cancel);
+                await Until(() => Task.FromResult(HasTun()), _singBox, TimeSpan.FromSeconds(20), ConnectError.Tun, cancel);
                 await Check(null, TimeSpan.FromSeconds(15), ConnectError.Tun, cancel);
                 return;
             }
@@ -286,10 +286,10 @@ public sealed class Connection(string folder, Settings settings) : IConnection
         }
     }
 
-    private static async Task Until(Func<bool> ready, Core core, TimeSpan time, ConnectError error, CancellationToken cancel)
+    private static async Task Until(Func<Task<bool>> ready, Core core, TimeSpan time, ConnectError error, CancellationToken cancel)
     {
         var clock = Stopwatch.StartNew();
-        while (!ready())
+        while (!await ready())
         {
             if (!core.IsRunning || clock.Elapsed > time)
             {
@@ -329,15 +329,17 @@ public sealed class Connection(string folder, Settings settings) : IConnection
             .Any(t => t.Name == CoreConfig.TunName && t.OperationalStatus is OperationalStatus.Up or OperationalStatus.Unknown);
     }
 
-    private static bool IsListening(int port)
+    private static async Task<bool> IsListening(int port)
     {
+        // Windows tries a closed port for two seconds before it gives up.
+        using var cancel = new CancellationTokenSource(200);
         try
         {
             using var client = new TcpClient();
-            client.Connect(IPAddress.Loopback, port);
+            await client.ConnectAsync(IPAddress.Loopback, port, cancel.Token);
             return true;
         }
-        catch (SocketException)
+        catch (Exception e) when (e is SocketException or OperationCanceledException)
         {
             return false;
         }

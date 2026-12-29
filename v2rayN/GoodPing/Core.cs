@@ -33,13 +33,13 @@ internal sealed class Core : IDisposable
 
     public static Core Start(string path, string arguments, string config)
     {
+        // The output is left alone: reading it takes two threads of the pool for every core, and what
+        // else the app does waits for them. The pings of ten servers then measured the pool.
         var info = new ProcessStartInfo(path, arguments)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
             WorkingDirectory = Path.GetDirectoryName(path),
         };
         info.Environment["XRAY_LOCATION_ASSET"] = Path.GetDirectoryName(path);
@@ -47,15 +47,11 @@ internal sealed class Core : IDisposable
         var process = new Process { StartInfo = info, EnableRaisingEvents = true };
         var core = new Core(process);
         process.Exited += (_, _) => core.Exited?.Invoke();
-        process.OutputDataReceived += (_, e) => Trace.WriteLine(e.Data);
-        process.ErrorDataReceived += (_, e) => Trace.WriteLine(e.Data);
         process.Start();
         if (OperatingSystem.IsWindows())
         {
             _job.Value?.AddProcess(process.Handle);
         }
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
         try
         {
             using var stdin = process.StandardInput.BaseStream;
