@@ -13,6 +13,7 @@ public class LogicTests
         var account = Samples.Answer().ToAccount();
         await Assert.That(account.Servers.Count(t => !t.Nim)).IsEqualTo(6);
         await Assert.That(account.Servers.Count(t => t.Nim)).IsEqualTo(2);
+        await Assert.That(account.Servers[0].Name).IsEqualTo("🌐 VIP-A1");
         await Assert.That(account.DaysLeft(Samples.Now)).IsEqualTo(18);
         await Assert.That(account.Left).IsEqualTo(42L << 30);
         await Assert.That(account.IsExpired(Samples.Now) || account.IsUsedUp).IsFalse();
@@ -104,7 +105,7 @@ public class LogicTests
     [Test]
     public async Task WritesTheXrayConfig()
     {
-        var config = JsonNode.Parse(CoreConfig.Xray(new Server(false, Samples.Config("vip")), 10909))!;
+        var config = JsonNode.Parse(CoreConfig.Xray(new Server(false, "a", Samples.Config("vip")), 10909))!;
         await Assert.That(config["inbounds"]!.AsArray().Count).IsEqualTo(1);
         await Assert.That((int)config["inbounds"]![0]!["port"]!).IsEqualTo(10909);
         await Assert.That((string)config["outbounds"]![0]!["settings"]!["address"]!).IsEqualTo("server.example");
@@ -114,8 +115,8 @@ public class LogicTests
     [Test]
     public async Task FindsTheDomains()
     {
-        await Assert.That(string.Join(",", CoreConfig.Domains(new Server(false, Samples.Config("vip"))))).IsEqualTo("server.example");
-        await Assert.That(CoreConfig.Domains(new Server(false, Samples.Config("vip", address: "1.2.3.4"))).Length).IsEqualTo(0);
+        await Assert.That(string.Join(",", CoreConfig.Domains(new Server(false, "a", Samples.Config("vip"))))).IsEqualTo("server.example");
+        await Assert.That(CoreConfig.Domains(new Server(false, "a", Samples.Config("vip", address: "1.2.3.4"))).Length).IsEqualTo(0);
     }
 
     [Test]

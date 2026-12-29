@@ -3,7 +3,7 @@
 [Setup]
 AppId={{6B0E3B5E-0B57-4C0B-9E0B-7B8E6E0F6B1A}
 AppName=GoodPing VPN
-AppVersion=1.0.0
+AppVersion=1.1.0
 AppPublisher=GoodPing
 ; In Program Files, where only an administrator can change what Tun mode runs as an administrator.
 DefaultDirName={autopf}\GoodPing VPN

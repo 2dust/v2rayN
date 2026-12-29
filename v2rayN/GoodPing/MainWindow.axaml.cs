@@ -89,6 +89,8 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private async void TestAll(object? sender, RoutedEventArgs e) => await Model.TestAll();
+
     private void Toggle(object? sender, RoutedEventArgs e) => Model.Toggle();
 
     private void AskLogout(object? sender, RoutedEventArgs e) => Model.AskLogout();

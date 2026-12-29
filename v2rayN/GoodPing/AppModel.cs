@@ -47,21 +47,65 @@ public abstract class Observable : INotifyPropertyChanged
     }
 }
 
-/// <summary>A server as the user sees it: a number, and nothing else about it.</summary>
-public sealed class ServerItem(int index) : Observable
+/// <summary>A server as the user sees it: its name and its ping, and nothing else about it.</summary>
+public sealed class ServerItem(int index, Server server) : Observable
 {
     private bool _isPicked;
+    private bool _isTesting;
+    private int? _ping;
+    private bool _isSilent;
 
     public int Index => index;
 
-    public string Label => Texts.Digits($"سرور {index + 1}");
+    public bool Nim => server.Nim;
+
+    public string Label => server.Name;
+
+    internal Server Server => server;
 
     public bool IsPicked { get => _isPicked; set => Set(ref _isPicked, value); }
+
+    public bool IsTesting { get => _isTesting; private set => Set(ref _isTesting, value); }
+
+    /// <summary>The last test got no answer.</summary>
+    public bool IsSilent { get => _isSilent; private set => Set(ref _isSilent, value); }
+
+    public bool HasPing => _ping is not null;
+
+    public string Ping => _ping is { } ping ? $"{ping} ms" : "";
+
+    internal void StartTest()
+    {
+        ShowPing(null, false);
+        IsTesting = true;
+    }
+
+    internal void EndTest(int? ping)
+    {
+        IsTesting = false;
+        ShowPing(ping, ping is null);
+    }
+
+    internal void ForgetTest()
+    {
+        IsTesting = false;
+        ShowPing(null, false);
+    }
+
+    private void ShowPing(int? ping, bool isSilent)
+    {
+        _ping = ping;
+        Changed(nameof(HasPing));
+        Changed(nameof(Ping));
+        IsSilent = isSilent;
+    }
 }
 
 /// <summary>Everything the window shows and does. All of it runs on the thread of the window.</summary>
 public sealed class AppModel : Observable
 {
+    private const int TestsAtOnce = 10;
+
     private static readonly TimeSpan _refreshEvery = TimeSpan.FromMinutes(5);
 
     private readonly Settings _settings;
@@ -76,7 +120,9 @@ public sealed class AppModel : Observable
 
     private CancellationTokenSource? _connectCancel;
     private Task _connecting = Task.CompletedTask;
-    private (bool Nim, int Index) _target;
+    private ServerItem? _target;
+    private List<ServerItem> _items = [];
+    private CancellationTokenSource? _testCancel;
 
     private Page _page;
     private State _state;
@@ -186,6 +232,10 @@ public sealed class AppModel : Observable
     public bool IsNim => _settings.Nim;
     public bool IsVip => !_settings.Nim;
     public bool HasNoServers => Servers.Count == 0;
+    public bool HasServers => Servers.Count > 0;
+
+    public bool IsTesting => _testCancel is not null;
+    public string TestAction => IsTesting ? "در حال تست…" : "تست پینگ همه";
 
     public string Status => State switch
     {
@@ -196,8 +246,8 @@ public sealed class AppModel : Observable
 
     public string Hint => State switch
     {
-        State.On => $"{Name(_target)}، برای قطع بزنید",
-        State.Connecting => $"{Name(_target)}، برای لغو بزنید",
+        State.On => $"{_target?.Label}، برای قطع بزنید",
+        State.Connecting => $"{_target?.Label}، برای لغو بزنید",
         _ => _error.Length > 0 ? _error : "برای اتصال بزنید",
     };
 
@@ -351,6 +401,7 @@ public sealed class AppModel : Observable
     {
         Popup = Popup.None;
         Disconnect();
+        _testCancel?.Cancel();
         _settings.SaveAccount(null);
         _settings.VipIndex = 0;
         _settings.NimIndex = 0;
@@ -358,6 +409,7 @@ public sealed class AppModel : Observable
         _settings.Save();
         _account = null;
         _error = "";
+        _items = [];
         Servers.Clear();
         Page = Page.Login;
     }
@@ -403,7 +455,7 @@ public sealed class AppModel : Observable
         {
             server.IsPicked = server == item;
         }
-        if (State != State.Off && _target != (IsNim, item.Index))
+        if (State != State.Off && _target != item)
         {
             Connect();
         }
@@ -489,7 +541,7 @@ public sealed class AppModel : Observable
                 return;
             }
         }
-        if (PickedServer() is not { } server)
+        if (Servers.FirstOrDefault(t => t.IsPicked) is not { } item)
         {
             Fail("سروری در این بخش نیست");
             return;
@@ -503,7 +555,7 @@ public sealed class AppModel : Observable
             return;
         }
 
-        _target = (IsNim, IsNim ? _settings.NimIndex : _settings.VipIndex);
+        _target = item;
         State = State.Connecting;
         var previous = _connecting;
         var mine = _connecting = Run();
@@ -515,7 +567,7 @@ public sealed class AppModel : Observable
             {
                 await previous;
                 cancel.Token.ThrowIfCancellationRequested();
-                await Task.Run(() => _connection.Start(server, Tun, SystemProxy, cancel.Token), cancel.Token);
+                await Task.Run(() => _connection.Start(item.Server, Tun, SystemProxy, cancel.Token), cancel.Token);
                 if (cancel.IsCancellationRequested)
                 {
                     _connection.Stop();
@@ -537,6 +589,58 @@ public sealed class AppModel : Observable
                     ConnectError.Tun => "Tun mode روشن نشد. با System proxy امتحان کنید",
                     _ => "برنامه کامل نصب نشده یا آنتی‌ویروس جلوی آن را گرفته",
                 });
+            }
+        }
+    }
+
+    /// <summary>Asks for a page through every server of both tabs at once, and writes the time next to it.</summary>
+    public async Task TestAll()
+    {
+        if (IsTesting || _items.Count == 0)
+        {
+            return;
+        }
+        if (Blocked())
+        {
+            Popup = Popup.Renew;
+            return;
+        }
+        var cancel = _testCancel = new CancellationTokenSource();
+        Changed("");
+        using var room = new SemaphoreSlim(TestsAtOnce);
+        try
+        {
+            await Task.WhenAll(_items.ToArray().Select(Test));
+        }
+        finally
+        {
+            _testCancel = null;
+            Changed("");
+        }
+
+        async Task Test(ServerItem item)
+        {
+            item.StartTest();
+            try
+            {
+                await room.WaitAsync(cancel.Token);
+                try
+                {
+                    item.EndTest(await Task.Run(() => _connection.Ping(item.Server, cancel.Token), cancel.Token));
+                }
+                finally
+                {
+                    room.Release();
+                }
+            }
+            catch (Exception) when (cancel.IsCancellationRequested)
+            {
+                item.ForgetTest();
+            }
+            catch (Exception e)
+            {
+                Trace.WriteLine(e);
+                item.EndTest(null);
             }
         }
     }
@@ -574,12 +678,23 @@ public sealed class AppModel : Observable
     private void Open(Account account)
     {
         _account = account;
+        // The items stay as long as their servers do, and keep their pings.
+        var before = _items;
+        var counts = new Dictionary<bool, int>();
+        _items = account.Servers.Select(server =>
+        {
+            var index = counts.GetValueOrDefault(server.Nim);
+            counts[server.Nim] = index + 1;
+            return before.FirstOrDefault(t => t.Index == index && t.Nim == server.Nim && t.Label == server.Name
+                && JsonNode.DeepEquals(t.Server.Config, server.Config)) ?? new ServerItem(index, server);
+        }).ToList();
         ShowServers();
     }
 
     private void ShowServers()
     {
-        var count = Mine().Count();
+        var mine = _items.Where(t => t.Nim == IsNim).ToArray();
+        var count = mine.Length;
         var picked = Math.Clamp(IsNim ? _settings.NimIndex : _settings.VipIndex, 0, Math.Max(0, count - 1));
         if (IsNim)
         {
@@ -589,29 +704,19 @@ public sealed class AppModel : Observable
         {
             _settings.VipIndex = picked;
         }
-        while (Servers.Count > count)
+        if (!Servers.SequenceEqual(mine))
         {
-            Servers.RemoveAt(Servers.Count - 1);
-        }
-        while (Servers.Count < count)
-        {
-            Servers.Add(new ServerItem(Servers.Count));
+            Servers.Clear();
+            foreach (var item in mine)
+            {
+                Servers.Add(item);
+            }
         }
         foreach (var server in Servers)
         {
             server.IsPicked = server.Index == picked;
         }
         Changed("");
-    }
-
-    private IEnumerable<Server> Mine()
-    {
-        return _account?.Servers.Where(t => t.Nim == IsNim) ?? [];
-    }
-
-    private Server? PickedServer()
-    {
-        return Mine().ElementAtOrDefault(IsNim ? _settings.NimIndex : _settings.VipIndex);
     }
 
     private bool Blocked()
@@ -640,10 +745,5 @@ public sealed class AppModel : Observable
     {
         _error = error;
         Changed("");
-    }
-
-    private static string Name((bool Nim, int Index) server)
-    {
-        return Texts.Digits($"سرور {server.Index + 1} {(server.Nim ? "نیم مصرف" : "VIP")}");
     }
 }

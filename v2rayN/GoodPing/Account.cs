@@ -1,6 +1,7 @@
 namespace GoodPing;
 
-public sealed record Server(bool Nim, JsonObject Config);
+/// <param name="Name">The name the API gives it, for the user to see.</param>
+public sealed record Server(bool Nim, string Name, JsonObject Config);
 
 /// <summary>What the API says about one user: the servers, the traffic and the time.</summary>
 public sealed class Account
@@ -56,7 +57,9 @@ public sealed class Account
             var type = config["type"]?.GetValue<string>().ToLowerInvariant() ?? "vip";
             if (type is "vip" or "nim" && config["outbounds"] is JsonArray)
             {
-                servers.Add(new Server(type == "nim", config));
+                var nim = type == "nim";
+                var name = config["remarks"]?.GetValue<string>().Trim() ?? "";
+                servers.Add(new Server(nim, name.Length > 0 ? name : Texts.Digits($"سرور {servers.Count(t => t.Nim == nim) + 1}"), config));
             }
         }
 

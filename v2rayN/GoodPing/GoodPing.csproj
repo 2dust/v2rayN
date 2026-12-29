@@ -5,7 +5,7 @@
         <AssemblyName>GoodPingVPN</AssemblyName>
         <AssemblyTitle>GoodPing VPN</AssemblyTitle>
         <Product>GoodPing VPN</Product>
-        <Version>1.0.0</Version>
+        <Version>1.1.0</Version>
         <Authors>GoodPing</Authors>
         <Copyright>GPL-3.0, made from v2rayN</Copyright>
         <ApplicationIcon>Assets\app.ico</ApplicationIcon>

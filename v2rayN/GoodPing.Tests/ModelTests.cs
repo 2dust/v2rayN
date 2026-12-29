@@ -36,7 +36,7 @@ public class ModelTests
         var model = await LoggedIn();
         await Assert.That(model.Page).IsEqualTo(Page.Home);
         await Assert.That(model.Servers.Count).IsEqualTo(6);
-        await Assert.That(model.Servers[1].Label).IsEqualTo("سرور ۲");
+        await Assert.That(model.Servers[1].Label).IsEqualTo("🌐 VIP-A2");
         model.PickTab(true);
         await Assert.That(model.Servers.Count).IsEqualTo(2);
 
@@ -90,7 +90,7 @@ public class ModelTests
         var model = await LoggedIn();
         await model.ConnectAsync();
         await Assert.That(_connection.Log[^1]).IsEqualTo("start vip proxy");
-        await Assert.That(model.Hint).IsEqualTo("سرور ۱ VIP، برای قطع بزنید");
+        await Assert.That(model.Hint).IsEqualTo("🌐 VIP-A1، برای قطع بزنید");
 
         model.SystemProxy = false;
         await Assert.That(model.IsOff).IsTrue();
@@ -116,7 +116,42 @@ public class ModelTests
         model.PickServer(model.Servers[3]);
         await Eventually(() => model.IsOn);
         await Assert.That(string.Join(",", _connection.Log)).IsEqualTo("stop,start vip proxy");
-        await Assert.That(model.Hint).Contains("۴");
+        await Assert.That(model.Hint).Contains("VIP-Secure");
+    }
+
+    [Test]
+    public async Task TestsEveryServerAtOnce()
+    {
+        var model = await LoggedIn();
+        _connection.Pings["🌐 VIP-A1"] = 85;
+        _connection.Pings["Nim1 نیم مصرف"] = 140;
+        _connection.PingWait = new TaskCompletionSource();
+        var testing = model.TestAll();
+        await Assert.That(model.IsTesting && model.Servers.All(t => t.IsTesting)).IsTrue();
+        _connection.PingWait.SetResult();
+        await testing;
+        await Assert.That(model.IsTesting || model.Servers.Any(t => t.IsTesting)).IsFalse();
+        await Assert.That(model.Servers[0].Ping).IsEqualTo("85 ms");
+        await Assert.That(model.Servers[1].IsSilent).IsTrue();
+        model.PickTab(true);
+        await Assert.That(model.Servers[0].Ping).IsEqualTo("140 ms");
+
+        // A refresh keeps them, as long as the servers are the same.
+        await model.Refresh();
+        await Assert.That(model.Servers[0].Ping).IsEqualTo("140 ms");
+        await Assert.That(model.Servers[0].IsPicked).IsTrue();
+    }
+
+    [Test]
+    public async Task LogoutEndsTheTest()
+    {
+        var model = await LoggedIn();
+        _connection.PingWait = new TaskCompletionSource();
+        var testing = model.TestAll();
+        model.Logout();
+        await testing;
+        await Assert.That(model.IsTesting).IsFalse();
+        await Assert.That(model.Servers.Count).IsEqualTo(0);
     }
 
     [Test]

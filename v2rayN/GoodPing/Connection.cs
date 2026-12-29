@@ -33,6 +33,12 @@ public interface IConnection
     /// <summary>Connects, and returns once a page has come through the server.</summary>
     Task Start(Server server, bool tun, bool systemProxy, CancellationToken cancel);
 
+    /// <summary>
+    /// How long a small page takes through the server, in milliseconds. Null when none comes.
+    /// It works beside the connection, and for many servers at once.
+    /// </summary>
+    Task<int?> Ping(Server server, CancellationToken cancel);
+
     void SetSystemProxy(bool on);
 
     /// <summary>Stops the cores and gives Windows its own settings back.</summary>
@@ -46,6 +52,7 @@ public sealed class Connection(string folder, Settings settings) : IConnection
     private static readonly string[] _pages = ["http://www.gstatic.com/generate_204", "http://cp.cloudflare.com/generate_204"];
 
     private readonly Lock _lock = new();
+    private readonly HashSet<int> _pingPorts = [];
     private Core? _xray;
     private Core? _singBox;
     private Task _cleanup = Task.CompletedTask;
@@ -63,7 +70,7 @@ public sealed class Connection(string folder, Settings settings) : IConnection
         Stop();
         try
         {
-            var port = FreePort();
+            var port = FreePort(FavoritePort) ?? FreePort(0) ?? throw new ConnectException(ConnectError.Core);
             var xray = _xray = Run(XrayPath, "run -c stdin:", CoreConfig.Xray(server, port));
             await Until(() => IsListening(port), xray, TimeSpan.FromSeconds(15), ConnectError.Core, cancel);
             // Windows' own settings are left alone until the server has answered.
@@ -96,6 +103,59 @@ public sealed class Connection(string folder, Settings settings) : IConnection
         {
             Stop();
             throw;
+        }
+    }
+
+    public async Task<int?> Ping(Server server, CancellationToken cancel)
+    {
+        int port;
+        lock (_pingPorts)
+        {
+            do
+            {
+                port = FreePort(0) ?? throw new ConnectException(ConnectError.Core);
+            }
+            while (!_pingPorts.Add(port));
+        }
+        try
+        {
+            using var xray = Run(XrayPath, "run -c stdin:", CoreConfig.Xray(server, port, onlyServer: true));
+            await Until(() => IsListening(port), xray, TimeSpan.FromSeconds(15), ConnectError.Core, cancel);
+
+            // The first page also opens the connection. The best of three is the ping.
+            using var client = Http.Client(port, TimeSpan.FromSeconds(8));
+            int? best = null;
+            var failures = 0;
+            for (var i = 0; i < 3 && failures < 2; i++)
+            {
+                var clock = Stopwatch.StartNew();
+                try
+                {
+                    using var response = await client.GetAsync(_pages[failures], cancel);
+                    if (response.StatusCode == HttpStatusCode.NoContent)
+                    {
+                        best = Math.Min(best ?? int.MaxValue, Math.Max(1, (int)clock.ElapsedMilliseconds));
+                        continue;
+                    }
+                }
+                catch (Exception) when (!cancel.IsCancellationRequested)
+                {
+                    // The other page.
+                }
+                failures++;
+            }
+            return best;
+        }
+        catch (ConnectException)
+        {
+            return null;
+        }
+        finally
+        {
+            lock (_pingPorts)
+            {
+                _pingPorts.Remove(port);
+            }
         }
     }
 
@@ -279,21 +339,18 @@ public sealed class Connection(string folder, Settings settings) : IConnection
         }
     }
 
-    private static int FreePort()
+    /// <summary>The port itself, or any for 0. Null when another app has it.</summary>
+    private static int? FreePort(int port)
     {
-        foreach (var port in new[] { FavoritePort, 0 })
+        try
         {
-            try
-            {
-                using var listener = new TcpListener(IPAddress.Loopback, port) { ExclusiveAddressUse = true };
-                listener.Start();
-                return ((IPEndPoint)listener.LocalEndpoint).Port;
-            }
-            catch (SocketException)
-            {
-                // Another app has it.
-            }
+            using var listener = new TcpListener(IPAddress.Loopback, port) { ExclusiveAddressUse = true };
+            listener.Start();
+            return ((IPEndPoint)listener.LocalEndpoint).Port;
         }
-        throw new ConnectException(ConnectError.Core);
+        catch (SocketException)
+        {
+            return null;
+        }
     }
 }

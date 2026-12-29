@@ -7,7 +7,8 @@ public static class CoreConfig
     public const string TunName = "singbox_tun";
 
     /// <summary>The server's own outbounds and routing, behind one local port for SOCKS and HTTP.</summary>
-    public static string Xray(Server server, int port)
+    /// <param name="onlyServer">Without the routing, so that everything goes through the server.</param>
+    public static string Xray(Server server, int port, bool onlyServer = false)
     {
         var config = new JsonObject
         {
@@ -21,7 +22,7 @@ public static class CoreConfig
                 ["settings"] = new JsonObject { ["auth"] = "noauth", ["udp"] = true },
             }),
         };
-        foreach (var part in new[] { "outbounds", "routing", "dns" })
+        foreach (var part in onlyServer ? new[] { "outbounds" } : ["outbounds", "routing", "dns"])
         {
             if (server.Config[part] is { } value)
             {

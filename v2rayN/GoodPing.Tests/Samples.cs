@@ -12,11 +12,13 @@ internal static class Samples
 
     private const long Giga = 1L << 30;
 
-    public static JsonObject Config(string type, JsonObject? stream = null, string address = "server.example", int port = 443)
+    private static readonly string[] _vipNames = ["🌐 VIP-A1", "🌐 VIP-A2", "⚡ VIP-A3", "🔒 VIP-Secure", "🇳🇱 VIP-Secure-Netherlands", "🦓 VIP-Zebra"];
+
+    public static JsonObject Config(string type, JsonObject? stream = null, string address = "server.example", int port = 443, string name = "a name")
     {
         return new JsonObject
         {
-            ["remarks"] = "a name nobody should see",
+            ["remarks"] = name,
             ["type"] = type,
             ["inbounds"] = new JsonArray(new JsonObject { ["port"] = 10808 }),
             ["outbounds"] = new JsonArray(
@@ -44,11 +46,11 @@ internal static class Samples
         var configs = new JsonArray(Config("info"));
         for (var i = 0; i < vip; i++)
         {
-            configs.Add(Config("vip"));
+            configs.Add(Config("vip", name: _vipNames[i % _vipNames.Length]));
         }
         for (var i = 0; i < nim; i++)
         {
-            configs.Add(Config("nim"));
+            configs.Add(Config("nim", name: $"Nim{i + 1} نیم مصرف"));
         }
         var expire = days == 0 ? 0 : Now.AddDays(days).ToUnixTimeSeconds();
         return new ApiAnswer("ali4821", $"upload=0; download={(long)(usedGiga * Giga)}; total={(long)(totalGiga * Giga)}; expire={expire}", configs.ToJsonString());
@@ -100,6 +102,20 @@ internal sealed class FakeConnection : IConnection
             throw new ConnectException(error);
         }
         Port = 10909;
+    }
+
+    /// <summary>The pings by the name of the server. The others are silent.</summary>
+    public Dictionary<string, int> Pings { get; } = [];
+
+    public TaskCompletionSource? PingWait { get; set; }
+
+    public async Task<int?> Ping(Server server, CancellationToken cancel)
+    {
+        if (PingWait is { } wait)
+        {
+            await wait.Task.WaitAsync(cancel);
+        }
+        return Pings.TryGetValue(server.Name, out var ping) ? ping : null;
     }
 
     public void SetSystemProxy(bool on)

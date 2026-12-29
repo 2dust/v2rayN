@@ -22,14 +22,14 @@ $server = Start-Process "$app\bin\xray.exe" "run -c `"$root\server.json`"" -Pass
 $expire = [DateTimeOffset]::UtcNow.AddDays(17.5).ToUnixTimeSeconds()
 @"
 import http.server, json
-def config(kind):
-    return {"type": kind, "remarks": "hidden", "outbounds": [
-        {"tag": "proxy", "protocol": "vless", "settings": {"address": "127.0.0.1", "port": 25353, "id": "$id", "encryption": "none"}, "streamSettings": json.loads('$mask')},
+def config(kind, name, port=25353):
+    return {"type": kind, "remarks": name, "outbounds": [
+        {"tag": "proxy", "protocol": "vless", "settings": {"address": "127.0.0.1", "port": port, "id": "$id", "encryption": "none"}, "streamSettings": json.loads('$mask')},
         {"tag": "direct", "protocol": "freedom"}],
         "routing": {"rules": [{"ip": ["geoip:ir"], "outboundTag": "direct"}, {"network": "tcp,udp", "outboundTag": "proxy"}]}}
 class Api(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        body = json.dumps([config("vip")] * 6 + [config("nim")] * 2).encode()
+        body = json.dumps([config("vip", n) for n in ("\U0001F310 VIP-A1", "\U0001F310 VIP-A2", "\u26A1 VIP-A3", "\U0001F512 VIP-Secure", "\U0001F1F3\U0001F1F1 VIP-Netherlands")] + [config("vip", "VIP-Off", 9), config("nim", "Nim1"), config("nim", "Nim2")]).encode()
         self.send_response(200 if "email=ali4821" in self.path else 404)
         self.send_header("Subscription-Userinfo", "upload=0; download=62277025792; total=107374182400; expire=$expire")
         self.end_headers()
@@ -86,7 +86,13 @@ $box = $window.FindFirst('Descendants', (New-Object System.Windows.Automation.Pr
 $box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('ali4821@goodping.com')
 Take-Picture 'app-1-login'
 Press 'ورود'
-Find 'سرور ۶' | Out-Null
+Find 'VIP-Off' | Out-Null
+Press 'تست پینگ همه'
+Find 'جواب نداد' | Out-Null
+Take-Picture 'app-1-tested'
+$pings = $window.FindAll('Descendants', [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name } | Where-Object { $_ -match '^\d+ ms$' }
+Write-Host "pings: $pings"
+Assert (@($pings).Count -eq 5) 'every server but the silent one has a ping'
 Press 'اتصال'
 Find 'متصل' | Out-Null
 Take-Picture 'app-2-connected'

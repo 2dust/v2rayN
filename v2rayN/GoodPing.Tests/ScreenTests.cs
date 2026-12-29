@@ -35,6 +35,16 @@ public class ScreenTests
             api.Error = null;
             await model.Login();
             Draw(window, "3-home");
+            foreach (var (name, ping) in new[] { ("🌐 VIP-A1", 86), ("🌐 VIP-A2", 91), ("⚡ VIP-A3", 143), ("🇳🇱 VIP-Secure-Netherlands", 1204), ("Nim1 نیم مصرف", 118), ("Nim2 نیم مصرف", 127) })
+            {
+                connection.Pings[name] = ping;
+            }
+            connection.PingWait = new TaskCompletionSource();
+            var testing = model.TestAll();
+            Draw(window, "3-testing");
+            connection.PingWait.SetResult();
+            await testing;
+            Draw(window, "3-tested");
 
             connection.Wait = new TaskCompletionSource();
             model.PickTab(true);

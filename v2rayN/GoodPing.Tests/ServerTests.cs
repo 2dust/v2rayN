@@ -57,8 +57,16 @@ public class ServerTests
         var settings = Samples.NewSettings();
         var connection = new Connection(_bin, settings);
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        await connection.Start(new Server(false, Samples.Config("vip", stream, "127.0.0.1", Port)), tun, !tun, CancellationToken.None);
+        await connection.Start(new Server(false, "a", Samples.Config("vip", stream, "127.0.0.1", Port)), tun, !tun, CancellationToken.None);
         Console.WriteLine($"{kind}, tun {tun}: connected after {clock.Elapsed.TotalSeconds:0.0} s");
+
+        // All at once, beside the connection: ten that answer, and one that doesn't.
+        clock.Restart();
+        var pings = await Task.WhenAll(Enumerable.Range(0, 11).Select(i => connection.Ping(
+            new Server(false, "a", Samples.Config("vip", stream, "127.0.0.1", i == 10 ? 9 : Port)), CancellationToken.None)));
+        Console.WriteLine($"pings after {clock.Elapsed.TotalSeconds:0.0} s: {string.Join(" ", pings.Select(t => t?.ToString() ?? "none"))}");
+        await Assert.That(pings.Take(10).All(t => t is > 0 and < 5000)).IsTrue();
+        await Assert.That(pings[10]).IsNull();
 
         await Assert.That(HasTun()).IsEqualTo(tun);
         await Assert.That(SystemProxyNow()).IsEqualTo(tun ? "" : $"127.0.0.1:{connection.Port}");
@@ -95,7 +103,7 @@ public class ServerTests
         }
         var connection = new Connection(_bin, Samples.NewSettings());
         var error = await Assert.ThrowsAsync<ConnectException>(() =>
-            connection.Start(new Server(false, Samples.Config("vip", null, "127.0.0.1", 9)), true, true, CancellationToken.None));
+            connection.Start(new Server(false, "a", Samples.Config("vip", null, "127.0.0.1", 9)), true, true, CancellationToken.None));
         await Assert.That(error!.Error).IsEqualTo(ConnectError.Server);
         await Assert.That(SystemProxyNow()).IsEqualTo("");
         await Assert.That(System.Diagnostics.Process.GetProcessesByName("xray").Length).IsEqualTo(0);

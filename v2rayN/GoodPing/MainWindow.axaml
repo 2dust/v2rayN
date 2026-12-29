@@ -28,6 +28,7 @@
         <SolidColorBrush x:Key="Muted" Color="#A9B5C5" />
         <SolidColorBrush x:Key="Quiet" Color="#B4C0CF" />
         <SolidColorBrush x:Key="Warning" Color="#FF9D8A" />
+        <SolidColorBrush x:Key="Good" Color="#7FDBA3" />
         <FontFamily x:Key="Medium">avares://GoodPingVPN/Assets/Fonts#Vazirmatn Medium</FontFamily>
         <FontFamily x:Key="ExtraBold">avares://GoodPingVPN/Assets/Fonts#Vazirmatn ExtraBold</FontFamily>
 
@@ -128,15 +129,15 @@
         </Style>
 
         <Style Selector="Button.server">
-            <Setter Property="Height" Value="46" />
-            <Setter Property="Margin" Value="4" />
+            <Setter Property="Height" Value="44" />
+            <Setter Property="Margin" Value="0,0,0,6" />
             <Setter Property="Padding" Value="14,0" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="BorderThickness" Value="1.5" />
             <Setter Property="BorderBrush" Value="{StaticResource Line}" />
             <Setter Property="Background" Value="{StaticResource Deep}" />
             <Setter Property="FontFamily" Value="{StaticResource Medium}" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
         <Style Selector="Button.server.on">
             <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
@@ -148,11 +149,21 @@
             <Setter Property="Fill" Value="{StaticResource Accent}" />
         </Style>
 
+        <Style Selector="Button.test">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="14,0" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="BorderThickness" Value="1.5" />
+            <Setter Property="BorderBrush" Value="{StaticResource StrongLine}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontFamily" Value="{StaticResource Medium}" />
+        </Style>
+
         <!-- The big button -->
         <Style Selector="Button.dial">
-            <Setter Property="Width" Value="196" />
-            <Setter Property="Height" Value="196" />
-            <Setter Property="CornerRadius" Value="98" />
+            <Setter Property="Width" Value="152" />
+            <Setter Property="Height" Value="152" />
+            <Setter Property="CornerRadius" Value="76" />
             <Setter Property="Background" Value="{StaticResource Surface}" />
         </Style>
         <Style Selector="Button.dial.on">
@@ -396,7 +407,7 @@
                         </Grid>
                     </Border>
 
-                    <StackPanel Grid.Row="1" Margin="20,24,20,14">
+                    <StackPanel Grid.Row="1" Margin="20,18,20,10">
                         <Button
                             HorizontalAlignment="Center"
                             AutomationProperties.Name="{Binding DialAction}"
@@ -404,8 +415,8 @@
                             Classes.on="{Binding IsOn}"
                             Click="Toggle">
                             <Panel
-                                Width="196"
-                                Height="196"
+                                Width="152"
+                                Height="152"
                                 FlowDirection="LeftToRight">
                                 <Ellipse Classes="ring" Classes.on="{Binding IsOn}" />
                                 <Arc
@@ -417,10 +428,10 @@
                                     StrokeThickness="6"
                                     SweepAngle="100" />
                                 <Ellipse
-                                    Margin="24"
+                                    Margin="19"
                                     Classes="face"
                                     Classes.on="{Binding IsOn}" />
-                                <Viewbox Width="58" Height="58">
+                                <Viewbox Width="46" Height="46">
                                     <Canvas Width="24" Height="24">
                                         <Path Data="M12 3v8M6.6 6.8a8 8 0 1 0 10.8 0" Stroke="{Binding $parent[Button].Foreground}" />
                                     </Canvas>
@@ -428,7 +439,7 @@
                             </Panel>
                         </Button>
                         <TextBlock
-                            Margin="0,14,0,0"
+                            Margin="0,10,0,0"
                             HorizontalAlignment="Center"
                             FontFamily="{StaticResource ExtraBold}"
                             FontSize="20"
@@ -451,44 +462,78 @@
                             TextWrapping="Wrap" />
                     </StackPanel>
 
-                    <ScrollViewer
-                        Grid.Row="2"
-                        Margin="16,0,16,6"
-                        VerticalScrollBarVisibility="Hidden">
-                        <StackPanel>
-                            <ItemsControl ItemsSource="{Binding Servers}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <UniformGrid Columns="2" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="local:ServerItem">
-                                        <Button
-                                            Classes="server"
-                                            Classes.on="{Binding IsPicked}"
-                                            Click="PickServer">
-                                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                                <Ellipse
-                                                    Width="10"
-                                                    Height="10"
-                                                    VerticalAlignment="Center"
-                                                    Classes="dot"
-                                                    Classes.on="{Binding IsPicked}" />
-                                                <TextBlock VerticalAlignment="Center" Text="{Binding Label}" />
-                                            </StackPanel>
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                    <DockPanel Grid.Row="2" Margin="20,0">
+                        <Grid
+                            Margin="0,0,0,6"
+                            ColumnDefinitions="*,Auto"
+                            DockPanel.Dock="Top"
+                            IsVisible="{Binding HasServers}">
                             <TextBlock
-                                Margin="0,12"
-                                HorizontalAlignment="Center"
+                                Margin="2,0"
+                                VerticalAlignment="Center"
+                                FontSize="13"
                                 Foreground="{StaticResource Muted}"
-                                IsVisible="{Binding HasNoServers}"
-                                Text="سروری در این بخش نیست" />
-                        </StackPanel>
-                    </ScrollViewer>
+                                Text="سرورها" />
+                            <Button
+                                Grid.Column="1"
+                                AutomationProperties.Name="تست پینگ همه"
+                                Classes="test"
+                                Click="TestAll"
+                                Content="{Binding TestAction}"
+                                IsEnabled="{Binding !IsTesting}" />
+                        </Grid>
+                        <ScrollViewer VerticalScrollBarVisibility="Hidden">
+                            <StackPanel>
+                                <ItemsControl ItemsSource="{Binding Servers}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="local:ServerItem">
+                                            <Button
+                                                AutomationProperties.Name="{Binding Label}"
+                                                Classes="server"
+                                                Classes.on="{Binding IsPicked}"
+                                                Click="PickServer">
+                                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                                    <Ellipse
+                                                        Width="10"
+                                                        Height="10"
+                                                        VerticalAlignment="Center"
+                                                        Classes="dot"
+                                                        Classes.on="{Binding IsPicked}" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center"
+                                                        Text="{Binding Label}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                    <Panel Grid.Column="2" VerticalAlignment="Center">
+                                                        <TextBlock
+                                                            Foreground="{StaticResource Muted}"
+                                                            IsVisible="{Binding IsTesting}"
+                                                            Text="…" />
+                                                        <TextBlock
+                                                            FlowDirection="LeftToRight"
+                                                            Foreground="{StaticResource Good}"
+                                                            IsVisible="{Binding HasPing}"
+                                                            Text="{Binding Ping}" />
+                                                        <TextBlock
+                                                            FontSize="13"
+                                                            Foreground="{StaticResource Warning}"
+                                                            IsVisible="{Binding IsSilent}"
+                                                            Text="جواب نداد" />
+                                                    </Panel>
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock
+                                    Margin="0,12"
+                                    HorizontalAlignment="Center"
+                                    Foreground="{StaticResource Muted}"
+                                    IsVisible="{Binding HasNoServers}"
+                                    Text="سروری در این بخش نیست" />
+                            </StackPanel>
+                        </ScrollViewer>
+                    </DockPanel>
 
                     <Border
                         Grid.Row="3"
