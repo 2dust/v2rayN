@@ -25,8 +25,7 @@ on:
       - '.github/workflows/test.yml'
 
 permissions:
-  checks: write
-  pull-requests: write
+  contents: read
 
 jobs:
   test:
@@ -58,9 +57,10 @@ jobs:
     - name: Test Code
       run: dotnet test --project ./v2rayN/ServiceLib.Tests -c Release --no-build --results-directory ./TestResults -- --report-trx
 
-    - name: Comment PR with results
+    - name: Publish test summary
       if: always()
       uses: EnricoMi/publish-unit-test-result-action@v2
       with:
         files: ./TestResults/*.trx
-        comment_mode: failures
+        check_run: false
+        comment_mode: 'off'
