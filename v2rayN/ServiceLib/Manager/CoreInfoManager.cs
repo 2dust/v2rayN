@@ -116,7 +116,7 @@ public sealed partial class CoreInfoManager
         }
         catch (Exception ex)
         {
-            Logging.SaveLog($"Failed to get core version for {coreType}: {ex.Message}");
+            Logging.SaveLog($"Failed to get core version for {coreType}", ex);
             return SemanticVersion.Zero;
         }
         finally
@@ -139,12 +139,21 @@ public sealed partial class CoreInfoManager
             throw new FileNotFoundException($"Core executable not found for coreType: {coreType}");
         }
 
+        var workingDirectory = Path.GetDirectoryName(filePath);
+        if (workingDirectory.IsNullOrEmpty())
+        {
+            throw new DirectoryNotFoundException($"Core executable directory not found for coreType: {coreType}");
+        }
+
         var result = await Cli.Wrap(filePath)
             .WithArguments(coreInfo.VersionArg)
+            .WithWorkingDirectory(workingDirectory)
+            .WithValidation(CommandResultValidation.None)
             .ExecuteBufferedAsync(cancellationToken);
         if (!result.IsSuccess)
         {
-            throw new InvalidOperationException($"Failed to run {filePath} {coreInfo.VersionArg}: exit code {result.ExitCode}");
+            throw new InvalidOperationException(
+                $"Failed to run {filePath} {coreInfo.VersionArg}: exit code {result.ExitCode}, stderr: {result.StandardError}");
         }
         var match = SemVerRegex().Match(result.StandardOutput);
         if (!match.Success)
@@ -424,3 +433,4 @@ public sealed partial class CoreInfoManager
         return names;
     }
 }
+
