@@ -1,12 +1,13 @@
+using System.ComponentModel;
 using Microsoft.Win32;
 
 namespace GoodPing;
 
 internal static class Support
 {
-    public const string Id = "Goodping";
+    public const string Id = "goodpiing";
 
-    /// <summary>Opens the chat in Telegram, or its page when Telegram isn't installed.</summary>
+    /// <summary>Opens Telegram, or its page when it isn't installed.</summary>
     public static void Open()
     {
         var installed = false;
@@ -15,14 +16,18 @@ internal static class Support
             using var key = Registry.ClassesRoot.OpenSubKey("tg");
             installed = key is not null;
         }
-        var link = installed ? $"tg://resolve?domain={Id}" : $"https://t.me/{Id}";
+        OpenLink(installed ? $"tg://resolve?domain={Id}" : $"https://t.me/{Id}");
+    }
+
+    public static void OpenLink(string link)
+    {
         try
         {
             using var process = Process.Start(new ProcessStartInfo(link) { UseShellExecute = true });
         }
-        catch (System.ComponentModel.Win32Exception e)
+        catch (Win32Exception e)
         {
-            // The id stands in the pop-up as well.
+            // There is no browser.
             Trace.WriteLine(e);
         }
     }

@@ -1,19 +1,24 @@
+using System.Net.Http;
+
 namespace GoodPing.Tests;
 
 public class ModelTests
 {
     private readonly FakeApi _api = new();
     private readonly FakeConnection _connection = new();
+    private readonly FakeUpdater _updater = new();
     private readonly Settings _settings = Samples.NewSettings();
     private DateTimeOffset _now = Samples.Now;
     private bool _isAdmin = true;
     private int _restarts;
+    private bool _hasQuit;
 
     private AppModel NewModel()
     {
-        return new AppModel(_settings, _api, _connection, () => _now)
+        return new AppModel(_settings, _api, _connection, _updater, () => _now)
         {
             IsAdmin = () => _isAdmin,
+            Quit = () => _hasQuit = true,
             RestartAsAdmin = () =>
             {
                 _restarts++;
@@ -212,7 +217,7 @@ public class ModelTests
         await model.Tick();
         await Assert.That(model.IsOff).IsTrue();
         await Assert.That(model.Popup).IsEqualTo(Popup.Renew);
-        await Assert.That(model.RenewTitle).Contains(time ? "زمان" : "حجم");
+        await Assert.That(model.SupportTitle).Contains(time ? "زمان" : "حجم");
         await Assert.That(attention).IsEqualTo(1);
 
         // Closed once, it stays away until the user wants to connect.
@@ -229,6 +234,122 @@ public class ModelTests
         await model.ConnectAsync();
         await Assert.That(model.IsOn).IsTrue();
         await Assert.That(model.Popup).IsEqualTo(Popup.None);
+    }
+
+    [Test]
+    public async Task DisconnectsABannedAccount()
+    {
+        var model = await LoggedIn();
+        await model.ConnectAsync();
+        var attention = 0;
+        model.NeedsAttention += () => attention++;
+        _api.Answer = Samples.Answer(banned: true);
+        await model.Refresh();
+        await Assert.That(model.IsOff).IsTrue();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Banned);
+        await Assert.That(model.SupportTitle).Contains("مسدود");
+        await Assert.That(model.SupportId).IsEqualTo("@goodpiing");
+        await Assert.That(attention).IsEqualTo(1);
+
+        // Closed, and back with the next try. The same after a login.
+        model.ClosePopup();
+        await model.ConnectAsync();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Banned);
+        await Assert.That((await LoggedIn()).Popup).IsEqualTo(Popup.Banned);
+
+        _api.Answer = Samples.Answer();
+        await model.Refresh();
+        await Assert.That(model.Popup).IsEqualTo(Popup.None);
+        await model.ConnectAsync();
+        await Assert.That(model.IsOn).IsTrue();
+    }
+
+    [Test]
+    public async Task OffersAnUpdate()
+    {
+        var model = await LoggedIn();
+        await model.ConnectAsync();
+        await Assert.That(model.HasUpdate).IsFalse();
+        _api.Answer = Samples.Answer(version: "1.1");
+        await model.Refresh();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Update);
+        await Assert.That(model.IsOn && model.MayPostpone).IsTrue();
+
+        model.PostponeUpdate();
+        await model.Refresh();
+        await Assert.That(model.Popup).IsEqualTo(Popup.None);
+        await Assert.That(model.UpdateOffer).IsEqualTo("آپدیت به v1.1");
+        model.OfferUpdate();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Update);
+
+        await model.InstallUpdate();
+        await Assert.That(string.Join(",", _updater.Log)).IsEqualTo("download https://dl.example/setup.exe,install setup.exe");
+        await Assert.That(_hasQuit).IsTrue();
+    }
+
+    [Test]
+    public async Task ARequiredUpdateStopsTheApp()
+    {
+        var model = await LoggedIn();
+        await model.ConnectAsync();
+        _api.Answer = Samples.Answer(version: "2.0", required: true);
+        await model.Refresh();
+        await Assert.That(model.IsOff && !model.MayPostpone).IsTrue();
+        model.PostponeUpdate();
+        model.ClosePopup();
+        await model.ConnectAsync();
+        await Assert.That(model.IsOff).IsTrue();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Update);
+
+        // Without the API as well, once it has been said.
+        _api.Error = ApiError.Unreachable;
+        model = NewModel();
+        await model.Start(true);
+        await Assert.That(model.IsOff).IsTrue();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Update);
+
+        // It comes before a login too.
+        _api.Error = null;
+        model.Logout();
+        model = NewModel();
+        await model.Start(false);
+        await Assert.That(model.IsLogin).IsTrue();
+        await Assert.That(model.Popup).IsEqualTo(Popup.Update);
+
+        _api.Answer = Samples.Answer();
+        await model.Refresh();
+        await Assert.That(model.Popup).IsEqualTo(Popup.None);
+    }
+
+    [Test]
+    public async Task SaysWhyAnUpdateFails()
+    {
+        _api.Answer = Samples.Answer(version: "1.1");
+        var model = await LoggedIn();
+        _updater.Error = new HttpRequestException();
+        await model.InstallUpdate();
+        await Assert.That(model.UpdateError).Contains("دانلود نشد");
+        _updater.Error = null;
+        _updater.IsRefused = true;
+        await model.InstallUpdate();
+        await Assert.That(model.UpdateError).Contains("اجازه");
+        await Assert.That(_hasQuit || model.IsUpdating).IsFalse();
+
+        // Postponed in the middle.
+        _updater.Wait = new TaskCompletionSource();
+        var updating = model.InstallUpdate();
+        await Assert.That(model.IsUpdating).IsTrue();
+        model.PostponeUpdate();
+        await updating;
+        await Assert.That(model.IsUpdating || model.HasUpdateError || _hasQuit).IsFalse();
+        await Assert.That(model.Popup).IsEqualTo(Popup.None);
+
+        // Not a setup: the browser takes it.
+        _updater.Log.Clear();
+        _api.Answer = Samples.Answer(version: "1.1", link: "https://dl.example/page");
+        await model.Refresh();
+        await model.InstallUpdate();
+        await Assert.That(string.Join(",", _updater.Log)).IsEqualTo("browser https://dl.example/page");
     }
 
     [Test]

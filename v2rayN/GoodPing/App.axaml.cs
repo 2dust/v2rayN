@@ -30,8 +30,11 @@ public sealed partial class App : Application
     {
         var settings = Settings.Load(Settings.DefaultFolder);
         var connection = new Connection(Path.Combine(AppContext.BaseDirectory, "bin"), settings);
-        var model = new AppModel(settings, new Api(Api.FindAddress()), connection)
+        var updater = new Updater(Path.Combine(Settings.DefaultFolder, "update"));
+        updater.CleanUp();
+        var model = new AppModel(settings, Api.Create(), connection, updater)
         {
+            Quit = () => desktop.Shutdown(),
             RestartAsAdmin = () =>
             {
                 if (!Program.RestartAsAdmin())

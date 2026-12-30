@@ -99,5 +99,15 @@ public sealed partial class MainWindow : Window
 
     private void ClosePopup(object? sender, RoutedEventArgs e) => Model.ClosePopup();
 
+    private async void InstallUpdate(object? sender, RoutedEventArgs e) => await Model.InstallUpdate();
+
+    private void OpenUpdateInBrowser(object? sender, RoutedEventArgs e) => Model.OpenUpdateInBrowser();
+
+    private void PostponeUpdate(object? sender, RoutedEventArgs e) => Model.PostponeUpdate();
+
+    private void OfferUpdate(object? sender, RoutedEventArgs e) => Model.OfferUpdate();
+
+    private void Quit(object? sender, RoutedEventArgs e) => Model.Quit();
+
     private void OpenSupport(object? sender, RoutedEventArgs e) => Support.Open();
 }

@@ -16,38 +16,52 @@ public sealed class ApiException(ApiError error, Exception? cause = null) : Exce
 }
 
 /// <summary>The answer of the API, as it came. It is also what is kept for the times the API can't be reached.</summary>
-public sealed record ApiAnswer(string User, string UserInfo, string Body)
+/// <param name="User">Null for an answer about the newest version only.</param>
+public sealed record ApiAnswer(string? User, string Body)
 {
     public Account ToAccount()
     {
-        return Account.Parse(User, UserInfo, Body);
+        return Account.Parse(User ?? throw new FormatException("there is no account in this answer"), Body);
     }
 }
 
 public interface IApi
 {
+    /// <param name="user">Null before the login, to ask for the newest version only.</param>
     /// <param name="proxyPort">The local proxy of the app, tried when the API doesn't answer directly.</param>
-    Task<ApiAnswer> Get(string user, int? proxyPort, CancellationToken cancel);
+    Task<ApiAnswer> Get(string? user, int? proxyPort, CancellationToken cancel);
 }
 
-public sealed class Api(string address) : IApi
+/// <param name="address">Where the API is.</param>
+/// <param name="backup">A page with nothing but another address of the API, for when the first doesn't answer.</param>
+public sealed class Api(string address, string backup) : IApi
 {
-    private static readonly TimeSpan _timeout = TimeSpan.FromSeconds(12);
+    /// <summary>After this long without an answer, the page with the other address is read.</summary>
+    private static readonly TimeSpan _patience = TimeSpan.FromSeconds(4);
 
-    /// <summary>The address in api.txt next to the app, or else the one the app was built with.</summary>
-    public static string FindAddress()
+    private static readonly TimeSpan _backupTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>
+    /// The addresses the app was built with. For a test, a file api.txt next to the app goes before them:
+    /// the address on the first line, and the backup, if any, on the second.
+    /// </summary>
+    public static Api Create()
     {
         var file = Path.Combine(AppContext.BaseDirectory, "api.txt");
         if (File.Exists(file))
         {
-            var line = File.ReadLines(file).Select(t => t.Trim()).FirstOrDefault(t => t.Length > 0);
-            if (line is not null)
+            var lines = File.ReadLines(file).Select(t => t.Trim()).Where(t => t.Length > 0).Take(2).ToArray();
+            if (lines.Length > 0)
             {
-                return line;
+                return new Api(lines[0], lines.ElementAtOrDefault(1) ?? "");
             }
         }
-        return typeof(Api).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .FirstOrDefault(t => t.Key == "Api")?.Value ?? "";
+        return new Api(BuiltIn("Api"), BuiltIn("ApiBackup"));
+    }
+
+    internal static string BuiltIn(string name)
+    {
+        return typeof(Api).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().FirstOrDefault(t => t.Key == name)?.Value ?? "";
     }
 
     /// <summary>The name in a login: the name itself, name@goodping.com, or a link of the API with ?email=name.</summary>
@@ -64,10 +78,10 @@ public sealed class Api(string address) : IApi
         return name.Length is > 0 and <= 128 && !name.Any(t => char.IsWhiteSpace(t) || char.IsControl(t)) ? name : null;
     }
 
-    /// <summary>The link for a user: the address may be of the site, or of the API itself.</summary>
-    internal static Uri? Link(string address, string user)
+    /// <summary>What to ask at an address, which may also be the one of the subscription.</summary>
+    internal static Uri? Link(string address, string? user)
     {
-        address = address.Trim();
+        address = address.Trim('\uFEFF', ' ', '\t', '\r', '\n');
         if (address.Length == 0)
         {
             return null;
@@ -77,44 +91,93 @@ public sealed class Api(string address) : IApi
             address = "https://" + address;
         }
         address = address.Split('?')[0].TrimEnd('/');
-        if (!Uri.TryCreate(address, UriKind.Absolute, out var site) || site.Scheme is not ("http" or "https"))
+        foreach (var page in new[] { "/sub", "/app" })
         {
-            return null;
+            if (address.EndsWith(page, StringComparison.OrdinalIgnoreCase))
+            {
+                address = address[..^page.Length];
+            }
         }
-        if (site.AbsolutePath == "/")
+        address += "/app";
+        if (user is not null)
         {
-            address += "/sub";
+            address += $"?email={Uri.EscapeDataString(user)}";
         }
-        return new Uri($"{address}?info=0&email={Uri.EscapeDataString(user)}");
+        return Uri.TryCreate(address, UriKind.Absolute, out var link) && link.Scheme is "http" or "https" ? link : null;
     }
 
-    public async Task<ApiAnswer> Get(string user, int? proxyPort, CancellationToken cancel)
+    public async Task<ApiAnswer> Get(string? user, int? proxyPort, CancellationToken cancel)
     {
-        var link = Link(address, user) ?? throw new ApiException(ApiError.NoAddress);
+        var link = Link(address, user);
+        if (link is null && backup.Length == 0)
+        {
+            throw new ApiException(ApiError.NoAddress);
+        }
+
+        ApiException? failure = null;
+        foreach (var port in proxyPort is null ? new int?[] { null } : [null, proxyPort])
+        {
+            if (link is not null)
+            {
+                try
+                {
+                    return await Fetch(link, user, port, _patience, cancel);
+                }
+                catch (ApiException e) when (e.Error == ApiError.Unreachable)
+                {
+                    failure = e;
+                }
+            }
+            if (backup.Length > 0)
+            {
+                try
+                {
+                    return await Fetch(await FindOther(user, port, cancel), user, port, _backupTimeout, cancel);
+                }
+                catch (ApiException e) when (e.Error == ApiError.Unreachable)
+                {
+                    failure = e;
+                }
+            }
+        }
+        throw failure!;
+    }
+
+    private async Task<Uri> FindOther(string? user, int? proxyPort, CancellationToken cancel)
+    {
+        using var client = Http.Client(proxyPort, _backupTimeout);
         try
         {
-            return await Fetch(link, user, null, cancel);
+            return Link(await client.GetStringAsync(backup, cancel), user) ?? throw new FormatException("not an address");
         }
-        catch (ApiException e) when (e.Error == ApiError.Unreachable && proxyPort is not null)
+        catch (Exception e) when (!cancel.IsCancellationRequested)
         {
-            return await Fetch(link, user, proxyPort, cancel);
+            throw new ApiException(ApiError.Unreachable, e);
         }
     }
 
-    private static async Task<ApiAnswer> Fetch(Uri link, string user, int? proxyPort, CancellationToken cancel)
+    private static async Task<ApiAnswer> Fetch(Uri link, string? user, int? proxyPort, TimeSpan timeout, CancellationToken cancel)
     {
-        using var client = Http.Client(proxyPort, _timeout);
+        using var client = Http.Client(proxyPort, timeout);
         try
         {
             using var response = await client.GetAsync(link, cancel);
-            if (response.StatusCode == HttpStatusCode.NotFound)
+            var body = await response.Content.ReadAsStringAsync(cancel);
+            // Any other "not found" comes from something that isn't the API.
+            if (response.StatusCode == HttpStatusCode.NotFound && body.Contains("user not found", StringComparison.OrdinalIgnoreCase))
             {
                 throw new ApiException(ApiError.UnknownUser);
             }
             response.EnsureSuccessStatusCode();
-            var userInfo = response.Headers.TryGetValues("Subscription-Userinfo", out var values) ? values.First() : "";
-            var answer = new ApiAnswer(user, userInfo, await response.Content.ReadAsStringAsync(cancel));
-            _ = answer.ToAccount();
+            var answer = new ApiAnswer(user, body);
+            if (user is not null)
+            {
+                _ = answer.ToAccount();
+            }
+            else if (JsonNode.Parse(body)?["update"] is null)
+            {
+                throw new FormatException("not the API");
+            }
             return answer;
         }
         catch (Exception e) when (e is not ApiException && !cancel.IsCancellationRequested)

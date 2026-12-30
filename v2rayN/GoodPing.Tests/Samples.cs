@@ -41,9 +41,10 @@ internal static class Samples
         };
     }
 
-    public static ApiAnswer Answer(double usedGiga = 58, double totalGiga = 100, double days = 17.5, int vip = 6, int nim = 2)
+    public static ApiAnswer Answer(double usedGiga = 58, double totalGiga = 100, double days = 17.5, int vip = 6, int nim = 2,
+        bool banned = false, string version = "1.0", bool required = false, string? link = "https://dl.example/setup.exe")
     {
-        var configs = new JsonArray(Config("info"));
+        var configs = new JsonArray();
         for (var i = 0; i < vip; i++)
         {
             configs.Add(Config("vip", name: _vipNames[i % _vipNames.Length]));
@@ -53,7 +54,28 @@ internal static class Samples
             configs.Add(Config("nim", name: $"Nim{i + 1} نیم مصرف"));
         }
         var expire = days == 0 ? 0 : Now.AddDays(days).ToUnixTimeSeconds();
-        return new ApiAnswer("ali4821", $"upload=0; download={(long)(usedGiga * Giga)}; total={(long)(totalGiga * Giga)}; expire={expire}", configs.ToJsonString());
+        return new ApiAnswer("ali4821", new JsonObject
+        {
+            ["update"] = new JsonObject
+            {
+                ["windows"] = new JsonObject
+                {
+                    ["version"] = version,
+                    ["required"] = required,
+                    ["links"] = new JsonObject { ["x64"] = link, ["x86"] = link },
+                },
+            },
+            ["account"] = new JsonObject
+            {
+                ["email"] = "ali4821",
+                ["blocked"] = banned,
+                ["upload"] = 0,
+                ["download"] = (long)(usedGiga * Giga),
+                ["total"] = (long)(totalGiga * Giga),
+                ["expire"] = expire,
+            },
+            ["servers"] = banned ? new JsonArray() : configs,
+        }.ToJsonString());
     }
 
     public static Settings NewSettings()
@@ -70,10 +92,48 @@ internal sealed class FakeApi : IApi
 
     public int Calls { get; private set; }
 
-    public Task<ApiAnswer> Get(string user, int? proxyPort, CancellationToken cancel)
+    public Task<ApiAnswer> Get(string? user, int? proxyPort, CancellationToken cancel)
     {
         Calls++;
         return Error is { } error ? Task.FromException<ApiAnswer>(new ApiException(error)) : Task.FromResult(Answer);
+    }
+}
+
+internal sealed class FakeUpdater : IUpdater
+{
+    public List<string> Log { get; } = [];
+
+    public Exception? Error { get; set; }
+
+    public bool IsRefused { get; set; }
+
+    public TaskCompletionSource? Wait { get; set; }
+
+    public bool CanInstall(Uri link)
+    {
+        return link.AbsolutePath.EndsWith(".exe");
+    }
+
+    public async Task<string> Download(Uri link, int? proxyPort, IProgress<double> progress, CancellationToken cancel)
+    {
+        Log.Add($"download {link}");
+        if (Wait is { } wait)
+        {
+            progress.Report(45.6);
+            await wait.Task.WaitAsync(cancel);
+        }
+        return Error is { } error ? throw error : "setup.exe";
+    }
+
+    public bool Install(string file)
+    {
+        Log.Add($"install {file}");
+        return !IsRefused;
+    }
+
+    public void OpenBrowser(Uri link)
+    {
+        Log.Add($"browser {link}");
     }
 }
 

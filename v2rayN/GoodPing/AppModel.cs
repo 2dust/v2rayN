@@ -21,8 +21,19 @@ public enum State
 public enum Popup
 {
     None,
+    Banned,
     Renew,
     Logout,
+    Update,
+}
+
+/// <summary>Why an account can't connect.</summary>
+internal enum Block
+{
+    None,
+    Banned,
+    Time,
+    Traffic,
 }
 
 public abstract class Observable : INotifyPropertyChanged
@@ -111,12 +122,19 @@ public sealed class AppModel : Observable
     private readonly Settings _settings;
     private readonly IApi _api;
     private readonly IConnection _connection;
+    private readonly IUpdater _updater;
     private readonly Func<DateTimeOffset> _now;
 
     private Account? _account;
     private DateTimeOffset _refreshedAt;
     private bool _isRefreshing;
-    private bool _wasBlocked;
+    private Block _lastBlock;
+
+    private Update? _update;
+    private string? _postponed;
+    private CancellationTokenSource? _updateCancel;
+    private double _updateShare;
+    private string _updateError = "";
 
     private CancellationTokenSource? _connectCancel;
     private Task _connecting = Task.CompletedTask;
@@ -132,11 +150,12 @@ public sealed class AppModel : Observable
     private string _error = "";
     private bool _isLoggingIn;
 
-    public AppModel(Settings settings, IApi api, IConnection connection, Func<DateTimeOffset>? now = null)
+    public AppModel(Settings settings, IApi api, IConnection connection, IUpdater updater, Func<DateTimeOffset>? now = null)
     {
         _settings = settings;
         _api = api;
         _connection = connection;
+        _updater = updater;
         _now = now ?? (() => DateTimeOffset.UtcNow);
     }
 
@@ -145,6 +164,12 @@ public sealed class AppModel : Observable
 
     /// <summary>Starts the app again as an administrator, to connect at once. False when the user says no.</summary>
     public Func<bool> RestartAsAdmin { get; init; } = () => false;
+
+    /// <summary>Ends the app, so that an update can take its place.</summary>
+    public Action Quit { get; init; } = () => { };
+
+    /// <summary>What the API is asked for something newer than.</summary>
+    public string Version { get; init; } = Update.Current;
 
     /// <summary>The window has something to say, and may be hidden.</summary>
     public event Action? NeedsAttention;
@@ -177,15 +202,17 @@ public sealed class AppModel : Observable
         }
     }
 
+    /// <summary>One at a time: a required update before all, and an optional one after the others.</summary>
     public Popup Popup
     {
-        get => _popup;
+        get => MustUpdate ? Popup.Update
+            : _popup != Popup.None ? _popup
+            : HasUpdate && _postponed != _update!.Version ? Popup.Update
+            : Popup.None;
         private set
         {
-            if (Set(ref _popup, value))
-            {
-                Changed("");
-            }
+            _popup = value;
+            Changed("");
         }
     }
 
@@ -198,8 +225,50 @@ public sealed class AppModel : Observable
     public bool IsOn => State == State.On;
 
     public bool IsPopupOpen => Popup != Popup.None;
-    public bool IsRenewPopup => Popup == Popup.Renew;
+    public bool IsSupportPopup => Popup is Popup.Banned or Popup.Renew;
     public bool IsLogoutPopup => Popup == Popup.Logout;
+    public bool IsUpdatePopup => Popup == Popup.Update;
+
+    public string SupportId => "@" + Support.Id;
+
+    public string SupportTitle => Popup == Popup.Banned ? "حساب شما مسدود شده است"
+        : FindBlock() == Block.Time ? "زمان اشتراک شما تمام شده"
+        : "حجم اشتراک شما تمام شده";
+
+    public string SupportText => Popup == Popup.Banned
+        ? "برای پیگیری، در تلگرام به پشتیبانی پیام بدهید:"
+        : "برای تمدید، در تلگرام به پشتیبانی پیام بدهید:";
+
+    public string VersionText => $"نسخه‌ی v{Version}";
+
+    public bool HasUpdate => _update is not null;
+    public bool MustUpdate => _update is { Required: true };
+    public bool MayPostpone => !MustUpdate;
+    public string UpdateTitle => MustUpdate ? "باید برنامه را آپدیت کنید" : "نسخه‌ی جدید آماده است";
+
+    public string UpdateText => MustUpdate
+        ? $"نسخه‌ی شما v{Version} است. برای ادامه‌ی استفاده، v{_update?.Version} را نصب کنید."
+        : $"نسخه‌ی شما v{Version} است و v{_update?.Version} آمده است.";
+
+    public string UpdateOffer => $"آپدیت به v{_update?.Version}";
+
+    public bool IsUpdating => _updateCancel is not null;
+    public string UpdateAction => IsUpdating ? Texts.Digits($"در حال دانلود… {Math.Floor(UpdateShare):0}٪") : "آپدیت";
+    public string UpdateError => _updateError;
+    public bool HasUpdateError => _updateError.Length > 0;
+
+    /// <summary>How much of the update is here, from 0 to 100.</summary>
+    public double UpdateShare
+    {
+        get => _updateShare;
+        private set
+        {
+            if (Set(ref _updateShare, value))
+            {
+                Changed(nameof(UpdateAction));
+            }
+        }
+    }
 
     public string LoginText
     {
@@ -327,10 +396,6 @@ public sealed class AppModel : Observable
     /// <summary>What is left of the traffic, from 0 to 100.</summary>
     public double TrafficShare => HasLimit ? 100.0 * _account!.Left / _account.Total : 100;
 
-    public string RenewTitle => _account is { } account && account.IsExpired(_now())
-        ? "زمان اشتراک شما تمام شده"
-        : "حجم اشتراک شما تمام شده";
-
     #endregion What the window shows
 
     /// <summary>Opens the last account, and asks the API what has changed since.</summary>
@@ -341,15 +406,14 @@ public sealed class AppModel : Observable
             // Left behind by a run that was killed. Without this there is no internet.
             _connection.Stop();
         }
-        if (_settings.LoadAccount() is not { } answer)
+        if (_settings.LoadAccount() is { } answer)
         {
-            return;
-        }
-        Open(answer.ToAccount());
-        Page = Page.Home;
-        if (connect)
-        {
-            Connect();
+            Open(answer);
+            Page = Page.Home;
+            if (connect)
+            {
+                Connect();
+            }
         }
         await Refresh();
     }
@@ -372,8 +436,8 @@ public sealed class AppModel : Observable
             var answer = await _api.Get(user, null, CancellationToken.None);
             _settings.SaveAccount(answer);
             _refreshedAt = _now();
-            _wasBlocked = false;
-            Open(answer.ToAccount());
+            _lastBlock = Block.None;
+            Open(answer);
             Page = Page.Home;
             LoginText = "";
             CheckBlocked();
@@ -418,6 +482,82 @@ public sealed class AppModel : Observable
     public void ClosePopup()
     {
         Popup = Popup.None;
+    }
+
+    /// <summary>Not now. The settings still offer it, and so does the next start.</summary>
+    public void PostponeUpdate()
+    {
+        _updateCancel?.Cancel();
+        _updateError = "";
+        _postponed = _update?.Version;
+        Changed("");
+    }
+
+    /// <summary>The user comes back to it.</summary>
+    public void OfferUpdate()
+    {
+        _postponed = null;
+        Changed("");
+    }
+
+    public async Task InstallUpdate()
+    {
+        if (_update is not { } update || IsUpdating)
+        {
+            return;
+        }
+        if (!_updater.CanInstall(update.Link))
+        {
+            _updater.OpenBrowser(update.Link);
+            return;
+        }
+        var cancel = _updateCancel = new CancellationTokenSource();
+        _updateError = "";
+        UpdateShare = 0;
+        Changed("");
+        try
+        {
+            // Comes on the thread of the window, as this does.
+            var progress = new Progress<double>(t =>
+            {
+                if (_updateCancel == cancel)
+                {
+                    UpdateShare = t;
+                }
+            });
+            var file = await _updater.Download(update.Link, _connection.Port, progress, cancel.Token);
+            cancel.Token.ThrowIfCancellationRequested();
+            if (_updater.Install(file))
+            {
+                Quit();
+            }
+            else
+            {
+                _updateError = "نصب شروع نشد. دوباره بزنید و اجازه‌ی ویندوز را بدهید";
+            }
+        }
+        catch (Exception) when (cancel.IsCancellationRequested)
+        {
+            // Postponed.
+        }
+        catch (Exception e)
+        {
+            Trace.WriteLine(e);
+            _updateError = "دانلود نشد. دوباره بزنید یا با مرورگر دانلود کنید";
+        }
+        finally
+        {
+            _updateCancel = null;
+            Changed("");
+        }
+    }
+
+    public void OpenUpdateInBrowser()
+    {
+        if (_update is { } update)
+        {
+            _updater.OpenBrowser(update.Link);
+        }
     }
 
     public void OpenSettings()
@@ -490,10 +630,6 @@ public sealed class AppModel : Observable
     /// <summary>Called every few seconds.</summary>
     public async Task Tick()
     {
-        if (_account is null)
-        {
-            return;
-        }
         CheckBlocked();
         if (_now() - _refreshedAt >= _refreshEvery)
         {
@@ -523,22 +659,27 @@ public sealed class AppModel : Observable
         _error = "";
         Changed("");
 
+        if (MustUpdate)
+        {
+            NeedsAttention?.Invoke();
+            return;
+        }
         if (!Tun && !SystemProxy)
         {
             Fail("اول Tun mode یا System proxy را روشن کنید");
             return;
         }
-        if (Blocked())
+        if (FindBlock() != Block.None)
         {
             // The subscription may have been renewed a moment ago.
             await Refresh();
-            if (cancel.IsCancellationRequested || _account is null)
+            if (cancel.IsCancellationRequested || _account is null || MustUpdate)
             {
                 return;
             }
-            if (Blocked())
+            if (FindBlock() != Block.None)
             {
-                Popup = Popup.Renew;
+                ShowBlock();
                 return;
             }
         }
@@ -601,9 +742,9 @@ public sealed class AppModel : Observable
         {
             return;
         }
-        if (Blocked())
+        if (FindBlock() != Block.None)
         {
-            Popup = Popup.Renew;
+            ShowBlock();
             return;
         }
         var cancel = _testCancel = new CancellationTokenSource();
@@ -648,20 +789,26 @@ public sealed class AppModel : Observable
 
     internal async Task Refresh()
     {
-        if (_account is not { } account || _isRefreshing)
+        if (_isRefreshing)
         {
             return;
         }
         _isRefreshing = true;
+        var user = _account?.User;
         try
         {
-            var answer = await _api.Get(account.User, _connection.Port, CancellationToken.None);
-            if (_account?.User != account.User)
+            var answer = await _api.Get(user, _connection.Port, CancellationToken.None);
+            if (_account?.User != user)
             {
                 return;
             }
+            if (user is null)
+            {
+                Announce(answer);
+                return;
+            }
             _settings.SaveAccount(answer);
-            Open(answer.ToAccount());
+            Open(answer);
             CheckBlocked();
         }
         catch (ApiException e)
@@ -676,8 +823,31 @@ public sealed class AppModel : Observable
         }
     }
 
-    private void Open(Account account)
+    /// <summary>Takes over what the API says about the versions of the app.</summary>
+    private void Announce(ApiAnswer answer)
     {
+        var update = Update.Find(answer.Body, Version, Update.Architecture);
+        if (update == _update)
+        {
+            return;
+        }
+        var must = MustUpdate;
+        _update = update;
+        _updateCancel?.Cancel();
+        _updateError = "";
+        if (MustUpdate && !must)
+        {
+            Disconnect();
+            _testCancel?.Cancel();
+            NeedsAttention?.Invoke();
+        }
+        Changed("");
+    }
+
+    private void Open(ApiAnswer answer)
+    {
+        Announce(answer);
+        var account = answer.ToAccount();
         _account = account;
         // The items stay as long as their servers do, and keep their pings.
         var before = _items;
@@ -720,26 +890,38 @@ public sealed class AppModel : Observable
         Changed("");
     }
 
-    private bool Blocked()
+    private Block FindBlock()
     {
-        return _account is { } account && (account.IsUsedUp || account.IsExpired(_now()));
+        return _account switch
+        {
+            null => Block.None,
+            { IsBanned: true } => Block.Banned,
+            { } account when account.IsExpired(_now()) => Block.Time,
+            { IsUsedUp: true } => Block.Traffic,
+            _ => Block.None,
+        };
     }
 
-    /// <summary>Once the time or the traffic runs out: disconnects, and tells the user where to renew.</summary>
+    private void ShowBlock()
+    {
+        Popup = FindBlock() == Block.Banned ? Popup.Banned : Popup.Renew;
+    }
+
+    /// <summary>Once the account is banned, or its time or traffic runs out: disconnects, and says where to ask.</summary>
     private void CheckBlocked()
     {
-        var blocked = Blocked();
-        if (blocked && !_wasBlocked)
+        var block = FindBlock();
+        if (block != Block.None && block != _lastBlock)
         {
             Disconnect();
-            Popup = Popup.Renew;
+            ShowBlock();
             NeedsAttention?.Invoke();
         }
-        else if (!blocked && _wasBlocked && Popup == Popup.Renew)
+        else if (block == Block.None && _popup is Popup.Banned or Popup.Renew)
         {
             Popup = Popup.None;
         }
-        _wasBlocked = blocked;
+        _lastBlock = block;
     }
 
     private void Fail(string error)

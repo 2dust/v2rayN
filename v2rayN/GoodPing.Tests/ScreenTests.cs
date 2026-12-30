@@ -21,8 +21,9 @@ public class ScreenTests
         {
             var api = new FakeApi();
             var connection = new FakeConnection();
+            var updater = new FakeUpdater();
             var now = Samples.Now;
-            var model = new AppModel(Samples.NewSettings(), api, connection, () => now) { IsAdmin = () => true };
+            var model = new AppModel(Samples.NewSettings(), api, connection, updater, () => now) { IsAdmin = () => true };
             var window = new MainWindow { DataContext = model };
             window.Show();
             Draw(window, "1-login");
@@ -78,6 +79,31 @@ public class ScreenTests
             await model.Refresh();
             model.OpenSettings();
             Draw(window, "10-unlimited");
+
+            model.OpenHome();
+            api.Answer = Samples.Answer(banned: true);
+            await model.Refresh();
+            Draw(window, "11-banned");
+
+            api.Answer = Samples.Answer(version: "1.1");
+            await model.Refresh();
+            Draw(window, "12-update");
+            model.PostponeUpdate();
+            model.OpenSettings();
+            Draw(window, "13-postponed");
+            model.OpenHome();
+
+            api.Answer = Samples.Answer(version: "2.0", required: true);
+            await model.Refresh();
+            Draw(window, "14-required");
+            updater.Wait = new TaskCompletionSource();
+            var updating = model.InstallUpdate();
+            await Task.Delay(50);
+            Draw(window, "15-updating");
+            updater.Error = new InvalidDataException();
+            updater.Wait.SetResult();
+            await updating;
+            Draw(window, "16-update-failed");
             window.Close();
             return true;
         }, CancellationToken.None);

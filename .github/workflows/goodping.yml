@@ -1,8 +1,7 @@
 name: GoodPing VPN
 
 # Tests the app, connects it to a server on Windows, and packs it.
-# The packages are the artifacts of the run. The address of the API comes from
-# the variable GOODPING_API of the repository, when there is one.
+# The packages are the artifacts of the run, for a 64-bit and a 32-bit Windows.
 
 on:
   push:
@@ -47,6 +46,14 @@ jobs:
         GOODPING_SCREENS: ${{ github.workspace }}\screens
       run: dotnet test --project ./v2rayN/GoodPing.Tests -c Release --no-build
 
+    - name: See whether the API answers
+      if: always()
+      continue-on-error: true
+      run: |
+        for link in https://napi.sibdoni.com/app https://raw.githubusercontent.com/digikeln/digikeln/refs/heads/main/digikeln2; do
+          curl -sS -m 20 -w '\nstatus %{http_code} after %{time_total} s\n' "$link" | head -c 2000 || true
+        done
+
     - name: Upload the screens
       if: always()
       uses: actions/upload-artifact@v7
@@ -65,8 +72,15 @@ jobs:
         done
 
   core:
-    name: Xray
+    name: Xray ${{ matrix.arch }}
     runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+        - arch: x64
+          go: amd64
+        - arch: x86
+          go: 386
     steps:
     - name: Checkout
       uses: actions/checkout@v7
@@ -78,19 +92,23 @@ jobs:
         cache: false
 
     - name: Build
-      run: ./xray-whisper/build.sh windows/amd64 core
+      run: ./xray-whisper/build.sh windows/${{ matrix.go }} core
 
     - name: Upload
       uses: actions/upload-artifact@v7
       with:
-        name: goodping-xray
+        name: goodping-xray-${{ matrix.arch }}
         path: core
         retention-days: 3
 
   package:
-    name: Windows
+    name: Windows ${{ matrix.arch }}
     needs: [test, core]
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, x86]
     defaults:
       run:
         shell: bash
@@ -104,22 +122,27 @@ jobs:
         dotnet-version: 10.0.x
 
     - name: Build
-      env:
-        GOODPING_API: ${{ vars.GOODPING_API }}
       run: |
-        dotnet publish ./v2rayN/GoodPing/GoodPing.csproj -c Release -r win-x64 -p:SelfContained=true -p:GoodPingApi="$GOODPING_API" -o "out/GoodPing VPN"
+        dotnet publish ./v2rayN/GoodPing/GoodPing.csproj -c Release -r win-${{ matrix.arch }} -p:SelfContained=true -o "out/GoodPing VPN"
         find out -name '*.pdb' -delete
 
     - name: Download Xray
       uses: actions/download-artifact@v8
       with:
-        name: goodping-xray
+        name: goodping-xray-${{ matrix.arch }}
         path: core
 
     - name: Add the cores
       run: |
         curl -fsSL --retry 3 -o core.zip https://github.com/2dust/v2rayN-core-bin/raw/refs/heads/master/v2rayN-windows-64.zip
         7z x -y -ocores core.zip > /dev/null
+        if [ "${{ matrix.arch }}" = x86 ]; then
+          # The same version, from its own releases: v2rayN has no 32-bit cores.
+          sing=$("$(find cores -name sing-box.exe | head -1)" version | head -1 | awk '{print $3}')
+          curl -fsSL --retry 3 -o sing.zip "https://github.com/SagerNet/sing-box/releases/download/v$sing/sing-box-$sing-windows-386.zip"
+          find cores -name sing-box.exe -delete
+          7z x -y -ocores/x86 sing.zip > /dev/null
+        fi
         bin="out/GoodPing VPN/bin"
         mkdir "$bin"
         cp core/xray.exe "$bin/"
@@ -133,6 +156,7 @@ jobs:
         find out -type f -printf '%s %p\n'
 
     - name: Connect to a server
+      if: matrix.arch == 'x64'
       env:
         GOODPING_BIN: ${{ github.workspace }}\out\GoodPing VPN\bin
       run: |
@@ -141,15 +165,15 @@ jobs:
 
     - name: Pack
       run: |
-        (cd out && 7z a -tzip -mx7 GoodPingVPN-portable.zip "GoodPing VPN" > /dev/null)
+        (cd out && 7z a -tzip -mx7 GoodPingVPN-portable-${{ matrix.arch }}.zip "GoodPing VPN" > /dev/null)
         iscc="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
         [ -f "$iscc" ] || choco install innosetup -y --no-progress
-        "$iscc" //Qp v2rayN/GoodPing/setup.iss
+        "$iscc" //Qp //DArch=${{ matrix.arch }} v2rayN/GoodPing/setup.iss
 
     - name: Install and use the app
       shell: pwsh
-      timeout-minutes: 8
-      run: ./v2rayN/GoodPing.Tests/use-the-app.ps1
+      timeout-minutes: 12
+      run: ./v2rayN/GoodPing.Tests/use-the-app.ps1 ${{ matrix.arch == 'x86' && '-Folder "out/GoodPing VPN"' || '' }}
 
     - name: Print the pictures
       if: always()
@@ -161,13 +185,13 @@ jobs:
     - name: Upload the installer
       uses: actions/upload-artifact@v7
       with:
-        name: GoodPingVPN-setup
-        path: out/GoodPingVPN-setup.exe
+        name: GoodPingVPN-setup-${{ matrix.arch }}
+        path: out/GoodPingVPN-setup-${{ matrix.arch }}.exe
         retention-days: 30
 
     - name: Upload the zip
       uses: actions/upload-artifact@v7
       with:
-        name: GoodPingVPN-portable
-        path: out/GoodPingVPN-portable.zip
+        name: GoodPingVPN-portable-${{ matrix.arch }}
+        path: out/GoodPingVPN-portable-${{ matrix.arch }}.zip
         retention-days: 30

@@ -580,6 +580,23 @@
                 <!-- Settings -->
                 <DockPanel Margin="20,16,20,24" IsVisible="{Binding IsSettings}">
                     <Grid
+                        Height="34"
+                        Margin="4,14,4,0"
+                        ColumnDefinitions="*,Auto"
+                        DockPanel.Dock="Bottom">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            Foreground="{StaticResource Muted}"
+                            Text="{Binding VersionText}" />
+                        <Button
+                            Grid.Column="1"
+                            Classes="test"
+                            Click="OfferUpdate"
+                            Content="{Binding UpdateOffer}"
+                            IsVisible="{Binding HasUpdate}" />
+                    </Grid>
+                    <Grid
                         Margin="4,12,4,0"
                         ColumnDefinitions="*,Auto"
                         DockPanel.Dock="Bottom">
@@ -662,7 +679,10 @@
         </DockPanel>
 
         <!-- Pop-ups -->
-        <Border Background="#CC0A0E13" IsVisible="{Binding IsPopupOpen}">
+        <Border
+            Background="#CC0A0E13"
+            IsVisible="{Binding IsPopupOpen}"
+            PointerPressed="DragWindow">
             <Panel VerticalAlignment="Center">
                 <Border
                     Margin="24"
@@ -671,7 +691,7 @@
                     BorderBrush="{StaticResource StrongLine}"
                     BorderThickness="1"
                     CornerRadius="22"
-                    IsVisible="{Binding IsRenewPopup}">
+                    IsVisible="{Binding IsSupportPopup}">
                     <StackPanel>
                         <Panel Width="60" Height="60">
                             <Ellipse Fill="{StaticResource Accent}" />
@@ -689,7 +709,7 @@
                             HorizontalAlignment="Center"
                             FontFamily="{StaticResource ExtraBold}"
                             FontSize="18"
-                            Text="{Binding RenewTitle}"
+                            Text="{Binding SupportTitle}"
                             TextAlignment="Center"
                             TextWrapping="Wrap" />
                         <TextBlock
@@ -697,7 +717,7 @@
                             HorizontalAlignment="Center"
                             Foreground="{StaticResource Quiet}"
                             LineHeight="25"
-                            Text="برای تمدید، در تلگرام به پشتیبانی پیام بدهید:"
+                            Text="{Binding SupportText}"
                             TextAlignment="Center"
                             TextWrapping="Wrap" />
                         <SelectableTextBlock
@@ -707,7 +727,7 @@
                             FontSize="18"
                             FontWeight="Bold"
                             Foreground="{StaticResource Accent}"
-                            Text="@Goodping" />
+                            Text="{Binding SupportId}" />
                         <Button
                             Classes="primary"
                             Click="OpenSupport"
@@ -750,6 +770,87 @@
                             Classes="second"
                             Click="ClosePopup"
                             Content="انصراف" />
+                    </StackPanel>
+                </Border>
+                <Border
+                    Margin="24"
+                    Padding="22,26,22,22"
+                    Background="{StaticResource Surface}"
+                    BorderBrush="{StaticResource StrongLine}"
+                    BorderThickness="1"
+                    CornerRadius="22"
+                    IsVisible="{Binding IsUpdatePopup}">
+                    <StackPanel>
+                        <Panel Width="60" Height="60">
+                            <Ellipse Fill="{StaticResource Accent}" />
+                            <Viewbox Width="30" Height="30">
+                                <Canvas Width="24" Height="24">
+                                    <Path
+                                        Data="M12 4v11M7 10.5l5 5 5-5M5 20h14"
+                                        Stroke="{StaticResource Ink}"
+                                        StrokeThickness="2.4" />
+                                </Canvas>
+                            </Viewbox>
+                        </Panel>
+                        <TextBlock
+                            Margin="0,16,0,0"
+                            HorizontalAlignment="Center"
+                            FontFamily="{StaticResource ExtraBold}"
+                            FontSize="18"
+                            Text="{Binding UpdateTitle}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Margin="0,8,0,20"
+                            HorizontalAlignment="Center"
+                            Foreground="{StaticResource Quiet}"
+                            LineHeight="25"
+                            Text="{Binding UpdateText}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <Border
+                            Height="8"
+                            Margin="0,0,0,14"
+                            Background="#364355"
+                            ClipToBounds="True"
+                            CornerRadius="4"
+                            IsVisible="{Binding IsUpdating}">
+                            <local:Share Value="{Binding UpdateShare}">
+                                <Border Background="{StaticResource Accent}" CornerRadius="4" />
+                            </local:Share>
+                        </Border>
+                        <TextBlock
+                            Margin="0,0,0,12"
+                            HorizontalAlignment="Center"
+                            FontSize="13"
+                            Foreground="{StaticResource Warning}"
+                            IsVisible="{Binding HasUpdateError}"
+                            Text="{Binding UpdateError}"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Classes="primary"
+                            Click="InstallUpdate"
+                            Content="{Binding UpdateAction}"
+                            IsEnabled="{Binding !IsUpdating}" />
+                        <Button
+                            Margin="0,10,0,0"
+                            Classes="second"
+                            Click="OpenUpdateInBrowser"
+                            Content="دانلود با مرورگر"
+                            IsVisible="{Binding HasUpdateError}" />
+                        <Button
+                            Margin="0,10,0,0"
+                            Classes="second"
+                            Click="PostponeUpdate"
+                            Content="بعداً آپدیت می‌کنم"
+                            IsVisible="{Binding MayPostpone}" />
+                        <Button
+                            Margin="0,10,0,0"
+                            Classes="second"
+                            Click="Quit"
+                            Content="بستن برنامه"
+                            IsVisible="{Binding MustUpdate}" />
                     </StackPanel>
                 </Border>
             </Panel>

@@ -8,6 +8,9 @@ public sealed class Account
 {
     public required string User { get; init; }
 
+    /// <summary>Blocked in the panel.</summary>
+    public bool IsBanned { get; init; }
+
     /// <summary>In bytes.</summary>
     public long Used { get; init; }
 
@@ -33,24 +36,21 @@ public sealed class Account
         return (int)Math.Clamp(Math.Ceiling((Expire - now.ToUnixTimeSeconds()) / 86400.0), 0, 99999);
     }
 
-    /// <param name="userInfo">upload=1; download=2; total=3; expire=4</param>
-    /// <param name="body">A list of Xray configs, each with a "type": "vip", "nim" or "info".</param>
-    public static Account Parse(string user, string userInfo, string body)
+    /// <param name="body">
+    /// The "account" with its numbers, and the "servers": Xray configs, each with a "type": "vip" or "nim".
+    /// </param>
+    public static Account Parse(string user, string body)
     {
-        var numbers = new Dictionary<string, long>();
-        foreach (var part in userInfo.Split(';', StringSplitOptions.TrimEntries))
+        if (JsonNode.Parse(body) is not JsonObject answer || answer["account"] is not JsonObject account || answer["servers"] is not JsonArray configs)
         {
-            var pair = part.Split('=', 2, StringSplitOptions.TrimEntries);
-            if (pair.Length == 2 && long.TryParse(pair[1], CultureInfo.InvariantCulture, out var number))
-            {
-                numbers[pair[0].ToLowerInvariant()] = Math.Clamp(number, 0, long.MaxValue / 4);
-            }
+            throw new FormatException("not an account");
         }
 
-        if (JsonNode.Parse(body) is not JsonArray configs)
+        long Number(string name)
         {
-            throw new FormatException("not a list of servers");
+            return Math.Clamp(account[name]?.GetValue<long>() ?? 0, 0, long.MaxValue / 4);
         }
+
         var servers = new List<Server>();
         foreach (var config in configs.OfType<JsonObject>())
         {
@@ -66,9 +66,10 @@ public sealed class Account
         return new Account
         {
             User = user,
-            Used = numbers.GetValueOrDefault("upload") + numbers.GetValueOrDefault("download"),
-            Total = numbers.GetValueOrDefault("total"),
-            Expire = numbers.GetValueOrDefault("expire"),
+            IsBanned = account["blocked"]?.GetValue<bool>() == true,
+            Used = Number("upload") + Number("download"),
+            Total = Number("total"),
+            Expire = Number("expire"),
             Servers = servers,
         };
     }
