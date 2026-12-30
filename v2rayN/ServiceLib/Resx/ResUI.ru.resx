@@ -2118,4 +2118,7 @@
   <data name="MsgGroupChainDuplicateNodeWarning" xml:space="preserve">
     <value>В цепочке прокси {0} узел {1} повторяется не подряд. Рекомендуется проверить конфигурацию</value>
   </data>
+  <data name="MsgFilterSearch" xml:space="preserve">
+    <value>Поиск</value>
+  </data>
 </root>
