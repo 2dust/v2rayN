@@ -295,6 +295,56 @@ public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
     }
 
     [Test]
+    [Arguments("ext:custom.dat:ads", null)]
+    [Arguments("ext-domain:custom.dat:ads", null)]
+    [Arguments(null, "ext:custom.dat:lan")]
+    [Arguments("full:a.example.com", "ext-ip:custom.dat:lan")]
+    public async Task GenerateClientConfigContent_RoutingRule_UnsupportedConditions_ShouldNotWidenRule(string? domain, string? ip)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-unusable",
+                Remarks = "unusable-conditions",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Port = "8443",
+                        Domain = domain is null ? null : [domain],
+                        Ip = ip is null ? null : [ip],
+                    },
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Port = "9443",
+                        Domain = ["#note"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+        await cfg.route.rules.Any(r => r.port?.Contains(8443) == true).Should().BeFalse();
+        await cfg.route.rules.Any(r => r.port?.Contains(9443) == true).Should().BeTrue();
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_RoutingSplit_DirectAndBlock_ShouldApplyRules()
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);

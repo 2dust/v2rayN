@@ -423,12 +423,18 @@ public partial class CoreConfigSingboxService
             baseRule.inbound = item.InboundTag.NullIfEmpty();
 
             var conditions = new List<Rule4Sbox>();
-            var domainRule = BuildDomainRule(item.Domain);
+            var domains = item.Domain?.Where(it => !it.StartsWith('#')).ToList();
+            var domainRule = BuildDomainRule(domains);
+            var ipRule = BuildIpRule(item.Ip);
+            // sing-box can't read ext: files, without that condition the rule would match too much
+            if ((domains?.Count > 0 && domainRule == null) || (item.Ip?.Count > 0 && ipRule == null))
+            {
+                return null;
+            }
             if (domainRule != null)
             {
                 conditions.Add(domainRule);
             }
-            var ipRule = BuildIpRule(item.Ip);
             if (ipRule != null)
             {
                 conditions.Add(ipRule);
