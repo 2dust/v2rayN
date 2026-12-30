@@ -101,6 +101,51 @@ public class CoreConfigV2rayRoutingTests : CoreConfigV2rayServiceTestsBase
     }
 
     [Test]
+    public async Task GenerateClientConfigContent_AllDomainsIgnored_ShouldNotAddRuleWithoutConditions()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-unusable",
+                Remarks = "unusable-conditions",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.BlockTag,
+                        Domain = ["#full:a.example.com", "#full:b.example.com"],
+                    },
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.BlockTag,
+                        Domain = ["#note"],
+                        Ip = ["1.1.1.1"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigV2rayService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue();
+        var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
+        var blockRules = cfg.routing.rules.Where(r => r.outboundTag == Global.BlockTag).ToList();
+        await blockRules.Count.Should().BeEqualTo(1);
+        await blockRules[0].ip!.Should().Contain("1.1.1.1");
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_FinalOutboundTag_ShouldAppendFinalRule()
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);

@@ -94,7 +94,8 @@ public partial class CoreConfigV2rayService
 
             userRule.port = userRule.port.NullIfEmpty();
             userRule.network = userRule.network.NullIfEmpty();
-            userRule.domain = userRule.domain.NullIfEmpty();
+            // drop ignored domains first, Xray rejects a rule that has no condition left
+            userRule.domain = userRule.domain?.Where(d => !d.StartsWith('#')).ToList().NullIfEmpty();
             userRule.ip = userRule.ip.NullIfEmpty();
             userRule.protocol = userRule.protocol.NullIfEmpty();
             userRule.inboundTag = userRule.inboundTag.NullIfEmpty();
@@ -110,16 +111,7 @@ public partial class CoreConfigV2rayService
                 {
                     for (var k = it.domain.Count - 1; k >= 0; k--)
                     {
-                        if (it.domain[k].StartsWith('#'))
-                        {
-                            it.domain.RemoveAt(k);
-                            continue;
-                        }
                         it.domain[k] = it.domain[k].Replace(Global.RoutingRuleComma, ",");
-                    }
-                    if (it.domain.Count == 0)
-                    {
-                        it.domain = null;
                     }
                 }
                 _coreConfig.routing.rules.Add(it);
