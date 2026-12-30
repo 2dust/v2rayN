@@ -32,6 +32,7 @@ public partial class StatusBarViewModel : MyReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> NotifyLeftClickCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> ShowWindowCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> HideWindowCmd { get; }
+    public ReactiveCommand<RxVoid, RxVoid> ToggleTunCmd { get; }
 
     #region System Proxy
 
@@ -140,6 +141,16 @@ public partial class StatusBarViewModel : MyReactiveObject
         HideWindowCmd = ReactiveCommand.CreateFromTask(async () =>
         {
             ShowHideWindowRequested.Publish(false);
+            await Task.CompletedTask;
+        });
+        ToggleTunCmd = ReactiveCommand.CreateFromTask(async () =>
+        {
+            // The sudo password dialog is hosted in the main window, so bring it up first
+            if (!EnableTun && Utils.IsNonWindows() && !AllowEnableTun())
+            {
+                ShowHideWindowRequested.Publish(true);
+            }
+            EnableTun = !EnableTun;
             await Task.CompletedTask;
         });
 
@@ -409,6 +420,7 @@ public partial class StatusBarViewModel : MyReactiveObject
                 if (password.IsNullOrEmpty())
                 {
                     _config.TunModeItem.EnableTun = false;
+                    EnableTun = false;
                     return;
                 }
             }
