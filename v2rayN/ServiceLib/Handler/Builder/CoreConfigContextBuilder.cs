@@ -502,16 +502,9 @@ public class CoreConfigContextBuilder
         }
 
         // xhttp downloadSettings address protect
-        var xhttpExtra = node.GetTransportExtra().XhttpExtra;
-        if (!string.IsNullOrEmpty(xhttpExtra)
-            && JsonUtils.ParseJson(xhttpExtra) is JsonObject extra
-            && extra.TryGetPropertyValue("downloadSettings", out var dsNode)
-            && dsNode is JsonObject downloadSettings
-            && downloadSettings.TryGetPropertyValue("address", out var dAddrNode)
-            && dAddrNode is JsonValue dAddrValue
-            && dAddrValue.TryGetValue(out string? dAddr)
-            && !string.IsNullOrEmpty(dAddr)
-            && Utils.IsDomain(dAddr))
+        var dAddr = JsonUtils.ParseJson(node.GetTransportExtra().XhttpExtra)
+            .GetString("downloadSettings.address");
+        if (!string.IsNullOrEmpty(dAddr) && Utils.IsDomain(dAddr))
         {
             context.ProtectDomainList.Add(dAddr);
         }
