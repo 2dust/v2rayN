@@ -302,7 +302,7 @@ public class CoreUpdateWorkflowTests
         await manager.GetCheckPreRelease(ECoreType.Xray, true).Should().BeTrue();
         await manager.GetCheckPreRelease(ECoreType.v2rayN, true).Should().BeTrue();
         await manager.GetCheckPreRelease(ECoreType.mihomo, true).Should().BeFalse();
-        await manager.GetCheckPreRelease(ECoreType.sing_box, true).Should().BeFalse();
+        await manager.GetCheckPreRelease(ECoreType.sing_box, true).Should().BeTrue();
     }
 
     [Test]

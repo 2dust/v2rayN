@@ -126,7 +126,7 @@ public class UpdatePreReleaseSettingsTests
         await fixture.Runtime.GetUpdatePreRelease(WebTarget).Should().BeEqualTo(preRelease);
         await fixture.Runtime.GetUpdatePreRelease("Xray").Should().BeEqualTo(preRelease);
         await fixture.Runtime.GetUpdatePreRelease("mihomo").Should().BeFalse();
-        await fixture.Runtime.GetUpdatePreRelease("sing_box").Should().BeFalse();
+        await fixture.Runtime.GetUpdatePreRelease("sing_box").Should().BeEqualTo(preRelease);
         await fixture.Config.CheckUpdateItem.CheckPreReleaseCoreTypes.Contains("v2rayN").Should().BeTrue();
         var reloaded = await fixture.ReadSavedConfigAsync();
         await reloaded.CheckUpdateItem.CheckPreReleaseCoreTypes.Contains(WebTarget).Should().BeEqualTo(preRelease);
