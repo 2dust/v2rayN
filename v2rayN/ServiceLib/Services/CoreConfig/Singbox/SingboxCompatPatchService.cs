@@ -28,7 +28,33 @@ public partial class CoreConfigSingboxService
         }
         var coreConfigObject = (JsonUtils.SerializeToNode(_coreConfig) as JsonObject)!;
         // Apply migrations to fields that have been removed or renamed in the C# model
-        // do nothing for now
+        if (context.CoreVersion <= new SemanticVersion(1, 14, int.MaxValue))
+        {
+            if (coreConfigObject["outbounds"] is JsonArray outbounds)
+            {
+                foreach (var outbound in outbounds)
+                {
+                    if (outbound.GetPath("tls") is JsonObject tls
+                        && tls["fragment"] is JsonObject)
+                    {
+                        tls["fragment"] = true;
+                        tls["record_fragment"] = true;
+                    }
+                }
+            }
+            if (coreConfigObject.GetPath("route.rules") is JsonArray rules)
+            {
+                foreach (var rule in rules)
+                {
+                    if (rule is JsonObject ruleObj
+                        && ruleObj["tls_fragment"] is JsonObject)
+                    {
+                        ruleObj.Remove("tls_fragment");
+                        ruleObj["tls_record_fragment"] = true;
+                    }
+                }
+            }
+        }
         return coreConfigObject;
     }
 }
