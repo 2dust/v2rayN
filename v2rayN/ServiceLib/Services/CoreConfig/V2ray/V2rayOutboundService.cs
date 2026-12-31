@@ -869,11 +869,8 @@ public partial class CoreConfigV2rayService
         {
             var xhttpExtra = JsonUtils.ParseJson(JsonUtils.Serialize(outbound.streamSettings.xhttpSettings!.extra));
             if (xhttpExtra is JsonObject xhttpExtraObject
-                && xhttpExtraObject["downloadSettings"] is JsonObject downloadSettings)
+                && xhttpExtraObject.GetPath("downloadSettings").SetPath(dialerProxyTag, "sockopt.dialerProxy"))
             {
-                var sockopt = downloadSettings["sockopt"] as JsonObject ?? new JsonObject();
-                sockopt["dialerProxy"] = dialerProxyTag;
-                downloadSettings["sockopt"] = sockopt;
                 outbound.streamSettings.xhttpSettings.extra = xhttpExtraObject;
             }
         }

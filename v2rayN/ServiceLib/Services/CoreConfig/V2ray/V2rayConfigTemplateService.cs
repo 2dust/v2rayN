@@ -63,25 +63,17 @@ public partial class CoreConfigV2rayService
             }
             if (!containDetourPlaceholder && !outboundDetour.IsNullOrEmpty())
             {
-                customOutboundDialingObj["streamSettings"] ??= new JsonObject();
-                customOutboundDialingObj["streamSettings"]["sockopt"] ??= new JsonObject();
-                customOutboundDialingObj["streamSettings"]["sockopt"]["dialerProxy"] = outboundDetour;
-                if (customOutboundDialingObj["streamSettings"]?["xhttpSettings"]?["extra"]?["downloadSettings"] is JsonObject downloadSettings)
-                {
-                    downloadSettings["sockopt"] ??= new JsonObject();
-                    downloadSettings["sockopt"]["dialerProxy"] = outboundDetour;
-                }
+                customOutboundDialingObj.SetPath(outboundDetour, "streamSettings.sockopt.dialerProxy");
+                customOutboundDialingObj
+                    .GetPath("streamSettings.xhttpSettings.extra.downloadSettings")
+                    .SetPath(outboundDetour, "sockopt.dialerProxy");
             }
             if (!containBindInterfacePlaceholder && !outboundBindInterface.IsNullOrEmpty())
             {
-                customOutboundDialingObj["streamSettings"] ??= new JsonObject();
-                customOutboundDialingObj["streamSettings"]["sockopt"] ??= new JsonObject();
-                customOutboundDialingObj["streamSettings"]["sockopt"]["interface"] = outboundBindInterface;
-                if (customOutboundDialingObj["streamSettings"]?["xhttpSettings"]?["extra"]?["downloadSettings"] is JsonObject downloadSettings)
-                {
-                    downloadSettings["sockopt"] ??= new JsonObject();
-                    downloadSettings["sockopt"]["interface"] = outboundBindInterface;
-                }
+                customOutboundDialingObj.SetPath(outboundBindInterface, "streamSettings.sockopt.interface");
+                customOutboundDialingObj
+                    .GetPath("streamSettings.xhttpSettings.extra.downloadSettings")
+                    .SetPath(outboundBindInterface, "sockopt.interface");
             }
 
             var index = coreConfigOutboundsNode
@@ -211,7 +203,7 @@ public partial class CoreConfigV2rayService
                 }
             }
             else if (!fullConfigTemplate.ProxyDetour.IsNullOrEmpty()
-                && (outbound["streamSettings"]?["sockopt"]?["dialerProxy"].ToString().IsNullOrEmpty() ?? true))
+                && (outbound.GetPath("streamSettings.sockopt.dialerProxy")?.ToString().IsNullOrEmpty() ?? true))
             {
                 var outboundAddress = outbound["settings"]?["servers"]?.AsArray()?.FirstOrDefault()?["address"]?.ToString()
                     ?? outbound["settings"]?["vnext"]?.AsArray()?.FirstOrDefault()?["address"]?.ToString()
@@ -219,14 +211,10 @@ public partial class CoreConfigV2rayService
                 if (!Utils.IsPrivateNetwork(outboundAddress))
                 {
                     //FillDialerProxy(outbound, fullConfigTemplate.ProxyDetour);
-                    outbound["streamSettings"] ??= new JsonObject();
-                    outbound["streamSettings"]["sockopt"] ??= new JsonObject();
-                    outbound["streamSettings"]["sockopt"]["dialerProxy"] = fullConfigTemplate.ProxyDetour;
-                    if (outbound["streamSettings"]?["xhttpSettings"]?["extra"]?["downloadSettings"] is JsonObject downloadSettings)
-                    {
-                        downloadSettings["sockopt"] ??= new JsonObject();
-                        downloadSettings["sockopt"]["dialerProxy"] = fullConfigTemplate.ProxyDetour;
-                    }
+                    outbound.SetPath(fullConfigTemplate.ProxyDetour, "streamSettings.sockopt.dialerProxy");
+                    outbound
+                        .GetPath("streamSettings.xhttpSettings.extra.downloadSettings")
+                        .SetPath(fullConfigTemplate.ProxyDetour, "sockopt.dialerProxy");
                 }
             }
             customOutboundsNode.Add(JsonUtils.DeepCopy(outbound));
@@ -268,13 +256,10 @@ public partial class CoreConfigV2rayService
             }
             var xhttpExtra = JsonUtils.ParseJson(JsonUtils.Serialize(outbound.streamSettings.xhttpSettings!.extra));
             if (xhttpExtra is not JsonObject xhttpExtraObject
-                || xhttpExtraObject["downloadSettings"] is not JsonObject downloadSettings)
+                || !xhttpExtraObject.GetPath("downloadSettings").SetPath(bindInterface, "sockopt.interface"))
             {
                 continue;
             }
-            var sockopt = downloadSettings["sockopt"] as JsonObject ?? new JsonObject();
-            sockopt["interface"] = bindInterface;
-            downloadSettings["sockopt"] = sockopt;
             outbound.streamSettings.xhttpSettings.extra = xhttpExtraObject;
         }
     }
