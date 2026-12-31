@@ -951,7 +951,12 @@ public class Utils
     {
         try
         {
-            return Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString(3) ?? "0.0";
+            // Report the application's version, not the ServiceLib library version.
+            // In single-file (non-AOT) bundles on macOS, GetExecutingAssembly() can
+            // resolve to the bundle host and return a stale library version.
+            return Assembly.GetEntryAssembly()?.GetName()?.Version?.ToString(3)
+                ?? Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString(3)
+                ?? "0.0";
         }
         catch (Exception ex)
         {
