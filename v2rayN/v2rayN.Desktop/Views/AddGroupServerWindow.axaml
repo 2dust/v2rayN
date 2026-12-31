@@ -230,9 +230,8 @@
                                 Margin="{StaticResource Margin4}"
                                 Padding="{StaticResource Margin8}"
                                 Theme="{DynamicResource CardBorder}">
-                                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                                <Grid ColumnDefinitions="*,Auto">
                                     <StackPanel
-                                        Grid.Row="0"
                                         Orientation="Horizontal"
                                         Spacing="8">
                                         <TextBlock
@@ -243,35 +242,8 @@
                                             Text="{Binding Profile.ConfigType}" />
                                     </StackPanel>
                                     <TextBlock
-                                        Grid.Row="0"
                                         Grid.Column="1"
                                         Text="{Binding Profile.Address}" />
-                                    <StackPanel
-                                        Grid.Row="1"
-                                        Grid.ColumnSpan="2"
-                                        Margin="0,4,0,0"
-                                        Orientation="Horizontal"
-                                        IsVisible="{Binding HasTransportDetails}"
-                                        Spacing="16">
-                                        <StackPanel
-                                            Orientation="Horizontal"
-                                            IsVisible="{Binding HasNetwork}"
-                                            Spacing="4">
-                                            <TextBlock
-                                                Foreground="{DynamicResource SemiColorText2}"
-                                                Text="{x:Static resx:ResUI.LvTransportProtocol}" />
-                                            <TextBlock Text="{Binding Profile.Network}" />
-                                        </StackPanel>
-                                        <StackPanel
-                                            Orientation="Horizontal"
-                                            IsVisible="{Binding HasStreamSecurity}"
-                                            Spacing="4">
-                                            <TextBlock
-                                                Foreground="{DynamicResource SemiColorText2}"
-                                                Text="{x:Static resx:ResUI.LvTLS}" />
-                                            <TextBlock Text="{Binding Profile.StreamSecurity}" />
-                                        </StackPanel>
-                                    </StackPanel>
                                 </Grid>
                             </Border>
                         </TreeDataTemplate>

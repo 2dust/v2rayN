@@ -240,19 +240,20 @@ public partial class AddGroupServerViewModel : MyReactiveObject, ICloseable
             return node;
         }
 
+        var childAncestors = ancestors;
         if (!item.IndexId.IsNullOrEmpty())
         {
             if (ancestors.Contains(item.IndexId))
             {
                 return node;
             }
-            ancestors = new HashSet<string>(ancestors) { item.IndexId };
+            childAncestors = new HashSet<string>(ancestors) { item.IndexId };
         }
 
         var (children, _) = await GroupProfileManager.GetChildProfileItems(item);
         foreach (var child in children.DistinctBy(child => child.IndexId))
         {
-            node.Children.Add(await CreatePreviewNode(child, ancestors));
+            node.Children.Add(await CreatePreviewNode(child, childAncestors));
         }
         return node;
     }
@@ -291,7 +292,6 @@ public partial class AddGroupServerViewModel : MyReactiveObject, ICloseable
             NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
         }
     }
-
 }
 
 public sealed class ProfileItemPreviewNode(ProfileItem profile)
@@ -299,10 +299,4 @@ public sealed class ProfileItemPreviewNode(ProfileItem profile)
     public ProfileItem Profile { get; } = profile;
 
     public List<ProfileItemPreviewNode> Children { get; } = [];
-
-    public bool HasNetwork => !Profile.Network.IsNullOrEmpty();
-
-    public bool HasStreamSecurity => !Profile.StreamSecurity.IsNullOrEmpty();
-
-    public bool HasTransportDetails => HasNetwork || HasStreamSecurity;
 }
