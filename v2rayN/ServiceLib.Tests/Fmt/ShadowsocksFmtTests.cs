@@ -157,6 +157,32 @@ public class ShadowsocksFmtTests
         await resolved.Password.Should().BeEqualTo(source.Password);
     }
 
+    // SIP002: userinfo = websafe-base64-encode-utf8(method ":" password). Standard base64 of
+    // these has a '/' and a '+', which would go out percent-encoded as %2F and %2B.
+    [Test]
+    [Arguments("aes-256-gcm", "shadowsocks?", "YWVzLTI1Ni1nY206c2hhZG93c29ja3M_")]
+    [Arguments("chacha20-ietf-poly1305", "abc>>def", "Y2hhY2hhMjAtaWV0Zi1wb2x5MTMwNTphYmM-PmRlZg")]
+    public async Task GetShareUri_Base64UserInfo_ShouldUseUrlSafeAlphabet(string method, string password, string userInfo)
+    {
+        var source = new ProfileItem
+        {
+            ConfigType = EConfigType.Shadowsocks,
+            Remarks = "ss demo",
+            Address = "ss.example",
+            Port = 8388,
+            Password = password,
+        };
+        source.SetProtocolExtra(new ProtocolExtraItem { SsMethod = method, });
+
+        var uri = FmtHandler.GetShareUri(source);
+        var resolved = FmtHandler.ResolveConfig(uri!, out var msg);
+
+        await uri.Should().StartWith($"ss://{userInfo}@ss.example:8388");
+        await resolved.Should().NotBeNull().Because($"uri: {uri}, msg: {msg}");
+        await resolved!.GetProtocolExtra().SsMethod.Should().BeEqualTo(method);
+        await resolved.Password.Should().BeEqualTo(password);
+    }
+
     [Test]
     public async Task ResolveConfig_LegacyBase64Link_ShouldResolve()
     {
