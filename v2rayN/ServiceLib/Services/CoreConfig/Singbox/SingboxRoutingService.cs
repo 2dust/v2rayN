@@ -604,7 +604,7 @@ public partial class CoreConfigSingboxService
     /// Flattens into a single default rule when all inputs are non-logical, non-inverted,
     /// and have no conflicting fields; otherwise wraps them in a logical "and" rule.
     /// </summary>
-    public static Rule4Sbox AddConditionRule(params Rule4Sbox?[] rules)
+    private static Rule4Sbox AddConditionRule(params Rule4Sbox?[] rules)
     {
         var expanded = new List<Rule4Sbox>();
         foreach (var rule in rules)
