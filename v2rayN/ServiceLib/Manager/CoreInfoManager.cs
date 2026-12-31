@@ -105,7 +105,7 @@ public sealed partial class CoreInfoManager
         }
     }
 
-    public async Task<SemanticVersion> RefreshCoreVersion(ECoreType coreType, CancellationToken cancellationToken = default)
+    public async Task<SemanticVersion> RefreshCoreVersion(ECoreType coreType, CancellationToken cancellationToken = default, bool throwOnError = false)
     {
         await _coreVersionLock.WaitAsync(cancellationToken);
         try
@@ -114,9 +114,11 @@ public sealed partial class CoreInfoManager
             _coreVersionCache[coreType] = version;
             return version;
         }
-        catch (Exception ex)
+        // A missing core can be installed. A failed probe of an installed core
+        // must not be mistaken for version 0.0.0 during an update check.
+        catch (Exception ex) when (!throwOnError || ex is FileNotFoundException)
         {
-            Logging.SaveLog($"Failed to get core version for {coreType}: {ex.Message}");
+            Logging.SaveLog($"Failed to get core version for {coreType}", ex);
             return SemanticVersion.Zero;
         }
         finally
