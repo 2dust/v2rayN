@@ -951,12 +951,13 @@ public class Utils
     {
         try
         {
-            return Assembly.GetExecutingAssembly()?.GetName()?.Version?.ToString(3) ?? "0.0";
+            var version = typeof(Utils).Assembly.GetName().Version ?? Assembly.GetEntryAssembly()?.GetName().Version;
+            return version?.ToString(3) ?? "0.0.0";
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
-            return "0.0";
+            return "0.0.0";
         }
     }
 
