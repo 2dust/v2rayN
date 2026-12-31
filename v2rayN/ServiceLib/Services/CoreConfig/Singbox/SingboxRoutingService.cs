@@ -327,22 +327,25 @@ public partial class CoreConfigSingboxService
                 {
                     return;
                 }
+                var conditionRule = JsonUtils.DeepCopy(rule);
+                conditionRule.outbound = null;
+                conditionRule.action = null;
+
                 // only L3 inbound (TUN, WireGuard...) supports bridge forwarding
                 // resolve for fakeip dest, and only affects fakeip dest
-                var resolveFakeipRule = JsonUtils.DeepCopy(rule);
-                resolveFakeipRule.inbound = ["tun"];
-                resolveFakeipRule.outbound = null;
-                resolveFakeipRule.action = "resolve";
-                var bridgeRule = JsonUtils.DeepCopy(rule);
-                bridgeRule.inbound = ["tun"];
-                bridgeRule.action = null;
-                var preferredBy = bridgeRule.preferred_by ?? [];
-                if (!preferredBy.Contains(Global.SingboxBridgeTag))
+                var resolveFakeipRule = AddConditionRule(conditionRule, new()
                 {
-                    preferredBy.Add(Global.SingboxBridgeTag);
-                }
-                bridgeRule.preferred_by = preferredBy;
+                    inbound = ["tun"],
+                });
+                resolveFakeipRule.action = "resolve";
+
+                var bridgeRule = AddConditionRule(JsonUtils.DeepCopy(conditionRule), new()
+                {
+                    inbound = ["tun"],
+                    preferred_by = [Global.SingboxBridgeTag],
+                });
                 bridgeRule.outbound = Global.SingboxBridgeTag;
+
                 _coreConfig.route.rules.Add(resolveFakeipRule);
                 _coreConfig.route.rules.Add(bridgeRule);
             }
@@ -454,52 +457,20 @@ public partial class CoreConfigSingboxService
                 || baseRule.protocol != null
                 || baseRule.inbound != null;
 
-            if (conditions.Count == 0)
+            if (conditions.Count == 0 && !hasBaseCondition)
             {
-                if (hasBaseCondition)
-                {
-                    ApplyOutbound(baseRule, outboundTag);
-                    rules.Add(baseRule);
-                }
                 return baseRule;
             }
 
-            if (conditions.Count == 1)
-            {
-                var condition = conditions[0];
-                if (condition.type != "logical" && condition.invert != true)
-                {
-                    MergeBaseCondition(condition, baseRule);
-                    ApplyOutbound(condition, outboundTag);
-                    rules.Add(condition);
-                    return condition;
-                }
-                if (!hasBaseCondition)
-                {
-                    ApplyOutbound(condition, outboundTag);
-                    rules.Add(condition);
-                    return condition;
-                }
-            }
-
-            // sing-box ORs domain and IP within a single default rule, so an AND
-            // between them (and the process match) needs a logical rule.
-            var subRules = new List<Rule4Sbox>(conditions.Count + 1);
             if (hasBaseCondition)
             {
-                subRules.Add(baseRule);
+                conditions.Insert(0, baseRule);
             }
-            subRules.AddRange(conditions);
 
-            var logicalRule = new Rule4Sbox
-            {
-                type = "logical",
-                mode = "and",
-                rules = subRules,
-            };
-            ApplyOutbound(logicalRule, outboundTag);
-            rules.Add(logicalRule);
-            return logicalRule;
+            var combinedRule = AddConditionRule([.. conditions]);
+            ApplyOutbound(combinedRule, outboundTag);
+            rules.Add(combinedRule);
+            return combinedRule;
         }
         catch (Exception ex)
         {
@@ -627,13 +598,190 @@ public partial class CoreConfigSingboxService
         return result;
     }
 
-    private static void MergeBaseCondition(Rule4Sbox condition, Rule4Sbox baseRule)
+    /// <summary>
+    /// Combines multiple sing-box condition rules with AND semantics.
+    /// Flattens into a single default rule when all inputs are non-logical, non-inverted,
+    /// and have no conflicting fields; otherwise wraps them in a logical "and" rule.
+    /// </summary>
+    public static Rule4Sbox AddConditionRule(params Rule4Sbox?[] rules)
     {
-        condition.port = baseRule.port;
-        condition.port_range = baseRule.port_range;
-        condition.network = baseRule.network;
-        condition.protocol = baseRule.protocol;
-        condition.inbound = baseRule.inbound;
+        var expanded = new List<Rule4Sbox>();
+        foreach (var rule in rules)
+        {
+            if (rule == null)
+            {
+                continue;
+            }
+            if (rule is { type: "logical", mode: "and", invert: not true, rules.Count: > 0 })
+            {
+                expanded.AddRange(rule.rules);
+            }
+            else
+            {
+                expanded.Add(rule);
+            }
+        }
+
+        if (expanded.Count == 0)
+        {
+            return new Rule4Sbox();
+        }
+        if (expanded.Count == 1)
+        {
+            return expanded[0];
+        }
+
+        if (TryMergeFlatRules(expanded, out var merged))
+        {
+            return merged;
+        }
+
+        return new Rule4Sbox
+        {
+            type = "logical",
+            mode = "and",
+            rules = expanded,
+        };
+    }
+
+    private static bool TryMergeFlatRules(List<Rule4Sbox> rules, out Rule4Sbox merged)
+    {
+        merged = new Rule4Sbox();
+        foreach (var rule in rules)
+        {
+            if (rule.type == "logical" || rule.invert == true)
+            {
+                return false;
+            }
+            if (!TryMergeFlatCondition(merged, rule))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool HasDomainCondition(Rule4Sbox rule)
+    {
+        return rule.geosite != null
+            || rule.domain != null
+            || rule.domain_suffix != null
+            || rule.domain_keyword != null
+            || rule.domain_regex != null;
+    }
+
+    private static bool HasIpCondition(Rule4Sbox rule)
+    {
+        return rule.geoip != null
+            || rule.ip_cidr != null
+            || rule.ip_is_private != null;
+    }
+
+    private static bool TryMergeFlatCondition(Rule4Sbox target, Rule4Sbox source)
+    {
+        // sing-box ORs domain and IP within a single default rule, so combining them needs a logical rule.
+        if ((HasDomainCondition(target) && HasIpCondition(source))
+            || (HasIpCondition(target) && HasDomainCondition(source)))
+        {
+            return false;
+        }
+
+        static bool TryMergeValue<T>(T? targetValue, T? sourceValue, out T? mergedValue) where T : struct
+        {
+            mergedValue = targetValue;
+            if (!sourceValue.HasValue)
+            {
+                return true;
+            }
+            if (targetValue.HasValue)
+            {
+                return false;
+            }
+            mergedValue = sourceValue;
+            return true;
+        }
+
+        static bool TryMergeRef<T>(T? targetValue, T? sourceValue, out T? mergedValue) where T : class
+        {
+            mergedValue = targetValue;
+            if (sourceValue == null)
+            {
+                return true;
+            }
+            if (targetValue != null)
+            {
+                return false;
+            }
+            mergedValue = sourceValue;
+            return true;
+        }
+
+        if (!TryMergeRef(target.clash_mode, source.clash_mode, out var clashMode)) return false;
+        target.clash_mode = clashMode;
+        if (!TryMergeRef(target.inbound, source.inbound, out var inbound)) return false;
+        target.inbound = inbound;
+        if (!TryMergeRef(target.protocol, source.protocol, out var protocol)) return false;
+        target.protocol = protocol;
+        if (!TryMergeRef(target.network, source.network, out var network)) return false;
+        target.network = network;
+        if (!TryMergeRef(target.port, source.port, out var port)) return false;
+        target.port = port;
+        if (!TryMergeRef(target.port_range, source.port_range, out var portRange)) return false;
+        target.port_range = portRange;
+        if (!TryMergeRef(target.geosite, source.geosite, out var geosite)) return false;
+        target.geosite = geosite;
+        if (!TryMergeRef(target.domain, source.domain, out var domain)) return false;
+        target.domain = domain;
+        if (!TryMergeRef(target.domain_suffix, source.domain_suffix, out var domainSuffix)) return false;
+        target.domain_suffix = domainSuffix;
+        if (!TryMergeRef(target.domain_keyword, source.domain_keyword, out var domainKeyword)) return false;
+        target.domain_keyword = domainKeyword;
+        if (!TryMergeRef(target.domain_regex, source.domain_regex, out var domainRegex)) return false;
+        target.domain_regex = domainRegex;
+        if (!TryMergeRef(target.geoip, source.geoip, out var geoip)) return false;
+        target.geoip = geoip;
+        if (!TryMergeRef(target.ip_cidr, source.ip_cidr, out var ipCidr)) return false;
+        target.ip_cidr = ipCidr;
+        if (!TryMergeValue(target.ip_is_private, source.ip_is_private, out var ipIsPrivate)) return false;
+        target.ip_is_private = ipIsPrivate;
+        if (!TryMergeRef(target.source_ip_cidr, source.source_ip_cidr, out var sourceIpCidr)) return false;
+        target.source_ip_cidr = sourceIpCidr;
+        if (!TryMergeValue(target.source_ip_is_private, source.source_ip_is_private, out var sourceIpIsPrivate)) return false;
+        target.source_ip_is_private = sourceIpIsPrivate;
+        if (!TryMergeValue(target.source_port, source.source_port, out var sourcePort)) return false;
+        target.source_port = sourcePort;
+        if (!TryMergeRef(target.source_port_range, source.source_port_range, out var sourcePortRange)) return false;
+        target.source_port_range = sourcePortRange;
+        if (!TryMergeRef(target.process_name, source.process_name, out var processName)) return false;
+        target.process_name = processName;
+        if (!TryMergeRef(target.process_path, source.process_path, out var processPath)) return false;
+        target.process_path = processPath;
+        if (!TryMergeRef(target.rule_set, source.rule_set, out var ruleSet)) return false;
+        target.rule_set = ruleSet;
+        if (!TryMergeRef(target.query_type, source.query_type, out var queryType)) return false;
+        target.query_type = queryType;
+        if (!TryMergeRef(target.preferred_by, source.preferred_by, out var preferredBy)) return false;
+        target.preferred_by = preferredBy;
+        if (!TryMergeRef(target.match_response, source.match_response, out var matchResponse)) return false;
+        target.match_response = matchResponse;
+        if (!TryMergeRef(target.network_type, source.network_type, out var networkType)) return false;
+        target.network_type = networkType;
+        if (!TryMergeValue(target.network_is_expensive, source.network_is_expensive, out var networkIsExpensive)) return false;
+        target.network_is_expensive = networkIsExpensive;
+        if (!TryMergeValue(target.network_is_constrained, source.network_is_constrained, out var networkIsConstrained)) return false;
+        target.network_is_constrained = networkIsConstrained;
+        if (!TryMergeRef(target.wifi_ssid, source.wifi_ssid, out var wifiSsid)) return false;
+        target.wifi_ssid = wifiSsid;
+        if (!TryMergeRef(target.wifi_bssid, source.wifi_bssid, out var wifiBssid)) return false;
+        target.wifi_bssid = wifiBssid;
+        if (!TryMergeValue(target.ip_accept_any, source.ip_accept_any, out var ipAcceptAny)) return false;
+        target.ip_accept_any = ipAcceptAny;
+        if (!TryMergeValue(target.rule_set_ip_cidr_match_source, source.rule_set_ip_cidr_match_source, out var ruleSetIpCidrMatchSource)) return false;
+        target.rule_set_ip_cidr_match_source = ruleSetIpCidrMatchSource;
+        if (!TryMergeValue(target.rule_set_ip_cidr_accept_empty, source.rule_set_ip_cidr_accept_empty, out var ruleSetIpCidrAcceptEmpty)) return false;
+        target.rule_set_ip_cidr_accept_empty = ruleSetIpCidrAcceptEmpty;
+
+        return true;
     }
 
     private static void ApplyOutbound(Rule4Sbox rule, string? outboundTag)

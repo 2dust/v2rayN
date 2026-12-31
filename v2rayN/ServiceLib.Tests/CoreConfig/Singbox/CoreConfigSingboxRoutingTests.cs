@@ -66,6 +66,87 @@ public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
     }
 
     [Test]
+    public async Task GenerateClientConfigContent_TunBridge_ShouldKeepLogicalAndInvertedRulesValid()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.TunModeItem.EnableTun = true;
+        config.TunModeItem.EnableBridge = true;
+        config.Inbound.First().SniffingEnabled = false;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-bridge-logical", "bridge-logical");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            IsTunEnabled = true,
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-bridge-logical",
+                Remarks = "bridge-logical-direct",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Domain = ["full:logical.example.com"],
+                        Ip = ["1.1.1.1"],
+                    },
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Ip = ["!geoip:cn"],
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            },
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+
+        var logicalBridgeRule = cfg.route.rules.Single(r =>
+            r.outbound == Global.SingboxBridgeTag
+            && r.type == "logical"
+            && r.mode == "and"
+            && r.rules!.Any(sub => sub.domain?.Contains("logical.example.com") == true));
+        await logicalBridgeRule.inbound.Should().BeNull();
+        await logicalBridgeRule.preferred_by.Should().BeNull();
+        await logicalBridgeRule.rules!.Should().Contain(sub => sub.ip_cidr != null && sub.ip_cidr.Contains("1.1.1.1"));
+        await logicalBridgeRule.rules!.Should().Contain(sub =>
+            sub.inbound != null && sub.inbound.Contains("tun")
+            && sub.preferred_by != null && sub.preferred_by.Contains(Global.SingboxBridgeTag));
+        await logicalBridgeRule.rules!.All(sub => sub.outbound == null && sub.action == null).Should().BeTrue();
+
+        var logicalResolveRule = cfg.route.rules.Single(r =>
+            r.action == "resolve"
+            && r.type == "logical"
+            && r.mode == "and"
+            && r.rules!.Any(sub => sub.domain?.Contains("logical.example.com") == true));
+        await logicalResolveRule.inbound.Should().BeNull();
+        await logicalResolveRule.rules!.Should().Contain(sub => sub.inbound != null && sub.inbound.Contains("tun"));
+        await logicalResolveRule.rules!.All(sub => sub.outbound == null && sub.action == null).Should().BeTrue();
+
+        var invertedBridgeRule = cfg.route.rules.Single(r =>
+            r.outbound == Global.SingboxBridgeTag
+            && r.type == "logical"
+            && r.mode == "and"
+            && r.rules!.Any(sub => sub.invert == true && sub.rule_set?.Contains("geoip-cn") == true));
+        await invertedBridgeRule.inbound.Should().BeNull();
+        await invertedBridgeRule.preferred_by.Should().BeNull();
+        await invertedBridgeRule.rules!.Should().Contain(sub =>
+            sub.invert != true
+            && sub.inbound != null && sub.inbound.Contains("tun")
+            && sub.preferred_by != null && sub.preferred_by.Contains(Global.SingboxBridgeTag));
+        await invertedBridgeRule.rules!.All(sub => sub.outbound == null && sub.action == null).Should().BeTrue();
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_RoutingRule_ShouldCombineDomainIpAndProcessIntoLogicalAnd()
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
