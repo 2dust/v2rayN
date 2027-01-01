@@ -7,11 +7,10 @@ public partial class CoreConfigV2rayService
         try
         {
             var listen = "0.0.0.0";
-            var listenPort = ConfigTextHandler.GetLocalPort();
             _coreConfig.inbounds = [];
             var inboundConf = _config.Inbound.First();
-            var inbound = BuildInbound(inboundConf, EInboundProtocol.socks, true);
-            var isUsingLocalMixedPort = _node.Address == Global.Loopback && _node.Port == listenPort;
+            var inbound = BuildInbound(inboundConf, EInboundProtocol.socks);
+            var isUsingLocalMixedPort = _node.Address == Global.Loopback && _node.Port == inbound.port;
 
             if (!context.IsTunEnabled || !isUsingLocalMixedPort)
             {
@@ -19,7 +18,7 @@ public partial class CoreConfigV2rayService
 
                 if (inboundConf.SecondLocalPortEnabled)
                 {
-                    var inbound2 = BuildInbound(inboundConf, EInboundProtocol.socks2, true);
+                    var inbound2 = BuildInbound(inboundConf, EInboundProtocol.socks2);
                     _coreConfig.inbounds.Add(inbound2);
                 }
 
@@ -27,7 +26,7 @@ public partial class CoreConfigV2rayService
                 {
                     if (inboundConf.NewPort4LAN)
                     {
-                        var inbound3 = BuildInbound(inboundConf, EInboundProtocol.socks3, true);
+                        var inbound3 = BuildInbound(inboundConf, EInboundProtocol.socks3);
                         inbound3.listen = listen;
                         _coreConfig.inbounds.Add(inbound3);
 
@@ -55,21 +54,15 @@ public partial class CoreConfigV2rayService
 
             if (context.IsTunEnabled)
             {
-                if (_config.TunModeItem.Mtu <= 0)
-                {
-                    _config.TunModeItem.Mtu = Global.TunMtus.First();
-                }
                 var tunInbound =
                     JsonUtils.Deserialize<Inbounds4Ray>(EmbedUtils.GetEmbedText(Global.V2raySampleTunInbound)) ??
                     new Inbounds4Ray();
                 tunInbound.settings.name = context.IsMacOS ? $"utun{Random.Shared.Next(99)}" : "xray_tun";
-                tunInbound.settings.MTU = _config.TunModeItem.Mtu;
+                tunInbound.settings.MTU = context.TunMtu;
 
                 var address = _config.TunModeItem.IPv4Address.NullIfEmpty() ?? Global.TunIPv4Address.First();
                 tunInbound.settings.gateway = [address];
-                // Without ::/0, IPv6 bypasses the tunnel. Skip it only when the host has no global IPv6
-                // address and EnableIPv6Address is off; NAT66 hosts have only ULA addresses.
-                var routeIPv6 = _config.TunModeItem.EnableIPv6Address || context.HasGlobalIPv6Address;
+                var routeIPv6 = context.RouteIPv6;
                 tunInbound.settings.autoSystemRoutingTable = routeIPv6
                     ? ["0.0.0.0/0", "::/0"]
                     : ["0.0.0.0/0"];
@@ -89,7 +82,12 @@ public partial class CoreConfigV2rayService
 
                 if (context.IsWindows && _config.TunModeItem.StrictRoute == true)
                 {
-                    tunInbound.settings.autoSystemWfpBlockLeak = ["dns", "misconfigtun"];
+                    // The broader WFP filter also covers applications bound to another NIC.
+                    // It would block intentional route exclusions, so keep the narrower filters there.
+                    tunInbound.settings.autoSystemWfpBlockLeak = context.CoreVersion >= new SemanticVersion(26, 11, 9)
+                        && _config.TunModeItem.RouteExcludeAddress is not { Count: > 0 }
+                        ? ["allexceptlan"]
+                        : ["dns", "misconfigtun"];
                 }
                 if (context.IsLinux)
                 {
@@ -145,6 +143,20 @@ public partial class CoreConfigV2rayService
                         .Concat(includeListV6.Select(x => x.ToString())).ToList();
                 }
 
+                if (context.IsLinux)
+                {
+                    // More specific prefixes win even if the physical default has metric zero.
+                    var routes = tunInbound.settings.autoSystemRoutingTable;
+                    if (routes.Remove("0.0.0.0/0"))
+                    {
+                        routes.AddRange(["0.0.0.0/1", "128.0.0.0/1"]);
+                    }
+                    if (routes.Remove("::/0"))
+                    {
+                        routes.AddRange(["::/1", "8000::/1"]);
+                    }
+                    context.LinuxTunRoutes?.AddRange(routes.Select(IPNetwork.Parse));
+                }
                 _coreConfig.inbounds.Add(tunInbound);
             }
         }
@@ -154,7 +166,7 @@ public partial class CoreConfigV2rayService
         }
     }
 
-    private Inbounds4Ray BuildInbound(InItem inItem, EInboundProtocol protocol, bool bSocks)
+    private Inbounds4Ray BuildInbound(InItem inItem, EInboundProtocol protocol)
     {
         var result = EmbedUtils.GetEmbedText(Global.V2raySampleInbound);
         if (result.IsNullOrEmpty())

@@ -81,6 +81,23 @@ public partial class CoreConfigSingboxService
                     });
                 }
 
+                // Auto-redirect rewrites DNS destinations to the TUN gateway. Preserve
+                // exact addresses used by the core's process-scoped upstream DNS routes.
+                if (context.LinuxDnsRoutes is { } destinations && context.UseAutoRedirect)
+                {
+                    var upstreams = _coreConfig.route.rules
+                        .Where(r => r.outbound == Global.DirectTag && r.process_path is { Count: > 0 } && r.port is [53])
+                        .SelectMany(r => r.ip_cidr ?? []);
+                    foreach (var prefix in upstreams)
+                    {
+                        if (IPNetwork.TryParse(prefix, out var net) && net.PrefixLength ==
+                            (net.BaseAddress.AddressFamily == AddressFamily.InterNetwork ? 32 : 128))
+                        {
+                            destinations.Add(net.BaseAddress);
+                        }
+                    }
+                }
+
                 // ICMP Routing
                 var icmpRouting = _config.TunModeItem.IcmpRouting ?? "";
                 if (!Global.TunIcmpRoutingPolicies.Contains(icmpRouting))

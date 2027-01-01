@@ -1089,7 +1089,10 @@ public sealed partial class V2rayRuntime(
                 var expectedConfigPaths = GetExpectedCoreConfigPaths(built);
                 try
                 {
-                    await CoreManager.Instance.LoadCore(built.MainResult.Context, built.PreSocksResult?.Context);
+                    if (!await CoreManager.Instance.LoadCore(built.MainResult.Context, built.PreSocksResult?.Context))
+                    {
+                        throw new InvalidOperationException(ResUI.FailedToRunCore);
+                    }
                 }
                 finally
                 {

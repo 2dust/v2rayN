@@ -1,3 +1,5 @@
+using CliWrap;
+
 namespace ServiceLib.Manager;
 
 /// <summary>
@@ -14,7 +16,10 @@ public class CoreManager
 
     private ProcessService? _processService;
     private ProcessService? _processPreService;
-    private bool _linuxSudo = false;
+    private ProcessService? _tunProcess;
+    private WindowsTunGuard? _windowsTunGuard;
+    internal bool HasRunningTun => _tunProcess is { HasExited: false } && _processService is { HasExited: false };
+    private ProcessService? _sudoProcess;
     private Func<bool, string, Task>? _updateFunc;
     private const string _tag = "CoreHandler";
 
@@ -62,30 +67,210 @@ public class CoreManager
 
     /// <param name="mainContext">Resolved main context (with pre-socks ports already merged if applicable).</param>
     /// <param name="preContext">Optional pre-socks context passed to <see cref="CoreStartPreService"/>.</param>
-    public async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
+    public async Task<bool> LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
     {
         if (mainContext == null)
         {
             await UpdateFunc(false, ResUI.CheckServerSettings);
-            return;
+            return false;
         }
 
         var node = mainContext.Node;
-        var fileName = Utils.GetBinConfigPath(Global.CoreConfigFileName);
-        var result = await CoreConfigHandler.GenerateClientConfig(mainContext, fileName);
-        if (result.Success != true)
+        var tunContext = preContext ?? mainContext;
+        var corePaths = new List<string>();
+        var routes = new List<IPNetwork>();
+        var dnsRoutes = new HashSet<IPAddress>();
+        if (!await PrepareConfigs(mainContext, preContext, corePaths, routes, dnsRoutes))
         {
-            await UpdateFunc(true, result.Msg);
-            return;
+            return false;
         }
 
         await UpdateFunc(false, $"{node.GetSummary()}");
         await UpdateFunc(false, $"{Utils.GetRuntimeInfo()}");
         await UpdateFunc(false, string.Format(ResUI.StartService, DateTime.Now.ToString("yyyy/MM/dd HH:mm:ss")));
+
+        WindowsTunGuard? windowsGuard = null;
+        if (Utils.IsWindows() && ShouldGuardWindowsTun(tunContext))
+        {
+            windowsGuard = WindowsTunGuard.TryCreateStartup();
+            if (windowsGuard == null)
+            {
+                return await GuardFailed("WFP");
+            }
+        }
+        Guid? guard = tunContext.UseAutoRedirect ? Guid.NewGuid() : null;
+        if (guard is { } id && !await CoreAdminManager.BeginTunRestart(id))
+        {
+            return await GuardFailed("nftables");
+        }
+
+        try
+        {
+            if (!await RestartCores(mainContext, preContext))
+            {
+                return false;
+            }
+            if (tunContext.IsTunEnabled)
+            {
+                var process = _processPreService ?? _processService!;
+                var tun = tunContext.IsGeneratedTun ? await WaitForTun(tunContext, process, routes) : null;
+                if ((tunContext.IsGeneratedTun && tun == null)
+                    || process.HasExited || _processService is not { HasExited: false })
+                {
+                    await UpdateFunc(true, $"{ResUI.FailedToRunCore} (TUN)");
+                    return false;
+                }
+                if (Utils.IsWindows() && windowsGuard != null)
+                {
+                    _windowsTunGuard = WindowsTunGuard.TryCreateActive(tun!, corePaths, tunContext.AppConfig.TunModeItem);
+                    if (_windowsTunGuard == null)
+                    {
+                        return await GuardFailed("WFP");
+                    }
+                }
+                if (guard is { } active && !await CoreAdminManager.FinishTunRestart(active, process, tunContext, dnsRoutes))
+                {
+                    return await GuardFailed("nftables");
+                }
+                guard = null;
+                _tunProcess = process;
+            }
+        }
+        finally
+        {
+            // Do not leave a proxy-only process or a failed adapter behind after a TUN launch.
+            if (tunContext.IsTunEnabled && _tunProcess == null)
+            {
+                await CoreStop();
+            }
+            windowsGuard?.Dispose();
+            if (guard is { } pending)
+            {
+                await CoreAdminManager.CancelTunRestart(pending);
+            }
+        }
+
+        AppManager.Instance.RunningCoreType = tunContext.RunCoreType;
+        await UpdateFunc(true, node.GetSummary());
+        return true;
+
+        async Task<bool> GuardFailed(string name)
+        {
+            await UpdateFunc(true, $"{ResUI.TbSettingsTunStrictRoute} ({name}): {ResUI.OperationFailed}");
+            return false;
+        }
+    }
+
+    private async Task<bool> PrepareConfigs(CoreConfigContext main, CoreConfigContext? pre,
+        List<string> corePaths, List<IPNetwork> routes, HashSet<IPAddress> dnsRoutes)
+    {
+        if (!(pre ?? main).IsTunEnabled)
+        {
+            return await WriteConfig(main, Utils.GetBinConfigPath(Global.CoreConfigFileName));
+        }
+
+        var pending = new List<(string Source, string Target)>();
+        List<(CoreConfigContext Context, string File)> configs = [(main, Global.CoreConfigFileName)];
+        if (pre != null)
+        {
+            configs.Add((pre, Global.CorePreConfigFileName));
+        }
+        try
+        {
+            foreach (var (context, file) in configs)
+            {
+                var target = Utils.GetBinConfigPath(file);
+                var source = Utils.GetBinConfigPath($"{Guid.NewGuid():N}-{file}");
+                pending.Add((source, target));
+                if (!await WriteConfig(context with { LinuxTunRoutes = routes, LinuxDnsRoutes = dnsRoutes }, source))
+                {
+                    return false;
+                }
+
+                var info = CoreInfoManager.Instance.GetCoreInfo(context.RunCoreType);
+                var error = ResUI.CheckServerSettings;
+                var path = info == null ? null : CoreInfoManager.Instance.GetCoreExecFile(info, out error);
+                if (path.IsNullOrEmpty())
+                {
+                    await UpdateFunc(true, error);
+                    return false;
+                }
+                if (!await CheckConfig(info, path, source))
+                {
+                    await UpdateFunc(true, $"{context.RunCoreType} ({file}): {ResUI.ConfigurationFormatIncorrect}");
+                    return false;
+                }
+                corePaths.Add(path);
+            }
+            foreach (var (source, target) in pending)
+            {
+                File.Move(source, target, true);
+            }
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException or Win32Exception)
+        {
+            Logging.SaveLog(_tag, ex);
+            await UpdateFunc(true, ResUI.FailedGenDefaultConfiguration);
+            return false;
+        }
+        finally
+        {
+            foreach (var (source, _) in pending)
+            {
+                try { File.Delete(source); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Logging.SaveLog(_tag, ex); }
+            }
+        }
+    }
+
+    private async Task<bool> WriteConfig(CoreConfigContext context, string path)
+    {
+        var result = await CoreConfigHandler.GenerateClientConfig(context, path);
+        if (!result.Success)
+        {
+            await UpdateFunc(true, result.Msg ?? ResUI.FailedGenDefaultConfiguration);
+        }
+        return result.Success;
+    }
+
+    private static async Task<bool> CheckConfig(CoreInfo info, string path, string file)
+    {
+        string[] args = info.CoreType switch
+        {
+            ECoreType.Xray => ["run", "-test", "-c", file],
+            ECoreType.sing_box => ["check", "-c", file],
+            ECoreType.mihomo => ["-t", "-f", file, "-d", Utils.GetBinPath("")],
+            _ => [],
+        };
+        // Other custom cores have no common validation command.
+        if (args.Length == 0)
+        {
+            return true;
+        }
+        // Drain output without logging profile data.
+        using var timeout = new CancellationTokenSource(Global.ProxyFetch);
+        var result = await Cli.Wrap(path)
+            .WithWorkingDirectory(Utils.GetBinConfigPath())
+            .WithEnvironmentVariables(info.Environment)
+            .WithArguments(args)
+            .WithStandardOutputPipe(PipeTarget.ToStream(Stream.Null))
+            .WithStandardErrorPipe(PipeTarget.ToStream(Stream.Null))
+            .WithValidation(CommandResultValidation.None)
+            .ExecuteAsync(timeout.Token);
+        return result.IsSuccess;
+    }
+
+    public static bool ShouldGuardWindowsTun(CoreConfigContext context) => context.IsWindows && context.IsGeneratedTun
+        && context.AppConfig.TunModeItem.AutoRoute;
+
+    private async Task<bool> RestartCores(CoreConfigContext mainContext, CoreConfigContext? preContext)
+    {
+        var tunContext = preContext ?? mainContext;
         await CoreStop();
         await Task.Delay(100);
 
-        if (Utils.IsWindows() && (mainContext?.IsTunEnabled == true || preContext?.IsTunEnabled == true))
+        if (Utils.IsWindows() && tunContext.IsTunEnabled)
         {
             await Task.Delay(100);
             await WindowsUtils.RemoveTunDevice();
@@ -93,24 +278,15 @@ public class CoreManager
 
         if (!await CoreStart(mainContext))
         {
-            return;
+            return false;
         }
 
-        await WaitForProxyPort(preContext);
-        if (!await CoreStartPreService(preContext))
+        if (preContext?.IsTunEnabled == true && !await WaitForProxyPort(preContext.Node.Port))
         {
-            // Keep the ordinary proxy core available when only the optional TUN
-            // protection core failed. The error is reported above and the caller
-            // must not treat this as a successful TUN startup.
-            return;
+            await UpdateFunc(true, $"{ResUI.FailedToRunCore} (SOCKS5 {Global.Loopback}:{preContext.Node.Port})");
+            return false;
         }
-
-        AppManager.Instance.RunningCoreType = preContext?.RunCoreType ?? mainContext.RunCoreType;
-
-        if (_processService != null)
-        {
-            await UpdateFunc(true, $"{node.GetSummary()}");
-        }
+        return await CoreStartPreService(preContext);
     }
 
     public async Task<ProcessService?> LoadCoreConfigSpeedtest(List<ServerTestItem> selecteds)
@@ -156,31 +332,45 @@ public class CoreManager
 
     public async Task CoreStop()
     {
+        _tunProcess = null;
         try
         {
-            if (_linuxSudo)
+            // Stop the proxy before tearing down its TUN helper and routes.
+            await StopCoreProcess(_processService);
+            _processService = null;
+            await StopCoreProcess(_processPreService);
+            _processPreService = null;
+        }
+        finally
+        {
+            _windowsTunGuard?.Dispose();
+            _windowsTunGuard = null;
+        }
+    }
+
+    private async Task StopCoreProcess(ProcessService? process)
+    {
+        if (process == null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (process == _sudoProcess)
             {
+                _sudoProcess = null;
                 await CoreAdminManager.Instance.KillProcessAsLinuxSudo();
-                _linuxSudo = false;
             }
-
-            if (_processService != null)
-            {
-                await _processService.StopAsync();
-                _processService.Dispose();
-                _processService = null;
-            }
-
-            if (_processPreService != null)
-            {
-                await _processPreService.StopAsync();
-                _processPreService.Dispose();
-                _processPreService = null;
-            }
+            await process.StopAsync();
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+        }
+        finally
+        {
+            process.Dispose();
         }
     }
 
@@ -188,18 +378,10 @@ public class CoreManager
 
     private async Task<bool> CoreStart(CoreConfigContext context)
     {
-        var node = context.Node;
-        var coreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
-        var coreInfo = CoreInfoManager.Instance.GetCoreInfo(coreType);
-
-        var displayLog = node.ConfigType != EConfigType.Custom || node.DisplayLog;
-        var proc = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled);
-        if (proc is null)
-        {
-            return false;
-        }
-        _processService = proc;
-        return true;
+        var coreInfo = CoreInfoManager.Instance.GetCoreInfo(context.RunCoreType);
+        var displayLog = context.Node.ConfigType != EConfigType.Custom || context.Node.DisplayLog;
+        _processService = await RunProcess(coreInfo, Global.CoreConfigFileName, displayLog, true, context.IsTunEnabled);
+        return _processService != null;
     }
 
     private async Task<bool> CoreStartPreService(CoreConfigContext? preContext)
@@ -215,26 +397,13 @@ public class CoreManager
             return false;
         }
 
-        var preCoreType = preContext.Node?.CoreType ?? ECoreType.sing_box;
-        var fileName = Utils.GetBinConfigPath(Global.CorePreConfigFileName);
-        var result = await CoreConfigHandler.GenerateClientConfig(preContext, fileName);
-        if (!result.Success)
-        {
-            // Previously this result was ignored, so a missing/invalid
-            // configPre.json made Linux TUN fail without any actionable error.
-            await UpdateFunc(true, result.Msg ?? ResUI.FailedGenDefaultConfiguration);
-            return false;
-        }
-
-        var coreInfo = CoreInfoManager.Instance.GetCoreInfo(preCoreType);
-        var proc = await RunProcess(coreInfo, Global.CorePreConfigFileName, true, true, preContext.IsTunEnabled);
-        if (proc is null)
+        if (!preContext.IsTunEnabled && !await WriteConfig(preContext, Utils.GetBinConfigPath(Global.CorePreConfigFileName)))
         {
             return false;
         }
-
-        _processPreService = proc;
-        return true;
+        var coreInfo = CoreInfoManager.Instance.GetCoreInfo(preContext.RunCoreType);
+        _processPreService = await RunProcess(coreInfo, Global.CorePreConfigFileName, true, true, preContext.IsTunEnabled);
+        return _processPreService != null;
     }
 
     private async Task UpdateFunc(bool notify, string msg)
@@ -242,21 +411,86 @@ public class CoreManager
         await _updateFunc?.Invoke(notify, msg);
     }
 
-    private static async Task WaitForProxyPort(CoreConfigContext? preContext)
+    private static async Task<NetworkInterface?> WaitForTun(CoreConfigContext context, ProcessService process, List<IPNetwork> routes)
     {
-        if (preContext is null)
+        var address = context.AppConfig.TunModeItem.IPv4Address.NullIfEmpty() ?? Global.TunIPv4Address[0];
+        if (!IPAddress.TryParse(address.Split('/')[0], out var expected))
         {
-            return;
+            return null;
         }
-        if (!preContext.IsTunEnabled)
+        var name = context.RunCoreType == ECoreType.sing_box ? "singbox_tun" : "xray_tun";
+        using var timeout = new CancellationTokenSource(Global.ProxyFetch);
+        while (!process.HasExited && !timeout.IsCancellationRequested)
         {
-            return;
+            try
+            {
+                // macOS assigns the utun number. A stale interface name alone is not sufficient.
+                var tun = NetworkInterface.GetAllNetworkInterfaces().FirstOrDefault(n =>
+                    (context.IsMacOS ? n.Name.StartsWith("utun", StringComparison.Ordinal) : n.Name == name)
+                    && n.OperationalStatus is OperationalStatus.Up or OperationalStatus.Unknown
+                    && n.GetIPProperties().UnicastAddresses.Any(a => a.Address.Equals(expected))
+                    && (!Utils.IsWindows() || !ShouldGuardWindowsTun(context) || WindowsTunGuard.HasRoutes(n, context)));
+                if (tun != null && (routes.Count == 0 || HasLinuxXrayRoutes(name, routes)))
+                {
+                    return tun;
+                }
+            }
+            catch (NetworkInformationException)
+            {
+                // The interface can disappear between enumeration and address lookup.
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Logging.SaveLog(nameof(WaitForTun), ex);
+                return null;
+            }
+            await Task.Delay(100);
+        }
+        return null;
+    }
+
+    private static bool HasLinuxXrayRoutes(string name, List<IPNetwork> expected)
+    {
+        // The adapter gets its address before Xray installs routes. Check the actual prefixes,
+        // including the smaller ranges left after subtracting explicit exclusions.
+        var installed = new HashSet<IPNetwork>();
+        foreach (var line in File.ReadLines("/proc/net/route"))
+        {
+            if (!line.StartsWith(name + "\t", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            // Linux prints IPv4 addresses and masks as native-endian hexadecimal integers.
+            var fields = line.Split('\t');
+            var address = new IPAddress(BitConverter.GetBytes(Convert.ToUInt32(fields[1], 16)));
+            var prefix = System.Numerics.BitOperations.PopCount(Convert.ToUInt32(fields[7], 16));
+            installed.Add(new IPNetwork(address, prefix));
+        }
+        if (expected.Any(n => n.BaseAddress.AddressFamily == AddressFamily.InterNetworkV6))
+        {
+            foreach (var line in File.ReadLines("/proc/net/ipv6_route"))
+            {
+                if (line.EndsWith(" " + name, StringComparison.Ordinal))
+                {
+                    var address = new IPAddress(Convert.FromHexString(line.AsSpan(0, 32)));
+                    installed.Add(new IPNetwork(address, Convert.ToInt32(line[33..35], 16)));
+                }
+            }
+        }
+        return expected.All(installed.Contains);
+    }
+
+    private static async Task<bool> WaitForProxyPort(int port)
+    {
+        if (port is < 1 or > 65535)
+        {
+            return false;
         }
 
         using var rootCts = new CancellationTokenSource(Global.LocalFetch);
         var rootToken = rootCts.Token;
 
-        var port = preContext.Node.Port;
         // SOCKS5 client greeting: VER=5, NMETHODS=1, METHOD=0x00 (no auth)
         ReadOnlyMemory<byte> greeting = new byte[] { 0x05, 0x01, 0x00 };
         var buf = new byte[2];
@@ -264,32 +498,13 @@ public class CoreManager
         while (!rootToken.IsCancellationRequested)
         {
             using var tcp = new TcpClient();
-            using var attemptCts = new CancellationTokenSource(TimeSpan.FromMilliseconds(50));
-            using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(rootToken, attemptCts.Token);
-            var linkedToken = linkedCts.Token;
             try
             {
-                await tcp.ConnectAsync(Global.Loopback, port, linkedToken);
+                await tcp.ConnectAsync(Global.Loopback, port, rootToken);
                 var stream = tcp.GetStream();
-
-                await stream.WriteAsync(greeting, linkedToken);
-
-                var read = await stream.ReadAsync(buf.AsMemory(0, 2), linkedToken);
-
-                // Server selection: VER=5, METHOD=0x00 — proxy is fully ready
-                if (read == 2 && buf[0] == 0x05)
-                {
-                    return;
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                if (!rootToken.IsCancellationRequested)
-                {
-                    continue;
-                }
-                Logging.SaveLog($"WaitForProxyPort Timeout waiting for proxy port {port} to be ready.");
-                return;
+                await stream.WriteAsync(greeting, rootToken);
+                await stream.ReadExactlyAsync(buf, rootToken);
+                return buf is [0x05, 0x00];
             }
             catch (SocketException ex) when (ex.SocketErrorCode == SocketError.ConnectionRefused)
             {
@@ -301,14 +516,16 @@ public class CoreManager
                 catch (OperationCanceledException)
                 {
                     Logging.SaveLog($"WaitForProxyPort Timeout waiting for proxy port {port} to be ready.");
-                    return;
+                    return false;
                 }
             }
-            catch
+            catch (Exception ex) when (ex is OperationCanceledException or SocketException or IOException)
             {
-                // Ignore other exceptions and continue
+                Logging.SaveLog(_tag, ex);
+                return false;
             }
         }
+        return false;
     }
 
     #endregion Private
@@ -342,9 +559,9 @@ public class CoreManager
             if (mayNeedSudo
                 && ShouldRunAsSudo(isTunLaunch, coreInfo.CoreType, Utils.IsNonWindows()))
             {
-                _linuxSudo = true;
                 await CoreAdminManager.Instance.Init(_config, _updateFunc);
-                return await CoreAdminManager.Instance.RunProcessAsLinuxSudo(fileName, coreInfo, configPath);
+                _sudoProcess = await CoreAdminManager.Instance.RunProcessAsLinuxSudo(fileName, coreInfo, configPath);
+                return _sudoProcess;
             }
 
             return await RunProcessNormal(fileName, coreInfo, configPath, displayLog);
@@ -379,7 +596,7 @@ public class CoreManager
 
         await Task.Delay(100);
 
-        if (procService is null or { HasExited: true })
+        if (procService.HasExited)
         {
             throw new Exception(ResUI.FailedToRunCore);
         }

@@ -45,16 +45,25 @@ public class CoreConfigContextBuilder
         validatorResult.Warnings.AddRange(nodeValidatorResult.Warnings);
         context = await ProcessRoutingAsync(context, validatorResult);
         context = await ProcessCoreVersion(context, validatorResult);
-        context = ProcessTunRouteExcludeAddresses(context, config, validatorResult);
+        context = ProcessTunRouteExcludeAddresses(context, validatorResult);
         context = ProcessSendThrough(context, validatorResult);
         context = ProcessBindInterface(context, validatorResult);
+
+        // Native DNS needs systemd-resolved on Linux. Fall back only for a managed strict TUN.
+        if (context.RunCoreType == ECoreType.sing_box && context.UseAutoRedirect
+            && context.AppConfig.TunModeItem.DnsMode == "native" && !await HasResolved())
+        {
+            var appConfig = JsonUtils.DeepCopy(context.AppConfig);
+            appConfig.TunModeItem.DnsMode = "hijack";
+            context = context with { AppConfig = appConfig };
+        }
 
         return new CoreConfigContextBuilderResult(context, validatorResult);
     }
 
     private static async Task<CoreConfigContext> CreateContextAsync(Config config, ProfileItem node)
     {
-        var runCoreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
+        var runCoreType = AppManager.GetCoreType(config, node, node.ConfigType);
         var coreType = runCoreType == ECoreType.sing_box ? ECoreType.sing_box : ECoreType.Xray;
         return new CoreConfigContext
         {
@@ -146,7 +155,6 @@ public class CoreConfigContextBuilder
 
     private static CoreConfigContext ProcessTunRouteExcludeAddresses(
         CoreConfigContext context,
-        Config config,
         NodeValidatorResult validatorResult)
     {
         if (!context.IsTunEnabled || context.AppConfig.TunModeItem.RouteExcludeAddress is not { Count: > 0 })
@@ -154,21 +162,30 @@ public class CoreConfigContextBuilder
             return context;
         }
 
-        var appConfig = JsonUtils.DeepCopy(config);
         var routeExcludeAddressList = new List<string>();
         foreach (var addr in context.AppConfig.TunModeItem.RouteExcludeAddress)
         {
-            try
+            // Bare addresses always mean one host, including in the core's routing table.
+            var value = addr?.Trim();
+            if (IPAddress.TryParse(value, out var host))
             {
-                IPNetwork2.Parse(addr);
-                routeExcludeAddressList.Add(addr);
+                routeExcludeAddressList.Add($"{host}/{(host.AddressFamily == AddressFamily.InterNetwork ? 32 : 128)}");
             }
-            catch
+            else if (IPNetwork.TryParse(value, out var network))
+            {
+                routeExcludeAddressList.Add(network.ToString());
+            }
+            else
             {
                 validatorResult.Warnings.Add(string.Format(ResUI.MsgTunRouteExcludeInvalidAddress, addr));
             }
         }
 
+        if (routeExcludeAddressList.SequenceEqual(context.AppConfig.TunModeItem.RouteExcludeAddress))
+        {
+            return context;
+        }
+        var appConfig = JsonUtils.DeepCopy(context.AppConfig);
         appConfig.TunModeItem.RouteExcludeAddress = routeExcludeAddressList;
         return context with { AppConfig = appConfig };
     }
@@ -245,7 +262,8 @@ public class CoreConfigContextBuilder
     /// </summary>
     public static async Task<CoreConfigContextBuilderAllResult> BuildAll(Config config, ProfileItem node)
     {
-        var mainResult = await Build(config, node);
+        // Keep the main and helper core on the same settings throughout the reload.
+        var mainResult = await Build(config.TunModeItem.EnableTun ? JsonUtils.DeepCopy(config) : config, node);
         if (!mainResult.Success)
         {
             return new CoreConfigContextBuilderAllResult(mainResult, null);
@@ -267,7 +285,9 @@ public class CoreConfigContextBuilder
             },
         };
         if (mainResult.Context.IsTunEnabled
-            && mainResult.Context.AppConfig.TunModeItem.StrictRoute)
+            && mainResult.Context.AppConfig.TunModeItem.StrictRoute
+            && (mainResult.Context.AppConfig.CoreBasicItem.BindInterface.IsNotEmpty()
+                || mainResult.Context.AppConfig.CoreBasicItem.SendThrough.IsNotEmpty()))
         {
             var appConfig = JsonUtils.DeepCopy(mainResult.Context.AppConfig);
             appConfig.CoreBasicItem.BindInterface = string.Empty;
@@ -289,11 +309,7 @@ public class CoreConfigContextBuilder
     /// </summary>
     private static async Task<CoreConfigContextBuilderResult?> BuildPreSocksIfNeeded(CoreConfigContext nodeContext)
     {
-        var config = nodeContext.AppConfig;
-        var node = nodeContext.Node;
-        var coreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
-
-        var preSocksItem = GetPreSocksItem(config, node, coreType);
+        var preSocksItem = await GetPreSocksItem(nodeContext);
         if (preSocksItem != null)
         {
             var preSocksResult = await Build(nodeContext.AppConfig, preSocksItem);
@@ -330,7 +346,7 @@ public class CoreConfigContextBuilder
 
         if (includeSubChain)
         {
-            var (virtualChainNode, chainValidatorResult) = await BuildSubscriptionChainNodeAsync(node);
+            var (virtualChainNode, chainValidatorResult) = await BuildSubscriptionChainNodeAsync(node, context.AppConfig);
             if (virtualChainNode != null)
             {
                 context.AllProxiesMap[virtualChainNode.IndexId] = virtualChainNode;
@@ -358,7 +374,7 @@ public class CoreConfigContextBuilder
     ///     Any warnings (e.g. missing prev/next profile) are returned in the validator result.
     /// </summary>
     private static async Task<(ProfileItem? ChainNode, NodeValidatorResult ValidatorResult)>
-        BuildSubscriptionChainNodeAsync(ProfileItem node)
+        BuildSubscriptionChainNodeAsync(ProfileItem node, Config config)
     {
         var result = NodeValidatorResult.Empty();
 
@@ -403,7 +419,7 @@ public class CoreConfigContextBuilder
         {
             IndexId = $"inner-{Utils.GetGuid(false)}",
             ConfigType = EConfigType.ProxyChain,
-            CoreType = AppManager.Instance.GetCoreType(node, node.ConfigType),
+            CoreType = AppManager.GetCoreType(config, node, node.ConfigType),
             Remarks = node.Remarks,
         };
         List<string?> childItems = [prevNode?.IndexId, node.IndexId, nextNode?.IndexId];
@@ -738,47 +754,49 @@ public class CoreConfigContextBuilder
         return virtualGroup;
     }
 
-    /// <summary>
-    ///     Get a SOCKS server profile for pre-SOCKS functionality
-    ///     Used when TUN mode is enabled or when a custom config has a pre-SOCKS port
-    /// </summary>
-    /// <param name="config">Current configuration</param>
-    /// <param name="node">Server node that might need pre-SOCKS</param>
-    /// <param name="coreType">Core type being used</param>
-    /// <returns>A SOCKS profile item or null if not needed</returns>
-    private static ProfileItem? GetPreSocksItem(Config config, ProfileItem node, ECoreType coreType)
+    private static async Task<ProfileItem?> GetPreSocksItem(CoreConfigContext context)
     {
-        ProfileItem? itemSocks = null;
-        var enableLegacyProtect = config.TunModeItem.EnableLegacyProtect;
-        if (node.ConfigType != EConfigType.Custom
-            && coreType != ECoreType.sing_box
-            && config.TunModeItem.EnableTun
-            && enableLegacyProtect)
+        if (context.IsTunEnabled && context.RunCoreType == ECoreType.mihomo)
         {
-            itemSocks = new ProfileItem
-            {
-                CoreType = ECoreType.sing_box,
-                ConfigType = EConfigType.SOCKS,
-                Address = Global.Loopback,
-                Port = ConfigTextHandler.GetLocalPort(),
-            };
+            return null;
         }
-        else if (node.ConfigType == EConfigType.Custom
-                 && node.PreSocksPort is > 0 and <= 65535)
+        var port = context.Node.PreSocksPort;
+        var custom = context.Node.ConfigType == EConfigType.Custom;
+        if (custom && port is not (> 0 and <= 65535))
         {
-            var customPreCoreType = AppManager.Instance.GetCoreType(null, EConfigType.Custom);
-            var preCoreType = (enableLegacyProtect && config.TunModeItem.EnableTun)
-                ? ECoreType.sing_box
-                : customPreCoreType;
-            itemSocks = new ProfileItem
-            {
-                CoreType = preCoreType,
-                ConfigType = EConfigType.SOCKS,
-                Address = Global.Loopback,
-                Port = node.PreSocksPort.Value,
-            };
+            return null;
         }
-        return itemSocks;
+
+        var tun = context.AppConfig.TunModeItem;
+        var core = custom
+            ? AppManager.GetCoreType(context.AppConfig, null, EConfigType.Custom)
+            : context.RunCoreType;
+        var useSingBox = context.IsTunEnabled && tun.EnableLegacyProtect;
+        // Xray cannot configure macOS DNS or capture interface-bound Linux traffic.
+        // On Linux its DNS takeover also requires a working systemd-resolved.
+        if (context.IsTunEnabled && !useSingBox && core == ECoreType.Xray)
+        {
+            useSingBox = !tun.AutoRoute || (context.IsMacOS && tun.StrictRoute)
+                || (context.IsLinux && (tun.StrictRoute || (tun.AutoSystemDnsToGateway && !await HasResolved())));
+        }
+        if (!custom && (!useSingBox || core == ECoreType.sing_box))
+        {
+            return null;
+        }
+        return new ProfileItem
+        {
+            CoreType = useSingBox ? ECoreType.sing_box : core,
+            ConfigType = EConfigType.SOCKS,
+            Address = Global.Loopback,
+            Port = custom ? port.Value : context.AppConfig.Inbound.First().LocalPort,
+        };
+    }
+
+    private static async Task<bool> HasResolved()
+    {
+        var path = File.Exists("/usr/bin/resolvectl") ? "/usr/bin/resolvectl" : "/bin/resolvectl";
+        using var timeout = new CancellationTokenSource(Global.LocalFetch);
+        return File.Exists(path) && await Utils.GetCliWrapOutput(path, "default-route", timeout.Token) != null;
     }
 
     private sealed record GroupEntry(

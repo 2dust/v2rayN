@@ -7,7 +7,8 @@ public partial class CoreConfigSingboxService
         try
         {
             var listen = "0.0.0.0";
-            var listenPort = ConfigTextHandler.GetLocalPort();
+            var inboundConf = _config.Inbound.First();
+            var listenPort = inboundConf.LocalPort;
             var isUsingLocalMixedPort = _node.Address == Global.Loopback && _node.Port == listenPort;
             _coreConfig.inbounds = [];
 
@@ -21,12 +22,11 @@ public partial class CoreConfigSingboxService
                 };
                 _coreConfig.inbounds.Add(inbound);
 
-                var inboundConf = _config.Inbound.First();
                 inbound.listen_port = listenPort;
 
                 if (inboundConf.SecondLocalPortEnabled)
                 {
-                    var inbound2 = BuildInbound(inbound, EInboundProtocol.socks2, true);
+                    var inbound2 = BuildInbound(inbound, EInboundProtocol.socks2);
                     _coreConfig.inbounds.Add(inbound2);
                 }
 
@@ -34,7 +34,7 @@ public partial class CoreConfigSingboxService
                 {
                     if (inboundConf.NewPort4LAN)
                     {
-                        var inbound3 = BuildInbound(inbound, EInboundProtocol.socks3, true);
+                        var inbound3 = BuildInbound(inbound, EInboundProtocol.socks3);
                         inbound3.listen = listen;
                         _coreConfig.inbounds.Add(inbound3);
 
@@ -54,14 +54,11 @@ public partial class CoreConfigSingboxService
             if (context.IsTunEnabled)
             {
                 var tunInbound = JsonUtils.Deserialize<Inbound4Sbox>(EmbedUtils.GetEmbedText(Global.TunSingboxInboundFileName)) ?? new Inbound4Sbox();
-                var tunMtu = _config.TunModeItem.Mtu;
-                if (tunMtu is not (>= 576 and <= 65536))
-                {
-                    tunMtu = Global.TunMtus.First();
-                }
                 tunInbound.interface_name = context.IsMacOS ? null : "singbox_tun";
-                tunInbound.mtu = tunMtu;
+                tunInbound.mtu = context.TunMtu;
                 tunInbound.auto_route = _config.TunModeItem.AutoRoute;
+                // Linux policy routing alone misses sockets bound to the physical interface.
+                tunInbound.AutoRedirect = context.UseAutoRedirect ? true : null;
                 tunInbound.strict_route = _config.TunModeItem.StrictRoute;
                 tunInbound.dns_mode = _config.TunModeItem.DnsMode == Global.TunDnsModeDefault
                     ? null
@@ -69,7 +66,7 @@ public partial class CoreConfigSingboxService
 
                 var address = _config.TunModeItem.IPv4Address.NullIfEmpty() ?? Global.TunIPv4Address.First();
                 tunInbound.address = [address];
-                if (_config.TunModeItem.EnableIPv6Address == true)
+                if (context.RouteIPv6)
                 {
                     var address6 = _config.TunModeItem.IPv6Address.NullIfEmpty() ?? Global.TunIPv6Address.First();
                     tunInbound.address.Add(address6);
@@ -85,7 +82,7 @@ public partial class CoreConfigSingboxService
         }
     }
 
-    private Inbound4Sbox BuildInbound(Inbound4Sbox inItem, EInboundProtocol protocol, bool bSocks)
+    private static Inbound4Sbox BuildInbound(Inbound4Sbox inItem, EInboundProtocol protocol)
     {
         var inbound = JsonUtils.DeepCopy(inItem);
         inbound.tag = protocol.ToString();

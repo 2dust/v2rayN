@@ -1,6 +1,7 @@
 tun:
   enable: true
   dns-hijack:
-  - 0.0.0.0:53
+  - any:53
+  - tcp://any:53
   auto-route: true
   auto-detect-interface: true

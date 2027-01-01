@@ -185,14 +185,11 @@ public sealed class AppManager
 
     public ECoreType GetCoreType(ProfileItem? profileItem, EConfigType eConfigType)
     {
-        if (profileItem?.CoreType != null)
-        {
-            return (ECoreType)profileItem.CoreType;
-        }
-
-        var item = CurrentConfig.CoreTypeItem?.FirstOrDefault(it => it.ConfigType == eConfigType);
-        return item?.CoreType ?? ECoreType.Xray;
+        return GetCoreType(CurrentConfig, profileItem, eConfigType);
     }
+
+    internal static ECoreType GetCoreType(Config config, ProfileItem? profileItem, EConfigType configType) =>
+        profileItem?.CoreType ?? config.CoreTypeItem?.FirstOrDefault(it => it.ConfigType == configType)?.CoreType ?? ECoreType.Xray;
 
     #endregion Core Type
 }

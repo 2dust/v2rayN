@@ -129,6 +129,28 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
     }
 
     [Test]
+    [Arguments("26.11.9", false, "allexceptlan")]
+    [Arguments("26.12.22", true, "dns,misconfigtun")]
+    [Arguments("26.10.1", false, "dns,misconfigtun")]
+    public async Task WindowsTun_WfpRespectsVersionAndExclusions(string version, bool exclude, string filters)
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, false);
+        config.TunModeItem.RouteExcludeAddress = exclude ? ["10.0.0.0/8"] : null;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with
+        {
+            IsWindows = true,
+            CoreVersion = new SemanticVersion(version),
+        };
+
+        await CoreManager.ShouldGuardWindowsTun(context).Should().BeTrue();
+        await CoreManager.ShouldGuardWindowsTun(context with { IsTunEnabled = false }).Should().BeFalse();
+        var settings = GenerateConfig(context).inbounds.Single(i => i.protocol == "tun").settings;
+        await settings.autoSystemWfpBlockLeak.Should().BeEquivalentTo(filters.Split(','), StringComparer.Ordinal);
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_TunRouteExcludeAddress()
     {
         var config = CoreConfigTestFactory.CreateConfigWithTunRouteExcludeAddress(ECoreType.Xray);
@@ -269,6 +291,26 @@ public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
         var routes = tunInbound!.settings.autoSystemRoutingTable.Select(IPNetwork.Parse).ToArray();
         await routes.Any(route => route.Contains(IPAddress.Parse("192.168.1.1"))).Should().BeFalse();
         await routes.Any(route => route.Contains(IPAddress.Parse("1.1.1.1"))).Should().BeTrue();
+    }
+
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task LinuxTun_PrefersTunnelOverMetricZero(bool exclude)
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, false);
+        config.TunModeItem.RouteExcludeAddress = exclude ? ["10.0.0.0/8"] : null;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with { IsLinux = true };
+
+        var cfg = GenerateConfig(context);
+        var routes = cfg.inbounds.Single(i => i.protocol == "tun").settings.autoSystemRoutingTable!;
+        await routes.Any(r => r.EndsWith("/0")).Should().BeFalse();
+        await routes.Should().Contain("::/1");
+        await routes.Should().Contain("8000::/1");
+        await routes.Select(IPNetwork.Parse).Any(n => n.Contains(IPAddress.Parse("10.0.0.1"))).Should().BeEqualTo(!exclude);
+        await routes.Select(IPNetwork.Parse).Any(n => n.Contains(IPAddress.Parse("192.0.2.1"))).Should().BeTrue();
     }
 
     [Test]

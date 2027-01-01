@@ -671,6 +671,7 @@ public partial class MainWindowViewModel : MyReactiveObject
             return;
         }
 
+        var tunRequested = _config.TunModeItem.EnableTun;
         try
         {
             SetReloadEnabled(false);
@@ -689,17 +690,26 @@ public partial class MainWindowViewModel : MyReactiveObject
                 return;
             }
             var allResult = await CoreConfigContextBuilder.BuildAll(_config, profileItem);
-            if (NoticeManager.Instance.NotifyValidatorResult(allResult.CombinedValidatorResult) && !allResult.Success)
+            NoticeManager.Instance.NotifyValidatorResult(allResult.CombinedValidatorResult);
+            if (!allResult.Success)
             {
                 return;
             }
 
-            await Task.Run(async () =>
+            var started = await Task.Run(async () =>
             {
-                await LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
+                if (!await CoreManager.Instance.LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context))
+                {
+                    return false;
+                }
                 await SysProxyHandler.UpdateSysProxy(_config, false);
                 await Task.Delay(1000);
+                return true;
             });
+            if (!started)
+            {
+                return;
+            }
             RxSchedulers.MainThreadScheduler.Schedule(async () =>
             {
                 var result = await StatusBarViewModel.TestServerAvailability();
@@ -719,10 +729,6 @@ public partial class MainWindowViewModel : MyReactiveObject
             var showClashUI = AppManager.Instance.IsRunningCore(ECoreType.sing_box);
             if (showClashUI)
             {
-                //await Observable.Start(async () =>
-                //{
-                //    await ClashProxiesViewModel.ProxiesReload();
-                //}, RxSchedulers.MainThreadScheduler);
                 await Signal.FromAsync(async () =>
                     {
                         await ClashProxiesViewModel.ProxiesReload();
@@ -743,6 +749,21 @@ public partial class MainWindowViewModel : MyReactiveObject
                 _hasNextReloadJob = false;
                 await Reload();
             }
+            else if (tunRequested && !CoreManager.Instance.HasRunningTun)
+            {
+                RxSchedulers.MainThreadScheduler.Schedule(async () =>
+                {
+                    if (_reloadSemaphore.CurrentCount == 0 || !_config.TunModeItem.EnableTun || CoreManager.Instance.HasRunningTun)
+                    {
+                        return;
+                    }
+                    // Set the model first so the switch does not trigger a proxy-only reload.
+                    _config.TunModeItem.EnableTun = false;
+                    StatusBarViewModel.EnableTun = false;
+                    NoticeManager.Instance.SendMessageAndEnqueue($"TUN: {ResUI.OperationFailed}");
+                    await ConfigTextHandler.SaveConfig();
+                });
+            }
         }
     }
 
@@ -761,11 +782,6 @@ public partial class MainWindowViewModel : MyReactiveObject
     private void SetReloadEnabled(bool enabled)
     {
         RxSchedulers.MainThreadScheduler.Schedule(() => BlReloadEnabled = enabled);
-    }
-
-    private async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
-    {
-        await CoreManager.Instance.LoadCore(mainContext, preContext);
     }
 
     #endregion core job

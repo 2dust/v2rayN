@@ -111,10 +111,25 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
                 if (tun.IsNotEmpty())
                 {
                     var tunContent = YamlUtils.FromYaml(tun);
-                    if (tunContent != null)
+                    if (tunContent?["tun"] is YamlMappingNode settings)
                     {
-                        //fileContent["tun"] = tunContent["tun"];
-                        fileContent.Children[new YamlScalarNode("tun")] = tunContent.Children[new YamlScalarNode("tun")];
+                        var mode = config.TunModeItem;
+                        settings.Children["auto-route"] = new YamlScalarNode(mode.AutoRoute ? "true" : "false");
+                        settings.Children["strict-route"] = new YamlScalarNode(mode.StrictRoute ? "true" : "false");
+                        if (Utils.IsLinux() && mode.AutoRoute && mode.StrictRoute)
+                        {
+                            settings.Children["auto-redirect"] = new YamlScalarNode("true");
+                            fileContent.Children["routing-mark"] = new YamlScalarNode("8228");
+                        }
+                        if (mode.AutoRoute && mode.RouteExcludeAddress is { Count: > 0 } excluded)
+                        {
+                            settings.Children["route-exclude-address"] = new YamlSequenceNode(excluded.Select(a => new YamlScalarNode(a)));
+                        }
+                        if (mode.AutoRoute && Utils.IsMacOS())
+                        {
+                            settings.Children["dns-mode"] = new YamlScalarNode("hijack");
+                        }
+                        fileContent.Children["tun"] = settings;
                     }
                 }
             }

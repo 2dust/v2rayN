@@ -3,6 +3,44 @@ namespace ServiceLib.Tests.CoreConfig.Singbox;
 public class CoreConfigSingboxTunTests : CoreConfigSingboxServiceTestsBase
 {
     [Test]
+    [Arguments(true, true, true)]
+    [Arguments(false, true, true)]
+    [Arguments(true, false, true)]
+    [Arguments(true, true, false)]
+    public async Task Tun_OnlyRedirectsStrictAutomaticLinuxRoutes(bool linux, bool autoRoute, bool strict)
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.sing_box, false);
+        config.TunModeItem.AutoRoute = autoRoute;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        config.TunModeItem.StrictRoute = strict;
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with { IsLinux = linux };
+
+        var tun = GenerateConfig(context).inbounds.Single(i => i.type == "tun");
+        await tun.AutoRedirect.Should().BeEqualTo(linux && autoRoute && strict ? true : (bool?)null);
+    }
+
+    [Test]
+    [Arguments(true, true, 1280)]
+    [Arguments(true, false, 1200)]
+    [Arguments(false, true, 1200)]
+    public async Task Tun_MtuFollowsRoutedAddressFamilies(bool autoRoute, bool hostV6, int mtu)
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.sing_box, false);
+        config.TunModeItem.AutoRoute = autoRoute;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        config.TunModeItem.Mtu = 1200;
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box, hostV6);
+
+        var tun = GenerateConfig(context with { IsMacOS = true }).inbounds.Single(i => i.type == "tun");
+        await tun.interface_name.Should().BeNull();
+        await tun.address.Any(a => a.Contains(':')).Should().BeEqualTo(hostV6 && autoRoute);
+        await tun.mtu.Should().BeEqualTo(mtu);
+        await config.TunModeItem.Mtu.Should().BeEqualTo(1200);
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_TunWithLoopbackPreSocks_ShouldKeepMixedInbound()
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);

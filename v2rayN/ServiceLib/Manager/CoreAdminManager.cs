@@ -1,3 +1,4 @@
+using System.Globalization;
 using CliWrap;
 using CliWrap.Buffered;
 
@@ -67,6 +68,109 @@ public class CoreAdminManager
         _linuxSudoPid = procService.Id;
 
         return procService;
+    }
+
+    // Keep local packets off physical interfaces while the core replaces its routes.
+    // The set expires even if the application dies before removing the table.
+    internal static Task<bool> BeginTunRestart(Guid id) => RunNft($$"""
+        create table inet v2rayn_{{id:N}}
+        add set inet v2rayn_{{id:N}} families { type nf_proto; flags timeout; timeout 60s; elements = { ipv4, ipv6 }; }
+        add chain inet v2rayn_{{id:N}} guard { type filter hook postrouting priority filter; policy accept; }
+        add rule inet v2rayn_{{id:N}} guard meta iif 0 oifname != "lo" meta nfproto @families drop
+        """);
+
+    internal static Task<bool> CancelTunRestart(Guid id) => RunNft($"delete table inet v2rayn_{id:N}");
+
+    // A socket bound to a physical device can escape policy routing even without a TUN
+    // mark. Allow the core's outbound mark, replies, on-link traffic and explicit exclusions.
+    internal static Task<bool> FinishTunRestart(Guid id, ProcessService process, CoreConfigContext context,
+        HashSet<IPAddress> dnsRoutes)
+    {
+        var mihomo = context.RunCoreType == ECoreType.mihomo;
+        var table = mihomo ? "inet mihomo" : "inet sing-box";
+        var device = mihomo ? "Meta" : "singbox_tun";
+        var chain = $"{table} v2rayn_tun";
+        var tun = context.AppConfig.TunModeItem;
+        // Both cores create the table before installing their output chains.
+        var rules = new StringBuilder($$"""
+            list chain {{table}} {{(mihomo ? "output" : "output_udp_icmp")}}
+            create chain {{chain}} { type filter hook postrouting priority filter; policy accept; }
+            add rule {{chain}} meta iif != 0 return
+            add rule {{chain}} oifname { "lo", "{{device}}" } return
+            add rule {{chain}} meta mark 0x2024 return
+            add rule {{chain}} ct direction reply return
+
+            """);
+        // Keep the destination available for the helper's process and address match.
+        // sing-box otherwise rewrites every DNS destination to the same TUN gateway.
+        foreach (var group in dnsRoutes.GroupBy(ip => ip.AddressFamily))
+        {
+            var family = group.Key == AddressFamily.InterNetwork ? "ip" : "ip6";
+            var match = $"{family} daddr {{ {string.Join(", ", group)} }} meta l4proto {{ tcp, udp }} th dport 53";
+            rules.AppendLine(CultureInfo.InvariantCulture, $"insert rule {table} output {match} return");
+            rules.AppendLine(CultureInfo.InvariantCulture, $"insert rule {table} output_udp_icmp meta mark != 0x2024 {match} meta mark set 0x2023 return");
+        }
+        foreach (var address in tun.RouteExcludeAddress ?? [])
+        {
+            // Only emit canonical CIDRs into the privileged command.
+            if (IPNetwork.TryParse(address, out var net))
+            {
+                var family = net.BaseAddress.AddressFamily == AddressFamily.InterNetwork ? "ip" : "ip6";
+                rules.AppendLine(CultureInfo.InvariantCulture, $"add rule {chain} {family} daddr {net} return");
+            }
+        }
+        // Check DNS before LAN exceptions so a local gateway cannot receive fallback queries.
+        rules.AppendLine(CultureInfo.InvariantCulture, $"add rule {chain} meta l4proto {{ tcp, udp }} th dport {{ 53, 853 }} drop");
+        rules.AppendLine(CultureInfo.InvariantCulture, $"add rule {chain} ip daddr @inet4_local_address_set return");
+        if (mihomo)
+        {
+            // Mihomo omits this set on IPv4-only links. "add" preserves an existing set.
+            rules.AppendLine(CultureInfo.InvariantCulture, $"add set {table} inet6_local_address_set {{ type ipv6_addr; flags interval; }}");
+        }
+        if (mihomo || context.RouteIPv6)
+        {
+            rules.AppendLine(CultureInfo.InvariantCulture, $"add rule {chain} ip6 daddr @inet6_local_address_set return");
+        }
+        rules.Append(CultureInfo.InvariantCulture, $$"""
+            add rule {{chain}} ip daddr { 169.254.0.0/16, 224.0.0.0/4, 255.255.255.255 } return
+            add rule {{chain}} ip6 daddr { fe80::/10, ff00::/8 } return
+            add rule {{chain}} meta l4proto { tcp, udp, icmp, ipv6-icmp } drop
+            delete table inet v2rayn_{{id:N}}
+            """);
+        return RunNft(rules.ToString(), process);
+    }
+
+    private static async Task<bool> RunNft(string rules, ProcessService? process = null)
+    {
+        var nft = File.Exists("/usr/sbin/nft") ? "/usr/sbin/nft" : "/usr/bin/nft";
+        try
+        {
+            using var timeout = new CancellationTokenSource(Global.LocalFetch);
+            var command = Cli.Wrap("/usr/bin/sudo")
+                .WithArguments(["-S", "--", nft, rules])
+                .WithValidation(CommandResultValidation.None);
+            // The core creates its table asynchronously. Never create it on its behalf.
+            for (var attempt = 0; File.Exists(nft) && process?.HasExited != true; attempt++)
+            {
+                var result = await command.WithStandardInputPipe(PipeSource.FromString(AppManager.Instance.LinuxSudoPwd))
+                    .ExecuteBufferedAsync(timeout.Token);
+                if (result.IsSuccess)
+                {
+                    return true;
+                }
+                if (process == null || attempt == 4)
+                {
+                    Logging.SaveLog($"{_tag}: {result.StandardError}");
+                    break;
+                }
+                await Task.Delay(100 * (attempt + 1), timeout.Token);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(_tag, ex);
+        }
+        return false;
     }
 
     public async Task KillProcessAsLinuxSudo()
