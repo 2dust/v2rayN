@@ -2,6 +2,10 @@ namespace ServiceLib.Handler.Fmt;
 
 public class TuicFmt : BaseFmt
 {
+    // TUIC has no official URI scheme, and links in use spell this flag in different ways. Older
+    // v2rayN versions exported "insecure" and "allowInsecure".
+    private static readonly List<string> _insecureQueryKeys = new() { "allow_insecure", "allowInsecure", "insecure" };
+
     public static ProfileItem? Resolve(string str, out string msg)
     {
         msg = ResUI.ConfigurationFormatIncorrect;
@@ -30,7 +34,7 @@ public class TuicFmt : BaseFmt
 
         var query = Utils.ParseQueryString(url.Query);
         ResolveUriQuery(query, ref item);
-        if (GetQueryValue(query, "allow_insecure") == "1")
+        if (_insecureQueryKeys.Any(q => GetQueryValue(query, q) == "1"))
         {
             item.AllowInsecure = Global.StringTrue;
         }
