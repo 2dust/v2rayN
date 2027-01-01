@@ -4,6 +4,10 @@ public record CoreConfigContext
 {
     public required ProfileItem Node { get; init; }
     public required ECoreType RunCoreType { get; init; }
+    internal string? MihomoProfile { get; init; }
+    internal IPEndPoint? MihomoDnsListener { get; init; }
+    internal bool PassThroughDns { get; init; }
+
     public RoutingItem? RoutingItem { get; init; }
     public DNSItem? RawDnsItem { get; init; }
     public SimpleDNSItem SimpleDnsItem { get; init; } = new();

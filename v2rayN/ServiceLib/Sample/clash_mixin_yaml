@@ -19,11 +19,12 @@
 
 dns:
   enable: true
+  respect-rules: true
+  proxy-server-nameserver:
+    - https://9.9.9.9/dns-query
   enhanced-mode: fake-ip
   nameserver:
-    - 114.114.114.114
-    - 223.5.5.5
-    - 8.8.8.8
+    - https://9.9.9.9/dns-query
   fallback: []
   fake-ip-filter:
     - +.stun.*.*

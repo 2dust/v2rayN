@@ -9,15 +9,16 @@ public static class CoreConfigHandler
 
     public static async Task<RetResult> GenerateClientConfig(CoreConfigContext context, string? fileName)
     {
-        var config = ConfigTextHandler.Config;
+        var config = context.AppConfig;
         var result = new RetResult();
         var node = context.Node;
 
         if (node.ConfigType == EConfigType.Custom)
         {
-            result = node.CoreType switch
+            result = context.RunCoreType switch
             {
-                ECoreType.mihomo => await new CoreConfigClashService(config, context.IsTunEnabled).GenerateClientCustomConfig(node, fileName),
+                ECoreType.mihomo => await new CoreConfigClashService(config, context.IsTunEnabled)
+                    .GenerateClientCustomConfig(node, fileName, context.MihomoProfile, context.MihomoDnsListener),
                 _ => await GenerateClientCustomConfig(node, fileName)
             };
         }

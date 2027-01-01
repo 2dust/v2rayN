@@ -280,6 +280,41 @@ public class CoreConfigContextBuilder
                 },
             };
         }
+        if (resolvedMainResult.Context is { RunCoreType: ECoreType.mihomo, Node.ConfigType: EConfigType.Custom } mihomo)
+        {
+            try
+            {
+                var content = await File.ReadAllTextAsync(CoreConfigClashService.GetProfilePath(mihomo.Node.Address));
+                var listener = CoreConfigClashService.GetProfileDnsListener(content, out var disabled);
+                resolvedMainResult = resolvedMainResult with
+                {
+                    Context = mihomo with { MihomoProfile = content, MihomoDnsListener = listener },
+                };
+                if (listener != null || disabled)
+                {
+                    preResult = preResult with
+                    {
+                        Context = preResult.Context with
+                        {
+                            MihomoDnsListener = listener,
+                            PassThroughDns = disabled,
+                            SimpleDnsItem = new(),
+                            RawDnsItem = null,
+                        },
+                    };
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                mainResult.ValidatorResult.Errors.Add($"{ResUI.FailedReadConfiguration}: {mihomo.Node.Address}");
+                return new(mainResult, null);
+            }
+            catch (Exception ex) when (ex is FormatException or SocketException)
+            {
+                mainResult.ValidatorResult.Errors.Add(string.Format(ResUI.MsgInvalidProperty, "dns.listen"));
+                return new(mainResult, null);
+            }
+        }
         return new CoreConfigContextBuilderAllResult(resolvedMainResult, preResult);
     }
 

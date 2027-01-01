@@ -51,7 +51,10 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
 
             GenRouting();
 
-            GenDns();
+            if (context.MihomoDnsListener == null && !context.PassThroughDns)
+            {
+                GenDns();
+            }
 
             GenExperimental();
 

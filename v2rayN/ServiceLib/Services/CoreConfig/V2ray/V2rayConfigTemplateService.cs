@@ -102,6 +102,16 @@ public partial class CoreConfigV2rayService
 
     private JsonObject ApplyFullConfigTemplate(JsonObject coreConfigObject)
     {
+        var config = MergeFullConfigTemplate(coreConfigObject);
+        if (context.MihomoDnsListener != null || context.PassThroughDns)
+        {
+            CoreConfigClashService.ApplyHelperDns(context, config);
+        }
+        return config;
+    }
+
+    private JsonObject MergeFullConfigTemplate(JsonObject coreConfigObject)
+    {
         var fullConfigTemplate = context.FullConfigTemplate;
         if (fullConfigTemplate is not { Enabled: true })
         {
