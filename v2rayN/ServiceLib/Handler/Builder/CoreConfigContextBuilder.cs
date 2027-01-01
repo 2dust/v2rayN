@@ -296,6 +296,13 @@ public class CoreConfigContextBuilder
         var preSocksItem = GetPreSocksItem(config, node, coreType);
         if (preSocksItem != null)
         {
+            // Mihomo owns the TUN directly and cannot share its app listener with a helper.
+            if (nodeContext.RunCoreType == ECoreType.mihomo
+                && (nodeContext.IsTunEnabled || preSocksItem.Port == nodeContext.AppConfig.Inbound.First().LocalPort))
+            {
+                return null;
+            }
+
             var preSocksResult = await Build(nodeContext.AppConfig, preSocksItem);
 
             var protectCoreTypeList =

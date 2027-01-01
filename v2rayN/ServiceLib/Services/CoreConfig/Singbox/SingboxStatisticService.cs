@@ -4,7 +4,9 @@ public partial class CoreConfigSingboxService
 {
     private void GenExperimental()
     {
-        //if (_config.guiItem.enableStatistics)
+        // A primary Mihomo process already owns the controller port and cache.db.
+        var behindMihomo = context.ProtectCoreTypeList.Contains(ECoreType.mihomo);
+        if (!behindMihomo)
         {
             _coreConfig.experimental ??= new Experimental4Sbox();
             _coreConfig.experimental.clash_api = new Clash_Api4Sbox()
@@ -19,7 +21,7 @@ public partial class CoreConfigSingboxService
             _coreConfig.experimental.cache_file = new CacheFile4Sbox()
             {
                 enabled = true,
-                path = Utils.GetBinPath("cache.db"),
+                path = Utils.GetBinPath(behindMihomo ? "sing-box-cache.db" : "cache.db"),
                 store_fakeip = context.SimpleDnsItem.FakeIP == true
             };
         }

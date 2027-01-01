@@ -70,30 +70,37 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
                 return ret;
             }
 
-            //mixed-port
-            //fileContent["mixed-port"] = ConfigTextHandler.GetLocalPort();
-            fileContent.Children[new YamlScalarNode("mixed-port")] = new YamlScalarNode(ConfigTextHandler.GetLocalPort().ToString());
-            //log-level
-            //fileContent["log-level"] = GetLogLevel(config.CoreBasicItem.Loglevel);
-            fileContent.Children[new YamlScalarNode("log-level")] = new YamlScalarNode(GetLogLevel(config.CoreBasicItem.Loglevel));
-
-            //external-controller
-            //fileContent["external-controller"] = $"{Global.Loopback}:{AppManager.Instance.StatePort2}";
-            fileContent.Children[new YamlScalarNode("external-controller")] = new YamlScalarNode($"{Global.Loopback}:{AppManager.Instance.StatePort2}");
-            //fileContent.Remove("secret");
-            fileContent.Children.Remove(new YamlScalarNode("secret"));
-            //allow-lan
-            if (config.Inbound.First().AllowLANConn)
+            // A pre-SOCKS helper owns the app port. Mihomo only needs its upstream listener.
+            var localPort = config.Inbound.First().LocalPort;
+            var port = !isTunEnabled && node.PreSocksPort is > 0 and <= 65535 ? node.PreSocksPort.Value : localPort;
+            fileContent.Children["mixed-port"] = new YamlScalarNode(port.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            // The mixed listener already serves HTTP on the managed port.
+            if (fileContent.Children.TryGetValue("port", out var http)
+                && int.TryParse(http.ToString(), out var httpPort) && (httpPort == localPort || httpPort == port))
             {
-                //fileContent["allow-lan"] = "true";
-                fileContent.Children[new YamlScalarNode("allow-lan")] = new YamlScalarNode("true");
-                //fileContent["bind-address"] = "*";
-                fileContent.Children[new YamlScalarNode("bind-address")] = new YamlScalarNode("*");
+                fileContent.Children.Remove("port");
             }
-            else
+            if (fileContent.Children.TryGetValue("socks-port", out var socks)
+                && int.TryParse(socks.ToString(), out var existing))
             {
-                //fileContent["allow-lan"] = "false";
-                fileContent.Children[new YamlScalarNode("allow-lan")] = new YamlScalarNode("false");
+                if (existing == localPort)
+                {
+                    fileContent.Children.Remove("socks-port");
+                }
+                else if (existing == port)
+                {
+                    fileContent.Children.Remove("mixed-port");
+                }
+            }
+
+            fileContent.Children["log-level"] = new YamlScalarNode(GetLogLevel(config.CoreBasicItem.Loglevel));
+            fileContent.Children["external-controller"] = new YamlScalarNode($"{Global.Loopback}:{AppManager.Instance.StatePort2}");
+            fileContent.Children.Remove("secret");
+            var allowLan = config.Inbound.First().AllowLANConn;
+            fileContent.Children["allow-lan"] = new YamlScalarNode(allowLan ? "true" : "false");
+            if (allowLan)
+            {
+                fileContent.Children["bind-address"] = new YamlScalarNode("*");
             }
 
             //ipv6
