@@ -1,4 +1,4 @@
-﻿namespace ServiceLib.Common;
+namespace ServiceLib.Common;
 
 public static class NetworkUtils
 {
@@ -159,13 +159,81 @@ public static class NetworkUtils
         }
     }
 
+    private static readonly HashSet<string> _knownTunInterfaceNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "singbox_tun",
+        "xray_tun",
+    };
+
+    public static HashSet<string> GetTunInterfaceNames()
+    {
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (_knownTunInterfaceNames.Contains(ni.Name)
+                    || ni.Name.StartsWith("utun", StringComparison.OrdinalIgnoreCase))
+                {
+                    result.Add(ni.Name);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog("GetTunInterfaceNames", ex);
+        }
+        return result;
+    }
+
+    public static async Task<bool> WaitForTunReadyAsync(
+        HashSet<string> existingTunNames,
+        Func<bool> isProcessExited,
+        CancellationToken cancellationToken = default)
+    {
+        var sw = Stopwatch.StartNew();
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < deadline)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (isProcessExited())
+            {
+                return false;
+            }
+
+            try
+            {
+                var interfaces = NetworkInterface.GetAllNetworkInterfaces();
+                var tunReady = interfaces.Any(ni =>
+                    ni.OperationalStatus == OperationalStatus.Up
+                    && (_knownTunInterfaceNames.Contains(ni.Name)
+                        || (ni.Name.StartsWith("utun", StringComparison.OrdinalIgnoreCase)
+                            && !existingTunNames.Contains(ni.Name)))
+                    && HasAssignedNonLinkLocalAddress(ni));
+
+                if (tunReady)
+                {
+                    // Allow route table and Windows WFP rules to finish committing after adapter creation;
+                    // scale settle time with observed startup latency so slower machines get extra headroom.
+                    var settleMs = (int)Math.Clamp(sw.ElapsedMilliseconds / 2, 300, 1500);
+                    await Task.Delay(settleMs, cancellationToken);
+                    return !isProcessExited();
+                }
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("WaitForTunReadyAsync", ex);
+                return !isProcessExited();
+            }
+
+            await Task.Delay(50, cancellationToken);
+        }
+
+        return !isProcessExited();
+    }
+
     public static async Task WaitForTunTeardownAsync(bool waitForPhysicalGateway, CancellationToken cancellationToken = default)
     {
-        var tunInterfaceNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "singbox_tun",
-            "xray_tun",
-        };
         var deadline = DateTime.UtcNow.AddSeconds(5);
         while (DateTime.UtcNow < deadline)
         {
@@ -173,7 +241,7 @@ public static class NetworkUtils
             try
             {
                 var interfaces = NetworkInterface.GetAllNetworkInterfaces();
-                var tunStillPresent = interfaces.Any(ni => tunInterfaceNames.Contains(ni.Name));
+                var tunStillPresent = interfaces.Any(ni => _knownTunInterfaceNames.Contains(ni.Name));
                 if (!tunStillPresent && (!waitForPhysicalGateway || HasPhysicalGateway(interfaces)))
                 {
                     return;
@@ -186,6 +254,22 @@ public static class NetworkUtils
             }
 
             await Task.Delay(100, cancellationToken);
+        }
+    }
+
+    private static bool HasAssignedNonLinkLocalAddress(NetworkInterface ni)
+    {
+        try
+        {
+            return ni.GetIPProperties().UnicastAddresses.Any(u =>
+                !u.Address.IsIPv6LinkLocal
+                && !IPAddress.IsLoopback(u.Address)
+                && !IPAddress.Any.Equals(u.Address)
+                && !IPAddress.IPv6Any.Equals(u.Address));
+        }
+        catch
+        {
+            return false;
         }
     }
 

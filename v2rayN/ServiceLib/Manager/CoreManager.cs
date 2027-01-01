@@ -136,27 +136,69 @@ public class CoreManager
 
         cancellationToken.ThrowIfCancellationRequested();
 
+        var startPreTunFirst = preContext?.IsTunEnabled == true;
         try
         {
-            if (!await CoreStart(mainContext))
+            if (startPreTunFirst)
             {
-                return false;
+                // Start the TUN pre-service and wait for the TUN adapter/routes to come up BEFORE
+                // launching the main proxy core (e.g. TUIC / ShadowQUIC / Hysteria2). Otherwise
+                // early System Proxy traffic or eager-connect cores open UDP/QUIC sockets over the
+                // physical NIC and get hijacked mid-handshake when TUN takes over 0.0.0.0/0.
+                var existingTunNames = NetworkUtils.GetTunInterfaceNames();
+                if (!await CoreStartPreService(preContext, requireMainProcess: false))
+                {
+                    return false;
+                }
+                _isTunRunning = true;
+
+                if (!await NetworkUtils.WaitForTunReadyAsync(
+                        existingTunNames,
+                        () => _processPreService is not { HasExited: false },
+                        cancellationToken))
+                {
+                    await CoreStopInternalAsync(willEnableTun: false, CancellationToken.None);
+                    await UpdateFunc(true, ResUI.FailedToRunCore);
+                    return false;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (!await CoreStart(mainContext))
+                {
+                    await CoreStopInternalAsync(willEnableTun: false, CancellationToken.None);
+                    return false;
+                }
+
+                if (!await WaitForProxyPort(preContext, cancellationToken))
+                {
+                    await CoreStopInternalAsync(willEnableTun: false, CancellationToken.None);
+                    await UpdateFunc(true, ResUI.FailedToRunCore);
+                    return false;
+                }
             }
-
-            if (!await WaitForProxyPort(preContext, cancellationToken))
+            else
             {
-                await UpdateFunc(true, ResUI.FailedToRunCore);
-                return false;
-            }
+                if (!await CoreStart(mainContext))
+                {
+                    return false;
+                }
 
-            cancellationToken.ThrowIfCancellationRequested();
+                if (!await WaitForProxyPort(preContext, cancellationToken))
+                {
+                    await UpdateFunc(true, ResUI.FailedToRunCore);
+                    return false;
+                }
 
-            if (!await CoreStartPreService(preContext))
-            {
-                // Keep the ordinary proxy core available when only the optional TUN
-                // protection core failed. The error is reported above and the caller
-                // must not treat this as a successful TUN startup.
-                return false;
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (!await CoreStartPreService(preContext))
+                {
+                    // Keep the ordinary proxy core available when only the optional TUN
+                    // protection core failed. The error is reported above and the caller
+                    // must not treat this as a successful TUN startup.
+                    return false;
+                }
             }
         }
         catch (OperationCanceledException)
@@ -485,14 +527,14 @@ public class CoreManager
         return true;
     }
 
-    private async Task<bool> CoreStartPreService(CoreConfigContext? preContext)
+    private async Task<bool> CoreStartPreService(CoreConfigContext? preContext, bool requireMainProcess = true)
     {
         if (preContext is null)
         {
             return true;
         }
 
-        if (_processService is not { HasExited: false })
+        if (requireMainProcess && _processService is not { HasExited: false })
         {
             await UpdateFunc(true, ResUI.FailedToRunCore);
             return false;
