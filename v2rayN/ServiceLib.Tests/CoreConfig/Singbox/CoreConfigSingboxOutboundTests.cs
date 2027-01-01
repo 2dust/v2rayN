@@ -309,4 +309,29 @@ public class CoreConfigSingboxOutboundTests : CoreConfigSingboxServiceTestsBase
         var tls = cfg.outbounds.First(o => o.tag == Global.ProxyTag).tls!;
         await (tls.fragment != null).Should().BeEqualTo(expected);
     }
+
+    [Test]
+    [Arguments("0.0.0", "true")]
+    [Arguments("1.14.12", "true")]
+    [Arguments("1.15.0-beta.1", "true")]
+    [Arguments("1.15.0-beta.2", "\"segment\"")]
+    [Arguments("1.15.0", "\"segment\"")]
+    public async Task Fragment_MatchesCoreSchemaForTlsAndRouteOptions(string version, string expectedJson)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.CoreBasicItem.EnableFinalFragment = config.CoreBasicItem.EnableFragment = true;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.sing_box);
+        node.StreamSecurity = Global.StreamSecurity;
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            CoreVersion = new SemanticVersion(version),
+        };
+
+        var generated = GenerateConfig(context);
+        var rule = generated.route.rules.Single(r => r.tls_fragment != null);
+        var outbound = generated.outbounds.Single(o => o.tag == Global.ProxyTag);
+        await rule.tls_fragment!.ToJsonString().Should().BeEqualTo(expectedJson);
+        await outbound.tls!.fragment!.ToJsonString().Should().BeEqualTo(expectedJson);
+    }
 }

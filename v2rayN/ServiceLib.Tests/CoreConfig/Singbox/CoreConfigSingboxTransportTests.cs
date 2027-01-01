@@ -85,4 +85,25 @@ public class CoreConfigSingboxTransportTests : CoreConfigSingboxServiceTestsBase
         await transport.early_data_header_name.Should().BeEqualTo("Sec-WebSocket-Protocol");
         await transport.path.Should().BeEqualTo(expectedPath);
     }
+
+    [Test]
+    [Arguments("ws", "h2,h3", "http/1.1")]
+    [Arguments("ws", "h2,http/1.1", "http/1.1")]
+    [Arguments("ws", "h2, http/1.1", "http/1.1")]
+    [Arguments("ws", " h2, h3 ", "http/1.1")]
+    [Arguments("ws", "custom,h2,h3", "custom")]
+    [Arguments("grpc", "h2", "h2")]
+    public async Task Tls_UsesCompatibleAlpnForWebSocketUpgrade(string network, string alpn, string expected)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.sing_box);
+        node.Network = network;
+        node.StreamSecurity = Global.StreamSecurity;
+        node.Alpn = alpn;
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box);
+        var outbound = GenerateConfig(context).outbounds.Single(o => o.tag == Global.ProxyTag);
+        await outbound.tls!.alpn!.Single().Should().BeEqualTo(expected);
+        await node.Alpn.Should().BeEqualTo(alpn);
+    }
 }

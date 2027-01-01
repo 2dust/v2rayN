@@ -3,6 +3,21 @@ namespace ServiceLib.Tests.CoreConfig.V2ray;
 public class CoreConfigV2rayDnsTests : CoreConfigV2rayServiceTestsBase
 {
     [Test]
+    [NotInParallel]
+    public async Task FakeDns_DoesNotChangeSniffingSettingsAcrossReloads()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var context = CreateContextWithDnsRules(config);
+        config.SimpleDNSItem.FakeIP = true;
+        await GenerateConfig(context).inbounds.First().sniffing.destOverride.Should().Contain("fakedns");
+        await config.Inbound.First().DestOverride!.SequenceEqual(["http", "tls"]).Should().BeTrue();
+
+        config.SimpleDNSItem.FakeIP = false;
+        await GenerateConfig(context).inbounds.First().sniffing.destOverride.Should().NotContain("fakedns");
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_DirectExpectedIPs_ShouldApplyExpectedIPsToDirectDnsServer()
     {
         var config = CoreConfigTestFactory.CreateConfigWithDirectExpectedIPs(ECoreType.Xray, "192.168.0.0/16,geoip:cn");

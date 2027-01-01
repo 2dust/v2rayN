@@ -2,6 +2,13 @@ namespace ServiceLib.Services.CoreConfig;
 
 public partial class CoreConfigSingboxService
 {
+    private static readonly SemanticVersion FragmentMethodVersion = new("1.15.0-beta.2");
+
+    // sing-box 1.15.0-beta.2 introduced named methods and deprecated the boolean form.
+    private JsonValue CreateTlsFragment() => context.CoreVersion >= FragmentMethodVersion
+        ? JsonValue.Create("segment")
+        : JsonValue.Create(true);
+
     private void GenOutbounds()
     {
         var proxyOutbounds = BuildAllProxyOutbounds();
@@ -489,14 +496,22 @@ public partial class CoreConfigSingboxService
                 insecure = _node.GetAllowInsecure(),
                 alpn = _node.GetAlpn(),
             };
+            // sing-box performs the WebSocket Upgrade over HTTP/1.1. Negotiating
+            // h2 or h3 first makes that handshake fail before any proxy traffic.
+            if (server is Outbound4Sbox { transport.type: nameof(ETransport.ws) } && tls.alpn is { Count: > 0 })
+            {
+                tls.alpn = tls.alpn.Select(p => p.Trim())
+                    .Where(p => p is not ("" or "h2" or "h3"))
+                    .ToList();
+                if (tls.alpn.Count == 0)
+                {
+                    tls.alpn.Add("http/1.1");
+                }
+            }
             // sing-box rejects fragment on naive outbounds.
             if (_config.CoreBasicItem.EnableFragment == true && _node.ConfigType != EConfigType.Naive)
             {
-                tls.fragment = new()
-                {
-                    segment = true,
-                    record = true,
-                };
+                tls.fragment = CreateTlsFragment();
             }
             if (_node.Fingerprint.IsNotEmpty())
             {

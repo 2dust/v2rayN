@@ -175,15 +175,13 @@ public partial class CoreConfigV2rayService
         inbound.sniffing.destOverride = inItem.DestOverride;
         inbound.sniffing.routeOnly = inItem.RouteOnly;
 
-        if (_config.SimpleDNSItem.FakeIP == true)
+        if (context.SimpleDnsItem.FakeIP == true)
         {
             if (inbound.sniffing.enabled == true)
             {
-                // Ensure destOverride contains "fakedns" if FakeIP is enabled
-                inbound.sniffing.destOverride ??= [];
-                if (!inbound.sniffing.destOverride.Contains("fakedns"))
+                if (inItem.DestOverride?.Contains("fakedns") != true)
                 {
-                    inbound.sniffing.destOverride.Add("fakedns");
+                    inbound.sniffing.destOverride = [.. inItem.DestOverride ?? [], "fakedns"];
                 }
             }
             else

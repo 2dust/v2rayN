@@ -57,27 +57,18 @@ public static class ConfigTextHandler
             Loglevel = "warning",
         };
 
-        if (config.Inbound == null)
+        config.Inbound ??= [];
+        if (config.Inbound.Count == 0)
         {
-            config.Inbound = [];
-            InItem inItem = new()
+            config.Inbound.Add(new()
             {
-                Protocol = nameof(EInboundProtocol.socks),
                 LocalPort = 10808,
                 UdpEnabled = true,
                 SniffingEnabled = true,
-                RouteOnly = false,
-            };
-
-            config.Inbound.Add(inItem);
+                RouteOnly = true,
+            });
         }
-        else
-        {
-            if (config.Inbound.Count > 0)
-            {
-                config.Inbound.First().Protocol = nameof(EInboundProtocol.socks);
-            }
-        }
+        config.Inbound[0].Protocol = nameof(EInboundProtocol.socks);
 
         config.RoutingBasicItem ??= new();
         if (config.RoutingBasicItem.DomainStrategy.IsNullOrEmpty())
