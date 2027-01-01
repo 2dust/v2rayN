@@ -1,4 +1,4 @@
-namespace ServiceLib.Common;
+﻿namespace ServiceLib.Common;
 
 public static class NetworkUtils
 {
@@ -157,6 +157,70 @@ public static class NetworkUtils
         {
             return false;
         }
+    }
+
+    public static async Task WaitForTunTeardownAsync(bool waitForPhysicalGateway, CancellationToken cancellationToken = default)
+    {
+        var tunInterfaceNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "singbox_tun",
+            "xray_tun",
+        };
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            try
+            {
+                var interfaces = NetworkInterface.GetAllNetworkInterfaces();
+                var tunStillPresent = interfaces.Any(ni => tunInterfaceNames.Contains(ni.Name));
+                if (!tunStillPresent && (!waitForPhysicalGateway || HasPhysicalGateway(interfaces)))
+                {
+                    return;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logging.SaveLog("WaitForTunTeardownAsync", ex);
+                return;
+            }
+
+            await Task.Delay(100, cancellationToken);
+        }
+    }
+
+    private static bool HasPhysicalGateway(NetworkInterface[] interfaces)
+    {
+        foreach (var ni in interfaces)
+        {
+            if (ni.OperationalStatus != OperationalStatus.Up
+                || ni.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
+            {
+                continue;
+            }
+            if (ni.Name.Equals("singbox_tun", StringComparison.OrdinalIgnoreCase)
+                || ni.Name.Equals("xray_tun", StringComparison.OrdinalIgnoreCase)
+                || ni.Name.StartsWith("utun", StringComparison.OrdinalIgnoreCase)
+                || ni.Description.Contains("wintun", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            try
+            {
+                if (ni.GetIPProperties().GatewayAddresses.Any(g =>
+                        !IPAddress.Any.Equals(g.Address)
+                        && !IPAddress.None.Equals(g.Address)
+                        && !IPAddress.IPv6Any.Equals(g.Address)))
+                {
+                    return true;
+                }
+            }
+            catch
+            {
+                // Ignore transient adapter query errors during teardown.
+            }
+        }
+        return false;
     }
 
     private static bool HasIPv4Gateway(NetworkInterface ni)

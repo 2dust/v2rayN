@@ -4,11 +4,35 @@ public class ProcessService : IDisposable
 {
     private readonly Process _process;
     private readonly Func<bool, string, Task>? _updateFunc;
+    private readonly bool _displayLog;
     private bool _isDisposed;
+    private const int PosixSigTerm = 15;
+
+    [DllImport("libc", EntryPoint = "kill", SetLastError = true)]
+    private static extern int PosixKill(int pid, int sig);
+
+    public event EventHandler? Exited;
 
     public int Id => _process.Id;
     public IntPtr Handle => _process.Handle;
-    public bool HasExited => _process.HasExited;
+    public bool HasExited
+    {
+        get
+        {
+            if (_isDisposed)
+            {
+                return true;
+            }
+            try
+            {
+                return _process.HasExited;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+    }
 
     public ProcessService(
         string fileName,
@@ -20,6 +44,7 @@ public class ProcessService : IDisposable
         Func<bool, string, Task>? updateFunc)
     {
         _updateFunc = updateFunc;
+        _displayLog = displayLog;
 
         _process = new Process
         {
@@ -47,10 +72,7 @@ public class ProcessService : IDisposable
             }
         }
 
-        if (displayLog)
-        {
-            RegisterEventHandlers();
-        }
+        RegisterEventHandlers();
     }
 
     public async Task StartAsync(string pwd = null)
@@ -70,9 +92,9 @@ public class ProcessService : IDisposable
         }
     }
 
-    public async Task StopAsync()
+    public async Task StopAsync(CancellationToken cancellationToken = default)
     {
-        if (_process.HasExited)
+        if (HasExited)
         {
             return;
         }
@@ -93,22 +115,62 @@ public class ProcessService : IDisposable
                 catch { }
             }
 
-            try
+            if (!OperatingSystem.IsWindows() && TrySendPosixSigTerm(_process.Id))
             {
-                if (Utils.IsNonWindows())
+                using var gracefulCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                gracefulCts.CancelAfter(TimeSpan.FromSeconds(1));
+                try
                 {
-                    _process.Kill(true);
+                    await _process.WaitForExitAsync(gracefulCts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Did not exit gracefully within timeout; escalate to force-kill.
+                }
+                catch (InvalidOperationException)
+                {
+                    // Process already exited.
+                }
+
+                if (HasExited)
+                {
+                    return;
                 }
             }
-            catch { }
 
+            var killSignaled = false;
             try
             {
-                _process.Kill();
+                _process.Kill(entireProcessTree: true);
+                killSignaled = true;
             }
-            catch { }
+            catch
+            {
+                try
+                {
+                    _process.Kill();
+                    killSignaled = true;
+                }
+                catch { }
+            }
 
-            await Task.Delay(100);
+            if (killSignaled && !HasExited)
+            {
+                using var waitCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                waitCts.CancelAfter(TimeSpan.FromSeconds(3));
+                try
+                {
+                    await _process.WaitForExitAsync(waitCts.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    // Process did not exit within timeout or caller cancelled.
+                }
+                catch (InvalidOperationException)
+                {
+                    // Process already exited.
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -118,23 +180,38 @@ public class ProcessService : IDisposable
 
     private void RegisterEventHandlers()
     {
-        void dataHandler(object sender, DataReceivedEventArgs e)
+        DataReceivedEventHandler? dataHandler = null;
+        if (_displayLog)
         {
-            if (e.Data.IsNotEmpty())
+            dataHandler = (sender, e) =>
             {
-                _ = _updateFunc?.Invoke(false, e.Data + Environment.NewLine);
-            }
-        }
+                if (e.Data.IsNotEmpty())
+                {
+                    _ = _updateFunc?.Invoke(false, e.Data + Environment.NewLine);
+                }
+            };
 
-        _process.OutputDataReceived += dataHandler;
-        _process.ErrorDataReceived += dataHandler;
+            _process.OutputDataReceived += dataHandler;
+            _process.ErrorDataReceived += dataHandler;
+        }
 
         _process.Exited += (s, e) =>
         {
             try
             {
-                _process.OutputDataReceived -= dataHandler;
-                _process.ErrorDataReceived -= dataHandler;
+                if (dataHandler != null)
+                {
+                    _process.OutputDataReceived -= dataHandler;
+                    _process.ErrorDataReceived -= dataHandler;
+                }
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                Exited?.Invoke(this, e);
             }
             catch
             {
@@ -151,7 +228,7 @@ public class ProcessService : IDisposable
 
         try
         {
-            if (!_process.HasExited)
+            if (!HasExited)
             {
                 try
                 {
@@ -164,7 +241,18 @@ public class ProcessService : IDisposable
                 }
                 catch { }
 
-                _process.Kill();
+                try
+                {
+                    _process.Kill(entireProcessTree: true);
+                }
+                catch
+                {
+                    try
+                    {
+                        _process.Kill();
+                    }
+                    catch { }
+                }
             }
 
             _process.Dispose();
@@ -176,5 +264,21 @@ public class ProcessService : IDisposable
 
         _isDisposed = true;
         GC.SuppressFinalize(this);
+    }
+
+    private static bool TrySendPosixSigTerm(int pid)
+    {
+        if (OperatingSystem.IsWindows() || pid <= 0)
+        {
+            return false;
+        }
+        try
+        {
+            return PosixKill(pid, PosixSigTerm) == 0;
+        }
+        catch
+        {
+            return false;
+        }
     }
 }

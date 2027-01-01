@@ -54,7 +54,7 @@ internal static class WindowsUtils
         }
     }
 
-    public static async Task RemoveTunDevice()
+    public static async Task RemoveTunDevice(CancellationToken cancellationToken = default)
     {
         const int errorNoSuchDevInst = unchecked((int)0xE000020B); // SetupAPI ERROR_NO_SUCH_DEVINST
         var tunNameList = new List<string> { "wintunsingbox_tun", "xray_tun" };
@@ -69,7 +69,11 @@ internal static class WindowsUtils
 
                 await Cli.Wrap(pnpUtilPath)
                     .WithArguments(["/remove-device", deviceId])
-                    .ExecuteAsync();
+                    .ExecuteAsync(cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
             }
             catch (CommandExecutionException ex) when (ex.ExitCode == errorNoSuchDevInst)
             {

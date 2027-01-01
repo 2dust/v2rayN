@@ -9,7 +9,8 @@ public class CoreAdminManager
     public static CoreAdminManager Instance => _instance.Value;
     private Config _config;
     private Func<bool, string, Task>? _updateFunc;
-    private int _linuxSudoPid = -1;
+    private readonly Lock _pidLock = new();
+    private readonly List<int> _linuxSudoPids = [];
     private const string _tag = "CoreAdminHandler";
 
     public async Task Init(Config config, Func<bool, string, Task> updateFunc)
@@ -60,18 +61,39 @@ public class CoreAdminManager
 
         await procService.StartAsync(AppManager.Instance.LinuxSudoPwd);
 
+        for (var i = 0; i < 5 && !procService.HasExited; i++)
+        {
+            await Task.Delay(50);
+        }
+
         if (procService is null or { HasExited: true })
         {
+            procService?.Dispose();
             throw new Exception(ResUI.FailedToRunCore);
         }
-        _linuxSudoPid = procService.Id;
+        lock (_pidLock)
+        {
+            _linuxSudoPids.Add(procService.Id);
+        }
 
         return procService;
     }
 
     public async Task KillProcessAsLinuxSudo()
     {
-        if (_linuxSudoPid < 0)
+        List<int> pidsToKill;
+        lock (_pidLock)
+        {
+            if (_linuxSudoPids.Count == 0)
+            {
+                return;
+            }
+            pidsToKill = [.. _linuxSudoPids];
+            _linuxSudoPids.Clear();
+        }
+
+        var alivePids = pidsToKill.Where(IsProcessAlive).ToList();
+        if (alivePids.Count == 0)
         {
             return;
         }
@@ -84,21 +106,38 @@ public class CoreAdminManager
             {
                 shFilePath = shFilePath.AppendQuotes();
             }
-            var arg = new List<string>() { "-c", $"sudo -S {shFilePath} {_linuxSudoPid}" };
-            var result = await Cli.Wrap(Global.LinuxBash)
-                .WithArguments(arg)
-                .WithStandardInputPipe(PipeSource.FromString(AppManager.Instance.LinuxSudoPwd))
-                .ExecuteBufferedAsync();
+            foreach (var pid in alivePids)
+            {
+                var arg = new List<string>() { "-c", $"sudo -S {shFilePath} {pid}" };
+                var result = await Cli.Wrap(Global.LinuxBash)
+                    .WithArguments(arg)
+                    .WithStandardInputPipe(PipeSource.FromString(AppManager.Instance.LinuxSudoPwd))
+                    .ExecuteBufferedAsync();
 
-            await UpdateFunc(false, result.StandardOutput.ToString());
-
-            await Task.Delay(1000); // Wait for a second to ensure the process is killed
+                await UpdateFunc(false, result.StandardOutput.ToString());
+            }
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
         }
+    }
 
-        _linuxSudoPid = -1;
+    private static bool IsProcessAlive(int pid)
+    {
+        try
+        {
+            using var proc = Process.GetProcessById(pid);
+            return !proc.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch
+        {
+            // Conservative fallback (e.g. permission denied reading a root process): assume alive.
+            return true;
+        }
     }
 }
