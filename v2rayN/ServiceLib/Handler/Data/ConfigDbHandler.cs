@@ -153,6 +153,7 @@ public static class ConfigDbHandler
             var profileItem = JsonUtils.DeepCopy(item);
             profileItem.IndexId = string.Empty;
             profileItem.Remarks = $"{item.Remarks}-clone";
+            profileItem.IsSub = false;
 
             if (profileItem.ConfigType == EConfigType.Custom)
             {
@@ -1901,7 +1902,8 @@ public static class ConfigDbHandler
         ProfileItem? activeProfile = null;
         if (isSub && subid.IsNotEmpty())
         {
-            lstOriSub = await ConfigDbQuery.ProfileItems(subid);
+            // Only the subscription's own servers are replaced; clones and servers added by hand stay as they are.
+            lstOriSub = (await ConfigDbQuery.ProfileItems(subid))?.Where(t => t.IsSub).ToList();
             activeProfile = lstOriSub?.FirstOrDefault(t => t.IndexId == CurrentConfig.IndexId);
         }
 
@@ -1971,7 +1973,8 @@ public static class ConfigDbHandler
         if (activeProfile != null)
         {
             var lstSub = await ConfigDbQuery.ProfileItems(subid);
-            var existItem = FindMatchedProfileItem(lstSub, activeProfile);
+            var existItem = FindMatchedProfileItem(lstSub?.Where(t => t.IsSub), activeProfile)
+                ?? FindMatchedProfileItem(lstSub, activeProfile);
             if (existItem != null)
             {
                 await ConfigTextHandler.SetDefaultServerIndex(existItem.IndexId);
@@ -1982,7 +1985,7 @@ public static class ConfigDbHandler
         if (lstOriSub != null)
         {
             var lstSub = await ConfigDbQuery.ProfileItems(subid);
-            foreach (var item in lstSub)
+            foreach (var item in lstSub.Where(t => t.IsSub))
             {
                 var existItem = FindMatchedProfileItem(lstOriSub, item);
                 if (existItem != null)
