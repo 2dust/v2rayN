@@ -385,21 +385,33 @@ public partial class StatusBarViewModel : MyReactiveObject
         await SetListenerType((ESysProxyType)SystemProxySelected);
     }
 
+    private CancellationTokenSource? _tunToggleCts;
+
     private async Task DoEnableTun()
     {
-        if (_config.TunModeItem.EnableTun == EnableTun)
+        var previousCts = Interlocked.Exchange(ref _tunToggleCts, null);
+        if (previousCts != null)
+        {
+            try
+            {
+                previousCts.Cancel();
+            }
+            catch { }
+        }
+
+        var targetEnableTun = EnableTun;
+        if (_config.TunModeItem.EnableTun == targetEnableTun)
         {
             return;
         }
 
-        _config.TunModeItem.EnableTun = EnableTun;
-
-        if (EnableTun && AllowEnableTun() == false)
+        if (targetEnableTun && AllowEnableTun() == false)
         {
             // When running as a non-administrator, reboot to administrator mode
             if (Utils.IsWindows())
             {
                 _config.TunModeItem.EnableTun = false;
+                EnableTun = false;
                 await AppManager.Instance.RebootAsAdmin();
                 return;
             }
@@ -409,11 +421,43 @@ public partial class StatusBarViewModel : MyReactiveObject
                 if (password.IsNullOrEmpty())
                 {
                     _config.TunModeItem.EnableTun = false;
+                    EnableTun = false;
                     return;
                 }
             }
         }
 
+        using var debounceCts = new CancellationTokenSource();
+        var replaced = Interlocked.Exchange(ref _tunToggleCts, debounceCts);
+        if (replaced != null)
+        {
+            try
+            {
+                replaced.Cancel();
+            }
+            catch { }
+        }
+
+        try
+        {
+            await Task.Delay(250, debounceCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        finally
+        {
+            Interlocked.CompareExchange(ref _tunToggleCts, null, debounceCts);
+        }
+
+        var finalEnableTun = EnableTun;
+        if (_config.TunModeItem.EnableTun == finalEnableTun)
+        {
+            return;
+        }
+
+        _config.TunModeItem.EnableTun = finalEnableTun;
         await ConfigTextHandler.SaveConfig();
         ReloadRequested.Publish();
     }

@@ -225,6 +225,8 @@ public static class ConfigTextHandler
         return config;
     }
 
+    private static readonly SemaphoreSlim _saveConfigLock = new(1, 1);
+
     /// <summary>
     /// Save the configuration to a file
     /// First writes to a temporary file, then replaces the original file
@@ -233,11 +235,13 @@ public static class ConfigTextHandler
     /// <returns>0 if successful, -1 if failed</returns>
     public static async Task<int> SaveConfig()
     {
+        await _saveConfigLock.WaitAsync();
+        string? tempPath = null;
         try
         {
             //save temp file
             var resPath = Utils.GetConfigPath(_configRes);
-            var tempPath = $"{resPath}_temp";
+            tempPath = $"{resPath}.{Guid.NewGuid():N}.tmp";
 
             var content = JsonUtils.Serialize(Config, true, true);
             if (content.IsNullOrEmpty())
@@ -248,11 +252,27 @@ public static class ConfigTextHandler
 
             //rename
             File.Move(tempPath, resPath, true);
+            tempPath = null;
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
             return -1;
+        }
+        finally
+        {
+            if (tempPath != null)
+            {
+                try
+                {
+                    if (File.Exists(tempPath))
+                    {
+                        File.Delete(tempPath);
+                    }
+                }
+                catch { }
+            }
+            _saveConfigLock.Release();
         }
 
         return 0;

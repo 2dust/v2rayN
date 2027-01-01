@@ -655,13 +655,19 @@ public partial class MainWindowViewModel : MyReactiveObject
 
     private bool _hasNextReloadJob = false;
     private readonly SemaphoreSlim _reloadSemaphore = new(1, 1);
+    private CancellationTokenSource? _reloadCts;
 
     public async Task Reload()
     {
-        //If there are unfinished reload job, marked with next job.
+        // If there is an unfinished reload job, mark a next job and cancel the in-flight wait.
         if (!await _reloadSemaphore.WaitAsync(0))
         {
             _hasNextReloadJob = true;
+            try
+            {
+                Volatile.Read(ref _reloadCts)?.Cancel();
+            }
+            catch { }
             return;
         }
 
@@ -670,6 +676,10 @@ public partial class MainWindowViewModel : MyReactiveObject
             _reloadSemaphore.Release();
             return;
         }
+
+        var reloadCts = new CancellationTokenSource();
+        Volatile.Write(ref _reloadCts, reloadCts);
+        var ct = reloadCts.Token;
 
         try
         {
@@ -682,24 +692,31 @@ public partial class MainWindowViewModel : MyReactiveObject
                     TabMainSelectedIndex = 0;
                 }
             });
+            var configSnapshot = JsonUtils.DeepCopy(_config) ?? _config;
             var profileItem = await ConfigTextHandler.GetDefaultServer();
             if (profileItem == null)
             {
                 NoticeManager.Instance.Enqueue(ResUI.CheckServerSettings);
                 return;
             }
-            var allResult = await CoreConfigContextBuilder.BuildAll(_config, profileItem);
+            var allResult = await CoreConfigContextBuilder.BuildAll(configSnapshot, profileItem);
             if (NoticeManager.Instance.NotifyValidatorResult(allResult.CombinedValidatorResult) && !allResult.Success)
             {
                 return;
             }
 
+            ct.ThrowIfCancellationRequested();
+
             await Task.Run(async () =>
             {
-                await LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context);
-                await SysProxyHandler.UpdateSysProxy(_config, false);
-                await Task.Delay(1000);
-            });
+                await LoadCore(allResult.MainResult.Context, allResult.PreSocksResult?.Context, ct);
+                ct.ThrowIfCancellationRequested();
+                await SysProxyHandler.UpdateSysProxy(configSnapshot, false);
+                await Task.Delay(1000, ct);
+            }, ct);
+
+            ct.ThrowIfCancellationRequested();
+
             RxSchedulers.MainThreadScheduler.Schedule(async () =>
             {
                 var result = await StatusBarViewModel.TestServerAvailability();
@@ -733,8 +750,14 @@ public partial class MainWindowViewModel : MyReactiveObject
 
             ReloadResult(showClashUI);
         }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer reload request; the finally block will immediately run the latest job.
+        }
         finally
         {
+            Interlocked.CompareExchange(ref _reloadCts, null, reloadCts);
+            reloadCts.Dispose();
             SetReloadEnabled(true);
             _reloadSemaphore.Release();
             //If there is a next reload job, execute it.
@@ -763,9 +786,9 @@ public partial class MainWindowViewModel : MyReactiveObject
         RxSchedulers.MainThreadScheduler.Schedule(() => BlReloadEnabled = enabled);
     }
 
-    private async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext)
+    private async Task LoadCore(CoreConfigContext? mainContext, CoreConfigContext? preContext, CancellationToken cancellationToken = default)
     {
-        await CoreManager.Instance.LoadCore(mainContext, preContext);
+        await CoreManager.Instance.LoadCore(mainContext, preContext, cancellationToken);
     }
 
     #endregion core job
