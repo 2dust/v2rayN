@@ -72,10 +72,12 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
                 _coreConfig.routing.rules.Add(finalRule);
             }
 
-            ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
-            ret.Success = true;
-            ret.Data = ApplyFinalConfigModifiers();
-            return ret;
+            var config = ApplyFinalConfigModifiers();
+            if (context.ForwardDnsToProfile && context.CoreVersion >= new SemanticVersion(26, 5, 9))
+            {
+                ForwardDnsQueries(config);
+            }
+            return CoreConfigHandler.FinalizeConfig(context, config);
         }
         catch (Exception ex)
         {
@@ -310,7 +312,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
 
     #endregion public gen function
 
-    private string ApplyFinalConfigModifiers()
+    private JsonObject ApplyFinalConfigModifiers()
     {
         ApplyOutboundBindInterface();
         ApplyOutboundSendThrough();
@@ -319,9 +321,7 @@ public partial class CoreConfigV2rayService(CoreConfigContext context)
 
         coreConfigObject = ApplyCustomOutboundReplace(coreConfigObject);
 
-        coreConfigObject = ApplyFullConfigTemplate(coreConfigObject);
-
-        return JsonUtils.Serialize(coreConfigObject);
+        return ApplyFullConfigTemplate(coreConfigObject);
     }
 
 }

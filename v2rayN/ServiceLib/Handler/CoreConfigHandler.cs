@@ -13,7 +13,11 @@ public static class CoreConfigHandler
         var result = new RetResult();
         var node = context.Node;
 
-        if (node.ConfigType == EConfigType.Custom)
+        if (context.CustomConfig is { } content)
+        {
+            result = new RetResult(true, string.Format(ResUI.SuccessfulConfiguration, ""), content);
+        }
+        else if (node.ConfigType == EConfigType.Custom)
         {
             result = node.CoreType switch
             {
@@ -33,6 +37,10 @@ public static class CoreConfigHandler
         {
             return result;
         }
+        if (result.Data is string { Length: 0 } && context.IsTunEnabled)
+        {
+            return new RetResult(false, ResUI.FailedGenDefaultConfiguration);
+        }
         if (fileName.IsNotEmpty() && result.Data != null)
         {
             await File.WriteAllTextAsync(fileName, result.Data.ToString());
@@ -40,6 +48,16 @@ public static class CoreConfigHandler
 
         return result;
     }
+
+    internal static string InvalidProperty(string property) => string.Format(ResUI.MsgInvalidProperty, property);
+
+    internal static RetResult FinalizeConfig(CoreConfigContext context, JsonObject config) =>
+        context.IsTunEnabled && !context.HasTunInbound(config)
+            ? new(false, InvalidProperty("inbounds (TUN)"))
+            : new(true, string.Format(ResUI.SuccessfulConfiguration, ""), JsonUtils.Serialize(config));
+
+    internal static string GetCustomConfigPath(string address) =>
+        File.Exists(address) ? address : Utils.GetConfigPath(address);
 
     private static async Task<RetResult> GenerateClientCustomConfig(ProfileItem node, string? fileName)
     {
@@ -58,11 +76,7 @@ public static class CoreConfigHandler
                 File.Delete(fileName);
             }
 
-            var addressFileName = node.Address;
-            if (!File.Exists(addressFileName))
-            {
-                addressFileName = Utils.GetConfigPath(addressFileName);
-            }
+            var addressFileName = GetCustomConfigPath(node.Address);
             if (!File.Exists(addressFileName))
             {
                 var message = $"{ResUI.FailedReadConfiguration}: {addressFileName}";

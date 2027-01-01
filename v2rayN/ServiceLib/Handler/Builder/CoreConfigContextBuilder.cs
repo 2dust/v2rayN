@@ -238,6 +238,40 @@ public class CoreConfigContextBuilder
         return context;
     }
 
+    // The local outbound connects to 127.0.0.1 using SOCKS5 without authentication.
+    private static (int? Port, JsonObject? Inbound) GetLocalSocks(JsonObject json, CoreConfigContext context, int? selected)
+    {
+        if (json["inbounds"] is not JsonArray inbounds)
+        {
+            return default;
+        }
+
+        var singBox = context.RunCoreType == ECoreType.sing_box;
+        (int? Port, JsonObject? Inbound) result = default;
+        foreach (var inbound in inbounds.OfType<JsonObject>())
+        {
+            if (context.InboundProtocol(inbound) is not ("socks" or "mixed")
+                || inbound["listen"]?.ToString() is not (null or "" or Global.Loopback or "localhost" or "0.0.0.0")
+                || !int.TryParse(inbound[singBox ? "listen_port" : "port"]?.ToString(), out var port)
+                || port is < 1 or > 65535 || (selected is not (null or 0) && selected != port))
+            {
+                continue;
+            }
+            if (singBox ? inbound["users"] is not (null or JsonArray { Count: 0 })
+                : inbound["settings"] is not (null or JsonObject)
+                    || inbound["settings"]?["auth"]?.ToString() is not (null or "" or "noauth"))
+            {
+                continue;
+            }
+            if (result.Port != null)
+            {
+                return default;
+            }
+            result = (port, inbound);
+        }
+        return result;
+    }
+
     /// <summary>
     ///     Builds the main <see cref="CoreConfigContext" /> for <paramref name="node" /> and, when
     ///     the main build succeeds, also builds the optional pre-socks context required for TUN
@@ -251,10 +285,103 @@ public class CoreConfigContextBuilder
             return new CoreConfigContextBuilderAllResult(mainResult, null);
         }
 
-        var preResult = await BuildPreSocksIfNeeded(mainResult.Context);
+        var context = mainResult.Context;
+        var port = context.Node.PreSocksPort;
+        JsonObject? experimental = null;
+        var usesDefaultCache = false;
+        var useProfileDns = false;
+        IReadOnlyList<IPAddress> upstreams = [];
+        if (context.Node.ConfigType == EConfigType.Custom
+            && context.RunCoreType is ECoreType.Xray or ECoreType.sing_box)
+        {
+            // A subscription refresh must not replace the config between inspection and launch.
+            var path = CoreConfigHandler.GetCustomConfigPath(context.Node.Address);
+            try
+            {
+                var content = await File.ReadAllTextAsync(path);
+                // Ambiguous keys can make the inspected listener differ from what the core uses.
+                var options = new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowDuplicateProperties = false };
+                var json = JsonNode.Parse(content, documentOptions: options) as JsonObject ?? throw new JsonException();
+                if (context.RunCoreType == ECoreType.sing_box)
+                {
+                    experimental = json["experimental"] as JsonObject;
+                    if (experimental?["cache_file"] is JsonObject cache && cache["enabled"]?.ToString() == "true")
+                    {
+                        var file = cache["path"]?.ToString().NullIfEmpty() ?? "cache.db";
+                        usesDefaultCache = string.Equals(Path.GetFullPath(file, Utils.GetBinConfigPath()),
+                            Utils.GetBinPath("cache.db"), context.IsLinux ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+                    }
+                }
+                var nativeTun = context.IsTunEnabled && context.HasTunInbound(json);
+                JsonObject? socks = null;
+                if (!nativeTun && (context.IsTunEnabled || port is > 0 and <= 65535))
+                {
+                    (var selectedPort, socks) = GetLocalSocks(json, context, port);
+                    if (context.IsTunEnabled)
+                    {
+                        port = selectedPort;
+                    }
+                }
+
+                (var modified, useProfileDns) = CustomProfileDns.Prepare(context, json, socks, nativeTun);
+                if (useProfileDns && context.IsTunEnabled)
+                {
+                    upstreams = CustomProfileDns.GetUpstreamAddresses(json["dns"]!["servers"] as JsonArray).Distinct().ToList();
+                }
+                context = context with { CustomConfig = modified ? json.ToJsonString() : content };
+                mainResult = mainResult with { Context = context };
+                if (nativeTun)
+                {
+                    return new(mainResult, null);
+                }
+            }
+            catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+            {
+                mainResult.ValidatorResult.Errors.Add(ResUI.ConfigurationFormatIncorrect);
+                return new(mainResult, null);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                mainResult.ValidatorResult.Errors.Add($"{ResUI.FailedReadConfiguration}: {path}");
+                return new(mainResult, null);
+            }
+        }
+        if (context.IsTunEnabled && context.Node.ConfigType == EConfigType.Custom
+            && context.RunCoreType != ECoreType.mihomo && port is not (> 0 and <= 65535))
+        {
+            mainResult.ValidatorResult.Errors.Add(CoreConfigHandler.InvalidProperty(ResUI.TbPreSocksPort));
+            return new(mainResult, null);
+        }
+
+        // Select the discovered port for this launch only, leaving the saved profile alone.
+        if (port != context.Node.PreSocksPort)
+        {
+            var selected = JsonUtils.DeepCopy(context.Node);
+            selected.PreSocksPort = port;
+            context = context with { Node = selected };
+        }
+        var preResult = await BuildPreSocksIfNeeded(context);
         if (preResult is null)
         {
             return new CoreConfigContextBuilderAllResult(mainResult, null);
+        }
+
+        if (useProfileDns || experimental != null)
+        {
+            // A delegated resolver owns its entire policy, including hosts and FakeIP.
+            var controller = (experimental?["clash_api"] as JsonObject)?["external_controller"]?.ToString();
+            preResult = preResult with
+            {
+                Context = preResult.Context with
+                {
+                    ProfileOwnsController = controller?.EndsWith($":{AppManager.Instance.StatePort2}", StringComparison.Ordinal) == true,
+                    ProfileUsesDefaultCache = usesDefaultCache,
+                    ForwardDnsToProfile = useProfileDns,
+                    ProfileDnsAddresses = upstreams,
+                    SimpleDnsItem = useProfileDns ? new() : preResult.Context.SimpleDnsItem,
+                    RawDnsItem = useProfileDns ? null : preResult.Context.RawDnsItem,
+                },
+            };
         }
 
         var resolvedMainResult = mainResult with

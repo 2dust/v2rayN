@@ -4,6 +4,24 @@ public partial class CoreConfigSingboxService
 {
     private void GenDns()
     {
+        if (context.ForwardDnsToProfile)
+        {
+            _coreConfig.dns = new()
+            {
+                servers = [new()
+                {
+                    tag = Global.SingboxRemoteDNSTag,
+                    type = "tcp",
+                    server = Global.Loopback,
+                    server_port = 53,
+                    detour = Global.ProxyTag,
+                }],
+                final = Global.SingboxRemoteDNSTag,
+                disable_cache = true,
+            };
+            return;
+        }
+
         try
         {
             var item = context.RawDnsItem;
@@ -139,6 +157,60 @@ public partial class CoreConfigSingboxService
                 fakeip.inet6_range = range6;
             }
             _coreConfig.dns.servers.Add(fakeip);
+        }
+    }
+
+    internal void ApplyDnsToProfile(JsonObject profile)
+    {
+        _coreConfig = new() { outbounds = [], route = new() { rules = [] } };
+        GenDns();
+        ConvertGeo2Ruleset();
+        var dns = ApplyCompatPatch()["dns"]?.DeepClone().AsObject() ?? throw new JsonException();
+        var route = profile["route"] ??= new JsonObject();
+        var outbounds = profile["outbounds"] as JsonArray ?? [];
+        var endpoints = profile["endpoints"] as JsonArray ?? [];
+        var final = route["final"]?.ToString() ?? Global.ProxyTag;
+        var candidates = outbounds.Concat(endpoints).OfType<JsonObject>().ToList();
+        var proxy = candidates.FirstOrDefault(o => o["tag"]?.ToString() == final)
+            ?? candidates.FirstOrDefault() ?? throw new JsonException();
+        // An empty direct outbound cannot be used as a sing-box detour.
+        var detour = proxy["type"]?.ToString() == "direct" ? null
+            : CustomProfileDns.EnsureTag(proxy, proxy.Parent!.AsArray(), "v2rayn-proxy");
+        var resolver = _coreConfig.route.default_domain_resolver?.server ?? Global.SingboxDirectDNSTag;
+        foreach (var server in dns["servers"]!.AsArray().OfType<JsonObject>()
+                     .Where(s => s["detour"]?.ToString() == Global.ProxyTag))
+        {
+            if (detour != null)
+            {
+                server["detour"] = detour;
+                continue;
+            }
+            server.Remove("detour");
+            if (Utils.IsDomain(server["server"]?.ToString()))
+            {
+                server["domain_resolver"] ??= context.RawDnsItem is { Enabled: true } ? resolver : Global.SingboxLocalDNSTag;
+            }
+        }
+        profile["dns"] = dns;
+        route["default_domain_resolver"] ??= resolver;
+
+        // DNS rules can reference geosite/geoip sets even if the profile has no route rules.
+        foreach (var set in _coreConfig.route.rule_set ?? [])
+        {
+            var sets = (route["rule_set"] ??= new JsonArray()).AsArray();
+            if (!sets.OfType<JsonObject>().Any(s => s["tag"]?.ToString() == set.tag))
+            {
+                sets.Add(JsonUtils.SerializeToNode(set));
+            }
+        }
+        foreach (var client in _coreConfig.http_clients ?? [])
+        {
+            var clients = (profile["http_clients"] ??= new JsonArray()).AsArray();
+            if (!clients.OfType<JsonObject>().Any(c => c["tag"]?.ToString() == client.tag))
+            {
+                client.detour = detour;
+                clients.Add(JsonUtils.SerializeToNode(client));
+            }
         }
     }
 

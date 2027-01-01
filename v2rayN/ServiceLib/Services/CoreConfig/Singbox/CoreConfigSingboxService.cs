@@ -57,11 +57,7 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
 
             ConvertGeo2Ruleset();
 
-            ret.Msg = string.Format(ResUI.SuccessfulConfiguration, "");
-            ret.Success = true;
-
-            ret.Data = ApplyFinalConfigModifiers();
-            return ret;
+            return CoreConfigHandler.FinalizeConfig(context, ApplyFinalConfigModifiers());
         }
         catch (Exception ex)
         {
@@ -248,7 +244,7 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
 
     #endregion public gen function
 
-    private string ApplyFinalConfigModifiers()
+    private JsonObject ApplyFinalConfigModifiers()
     {
         ApplyOutboundBindInterface();
         ApplyOutboundSendThrough();
@@ -257,9 +253,7 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
 
         coreConfigObject = ApplyCustomOutboundReplace(coreConfigObject);
 
-        coreConfigObject = ApplyFullConfigTemplate(coreConfigObject);
-
-        return JsonUtils.Serialize(coreConfigObject);
+        return ApplyFullConfigTemplate(coreConfigObject);
     }
 
 }

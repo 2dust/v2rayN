@@ -3,6 +3,17 @@ namespace ServiceLib.Tests.CoreConfig.V2ray;
 public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
 {
     [Test]
+    public async Task Tun_InterceptsDnsBeforeLookingUpProcesses()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, false);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        var rules = GenerateConfig(CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray)).routing.rules;
+        var dns = rules.FindIndex(r => r.inboundTag?.Contains("tun") == true && r.port == "53" && r.outboundTag == Global.DnsOutboundTag);
+        await (dns >= 0 && dns < rules.FindIndex(r => r.process?.Count > 0)).Should().BeTrue();
+    }
+
+    [Test]
     [Arguments(true)]
     [Arguments(false)]
     public async Task GenerateClientConfigContent_Tun_ShouldKeepRouteOnlyIndependentOfMixed(bool tunRouteOnly)

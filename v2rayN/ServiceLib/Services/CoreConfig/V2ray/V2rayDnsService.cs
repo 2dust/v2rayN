@@ -4,6 +4,23 @@ public partial class CoreConfigV2rayService
 {
     private void GenDns()
     {
+        if (context.ForwardDnsToProfile)
+        {
+            _coreConfig.dns = new JsonObject
+            {
+                ["servers"] = new JsonArray($"tcp://{Global.Loopback}:53"),
+                ["tag"] = Global.DnsTag,
+                ["disableCache"] = true,
+                ["useSystemHosts"] = false,
+            };
+            _coreConfig.routing.rules.Insert(0, new()
+            {
+                inboundTag = [Global.DnsTag],
+                outboundTag = Global.ProxyTag,
+            });
+            return;
+        }
+
         try
         {
             var item = context.RawDnsItem;
@@ -583,5 +600,79 @@ public partial class CoreConfigV2rayService
         happyEyeballs.prioritizeIPv6 = happyEyeballsItem.PrioritizeIPv6;
         happyEyeballs.interleave = happyEyeballsItem.Interleave;
         happyEyeballs.maxConcurrentTry = happyEyeballsItem.MaxConcurrentTry;
+    }
+
+    internal void ApplyDnsToProfile(JsonObject profile)
+    {
+        // Generate only DNS. Deserializing a custom profile into V2rayConfig would
+        // discard extension fields and copying generated routes would assume our tags.
+        _coreConfig = new() { outbounds = [], routing = new() { rules = [], domainStrategy = Global.AsIs } };
+        GenDns();
+        var dns = _coreConfig.dns ?? throw new JsonException();
+        profile["dns"] = dns;
+        if (_coreConfig.fakedns != null)
+        {
+            profile["fakedns"] ??= _coreConfig.fakedns;
+        }
+
+        var outbounds = profile["outbounds"]!.AsArray();
+        var candidates = outbounds.OfType<JsonObject>().Where(o => !CustomProfileDns.IsXrayDnsOutbound(o)).ToList();
+        var proxy = candidates.FirstOrDefault(o => o["tag"]?.ToString() == Global.ProxyTag) ?? candidates.FirstOrDefault();
+        if (proxy == null)
+        {
+            throw new JsonException();
+        }
+        var route = profile["routing"] ??= new JsonObject();
+        var rules = (route["rules"] ??= new JsonArray()).AsArray();
+        var inbounds = profile["inbounds"] as JsonArray ?? [];
+        var dnsTag = CustomProfileDns.UniqueTag(inbounds, dns["tag"]?.ToString().NullIfEmpty() ?? Global.DnsTag);
+        dns["tag"] = dnsTag;
+        // Keep upstream DNS (including plain port 53) out of client interception rules.
+        AddDnsRoute(dnsTag, proxy);
+        if (dns["servers"] is JsonArray servers)
+        {
+            var directServers = servers.OfType<JsonObject>().Where(s => s["tag"]?.ToString() == Global.DirectDnsTag).ToList();
+            if (directServers.Count > 0)
+            {
+                var directTag = CustomProfileDns.UniqueTag(inbounds, Global.DirectDnsTag);
+                foreach (var server in directServers)
+                {
+                    server["tag"] = directTag;
+                }
+                var direct = candidates.FirstOrDefault(o => o["tag"]?.ToString() == Global.DirectTag) ?? proxy;
+                AddDnsRoute(directTag, direct);
+            }
+        }
+
+        void AddDnsRoute(string tag, JsonObject outbound)
+        {
+            rules.Insert(0, new JsonObject
+            {
+                ["type"] = "field",
+                ["inboundTag"] = new JsonArray(tag),
+                ["outboundTag"] = CustomProfileDns.EnsureTag(outbound, outbounds, "v2rayn-proxy"),
+            });
+        }
+    }
+
+    private static void ForwardDnsQueries(JsonObject config)
+    {
+        // Pass the wire query to the profile, including HTTPS, TXT and other types
+        // that Xray's built-in IP resolver would otherwise answer with an empty reply.
+        foreach (var outbound in config["outbounds"]!.AsArray().OfType<JsonObject>()
+                     .Where(o => o["protocol"]?.ToString() == "dns" && o["tag"]?.ToString() == Global.DnsOutboundTag))
+        {
+            outbound["settings"] = new JsonObject
+            {
+                ["rewriteNetwork"] = "tcp",
+                ["rewriteAddress"] = Global.Loopback,
+                ["rewritePort"] = 53,
+                ["rules"] = new JsonArray(new JsonObject { ["action"] = "direct" }),
+            };
+            outbound["streamSettings"] = new JsonObject
+            {
+                ["sockopt"] = new JsonObject { ["dialerProxy"] = Global.ProxyTag },
+            };
+        }
     }
 }

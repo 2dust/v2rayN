@@ -23,5 +23,14 @@ public partial class CoreConfigSingboxService
                 store_fakeip = context.SimpleDnsItem.FakeIP == true
             };
         }
+
+        if (context.ProfileOwnsController)
+        {
+            _coreConfig.experimental.clash_api = null;
+        }
+        if (context.ProfileUsesDefaultCache && _coreConfig.experimental?.cache_file is { } cache)
+        {
+            cache.path = Utils.GetBinPath("sing-box-cache.db");
+        }
     }
 }

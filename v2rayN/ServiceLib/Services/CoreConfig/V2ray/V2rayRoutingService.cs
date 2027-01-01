@@ -14,25 +14,33 @@ public partial class CoreConfigV2rayService
                     _coreConfig.routing.rules.AddRange(tunRules);
                 }
                 var lstDirectExe = BuildRoutingDirectExe();
-                if (lstDirectExe.Count > 0)
+                if (context.ProfileDnsAddresses.Count > 0)
                 {
                     _coreConfig.routing.rules.Add(new()
                     {
+                        process = lstDirectExe,
+                        ip = context.ProfileDnsAddresses.Select(ip => ip.ToString()).ToList(),
                         port = "53",
-                        process = lstDirectExe,
-                        outboundTag = Global.DnsOutboundTag,
-                    });
-                    _coreConfig.routing.rules.Add(new()
-                    {
-                        process = lstDirectExe,
                         outboundTag = Global.DirectTag,
                     });
                 }
+                // Xray's DNS preflight uses a synthetic source socket with no owning process.
                 _coreConfig.routing.rules.Add(new()
                 {
                     inboundTag = ["tun"],
                     port = "53",
                     outboundTag = Global.DnsOutboundTag,
+                });
+                _coreConfig.routing.rules.Add(new()
+                {
+                    port = "53",
+                    process = lstDirectExe,
+                    outboundTag = Global.DnsOutboundTag,
+                });
+                _coreConfig.routing.rules.Add(new()
+                {
+                    process = lstDirectExe,
+                    outboundTag = Global.DirectTag,
                 });
             }
             if (_coreConfig.routing?.rules != null)
@@ -232,17 +240,12 @@ public partial class CoreConfigV2rayService
                 directExeSet.Add("xray/");
                 continue;
             }
-            foreach (var baseExeName in coreConfig.CoreExes)
+            var exePath = CoreInfoManager.Instance.GetCoreExecFile(coreConfig, out _);
+            if (!exePath.IsNullOrEmpty())
             {
-                //directExeSet.Add(Utils.GetExeName(baseExeName));
-                var exePath = CoreInfoManager.Instance.GetCoreExecFile(coreConfig, out _);
-                if (!exePath.IsNullOrEmpty())
-                {
-                    directExeSet.Add(exePath);
-                }
+                directExeSet.Add(exePath);
             }
         }
-        //directExeSet.Add("xray/");
         directExeSet.Add("self/");
 
         return directExeSet.ToList();

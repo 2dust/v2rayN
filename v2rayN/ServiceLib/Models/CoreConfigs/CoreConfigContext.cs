@@ -16,6 +16,19 @@ public record CoreConfigContext
     // Test ServerTestItem Map
     public Dictionary<string, string> ServerTestItemMap { get; init; } = new();
 
+    internal bool ProfileOwnsController { get; init; }
+    internal bool ProfileUsesDefaultCache { get; init; }
+    internal string? CustomConfig { get; init; }
+    internal bool ForwardDnsToProfile { get; init; }
+    internal IReadOnlyList<IPAddress> ProfileDnsAddresses { get; init; } = [];
+
+    internal string? InboundProtocol(JsonObject inbound) => RunCoreType == ECoreType.sing_box
+        ? inbound["type"]?.ToString()
+        : inbound["protocol"]?.ToString().ToLowerInvariant();
+
+    internal bool HasTunInbound(JsonObject config) => config["inbounds"] is JsonArray inbounds
+        && inbounds.OfType<JsonObject>().Any(i => InboundProtocol(i) == "tun");
+
     // TUN Compatibility
     public bool IsTunEnabled { get; init; } = false;
     public HashSet<string> ProtectDomainList { get; init; } = [];

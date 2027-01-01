@@ -157,6 +157,7 @@ public partial class CoreConfigSingboxService
             fullConfigTemplateObject["endpoints"] = customEndpointsNode;
         }
 
+        CustomProfileDns.ApplyTemplateDns(context, fullConfigTemplateObject, coreConfigObject);
         return fullConfigTemplateObject;
     }
 

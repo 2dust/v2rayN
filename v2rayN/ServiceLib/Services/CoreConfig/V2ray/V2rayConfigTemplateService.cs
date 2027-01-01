@@ -230,6 +230,7 @@ public partial class CoreConfigV2rayService
 
         fullConfigTemplateObject["outbounds"] = customOutboundsNode;
 
+        CustomProfileDns.ApplyTemplateDns(context, fullConfigTemplateObject, coreConfigObject);
         return fullConfigTemplateObject;
     }
 

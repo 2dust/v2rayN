@@ -13,7 +13,11 @@ public partial class CoreConfigSingboxService
             var dialDnsStrategy = GetDefaultDomainResolverStrategy();
 
             var rawDNSItem = context.RawDnsItem;
-            if (rawDNSItem is { Enabled: true })
+            if (context.ForwardDnsToProfile)
+            {
+                defaultDomainResolverTag = Global.SingboxRemoteDNSTag;
+            }
+            else if (rawDNSItem is { Enabled: true })
             {
                 defaultDomainResolverTag = Global.SingboxLocalDNSTag;
             }
@@ -67,6 +71,16 @@ public partial class CoreConfigSingboxService
                 var lstDirectExe = BuildRoutingDirectExe();
                 if (lstDirectExe.Count > 0)
                 {
+                    if (context.ProfileDnsAddresses.Count > 0)
+                    {
+                        _coreConfig.route.rules.Add(new()
+                        {
+                            process_path = lstDirectExe,
+                            ip_cidr = context.ProfileDnsAddresses.Select(ip => ToSingleAddressPrefix(ip.ToString())).ToList(),
+                            port = [53],
+                            outbound = Global.DirectTag,
+                        });
+                    }
                     _coreConfig.route.rules.Add(new()
                     {
                         port = [53],
@@ -381,10 +395,6 @@ public partial class CoreConfigSingboxService
             {
                 continue;
             }
-            //foreach (var baseExeName in coreConfig.CoreExes)
-            //{
-            //    directExeSet.Add(Utils.GetExeName(baseExeName));
-            //}
             var exePath = CoreInfoManager.Instance.GetCoreExecFile(coreConfig, out _);
             if (!exePath.IsNullOrEmpty())
             {
