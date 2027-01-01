@@ -1648,7 +1648,7 @@
     <value>الاستعلام المتوازي</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>تُستدعى افتراضيًا أثناء التوجيه للتحليل فقط</value>
+    <value>للاتصالات المباشرة. عند حجب DoH، اختر عنوان IP فقط لاستخدام UDP غير المشفر أو أدخل عنوان DNS المحلي.</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
     <value>تُستدعى افتراضيًا أثناء التوجيه للتحليل فقط؛ تأكد من أن الخادم البعيد يمكنه الوصول إلى DNS هذا</value>

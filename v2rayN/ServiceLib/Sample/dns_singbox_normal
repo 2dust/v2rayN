@@ -2,14 +2,15 @@
   "servers": [
     {
       "tag": "remote",
-      "type": "tcp",
-      "server": "8.8.8.8",
+      "type": "https",
+      "path": "/dns-query",
+      "server": "dns.quad9.net",
       "detour": "proxy"
     },
     {
       "tag": "local",
-      "type": "udp",
-      "server": "223.5.5.5"
+      "type": "https",
+      "server": "9.9.9.9"
     }
   ],
   "rules": [

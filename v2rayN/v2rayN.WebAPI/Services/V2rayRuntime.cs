@@ -263,9 +263,6 @@ public sealed partial class V2rayRuntime(
             await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
         }, cancellationToken);
         await ConfigDbHandler.InitBuiltinDNS();
-        await BuiltinDnsProfileBootstrap.EnsureAsync(
-            async () => await ConfigDbQuery.DNSItems() ?? [],
-            ConfigDbHandler.SaveDNSItems);
         await ConfigDbHandler.InitBuiltinFullConfigTemplate();
         // Keep startup aligned with Desktop's StatusBarViewModel, including when a
         // restored Desktop database already has routing rows.

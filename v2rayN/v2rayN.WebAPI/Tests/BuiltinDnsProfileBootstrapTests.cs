@@ -1,4 +1,4 @@
-using v2rayN.WebAPI.Services;
+using ServiceLib.Helper;
 
 namespace v2rayN.WebAPI.Tests;
 
@@ -50,6 +50,33 @@ public class BuiltinDnsProfileBootstrapTests
         await AssertBuiltinPair(result.Rows);
         await result.SavedTypes.Count.Should().BeEqualTo(0);
         await (result.Rows[0] == xray && result.Rows[1] == singbox).Should().BeTrue();
+    }
+
+    [Test]
+    [NotInParallel]
+    public async Task StartupPreservesTunOnlyDnsAndRestoresMissingProfiles()
+    {
+        var db = SQLiteHelper.Instance;
+        db.CreateTable<DNSItem>();
+        var before = (await ConfigDbQuery.DNSItems())!.Select(row => row.Id).ToHashSet();
+        var item = Existing(ECoreType.Xray, Guid.NewGuid().ToString(), "tun only", enabled: true);
+        item.NormalDNS = null;
+        item.TunDNS = """{"servers":["https://9.9.9.9/dns-query"]}""";
+        try
+        {
+            await db.InsertAsync(item);
+            await ConfigDbHandler.InitBuiltinDNS();
+            var rows = (await ConfigDbQuery.DNSItems())!;
+            await rows.Single(row => row.Id == item.Id).Enabled.Should().BeTrue();
+            await rows.Any(row => row.CoreType == ECoreType.sing_box).Should().BeTrue();
+        }
+        finally
+        {
+            foreach (var row in (await ConfigDbQuery.DNSItems())!.Where(row => !before.Contains(row.Id)))
+            {
+                await db.DeleteAsync(row);
+            }
+        }
     }
 
     private static async Task<(List<DNSItem> Rows, List<ECoreType> SavedTypes)> Ensure(List<DNSItem> initial)

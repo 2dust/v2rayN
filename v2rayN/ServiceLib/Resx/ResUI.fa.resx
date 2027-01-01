@@ -1591,7 +1591,7 @@
     <value>DNS راه‌انداز (Bootstrap)</value>
   </data>
   <data name="TbBootstrapDNSTips" xml:space="preserve">
-    <value>دامنه‌ی سرورهای DNS را resolve می‌کند؛ باید IP باشد</value>
+    <value>برای پیدا کردن آدرس سرورهای DNS، یک IP یا نشانی DoH با IP وارد کنید.</value>
   </data>
   <data name="menuFastRealPing" xml:space="preserve">
     <value>تست تأخیر واقعی</value>
@@ -1654,10 +1654,10 @@
     <value>کوئری موازی</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>به طور پیش‌فرض فقط هنگام مسیریابی برای resolve فراخوانی می‌شود</value>
+    <value>برای مسیر مستقیم است. اگر DoH مسدود بود، برای UDP بدون رمزگذاری یک IP ساده انتخاب کنید یا IP سرور DNS محلی خود را وارد کنید.</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
-    <value>به طور پیش‌فرض فقط هنگام مسیریابی برای resolve فراخوانی می‌شود؛ مطمئن شوید سرور راه دور به این DNS دسترسی دارد</value>
+    <value>Quad9 و Cloudflare Security دامنه‌های مخرب را می‌بندند. AdGuard و Control D p2 تبلیغات را مسدود می‌کنند. Family محتوای بزرگسالان را محدود می‌کند.</value>
   </data>
   <data name="TbDirectResolveStrategyTips" xml:space="preserve">
     <value>اگر تنظیم نشده یا "AsIs" باشد، resolve با DNS سیستم انجام می‌شود؛ در غیر این صورت از ماژول DNS داخلی استفاده می‌شود.</value>

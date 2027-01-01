@@ -1618,7 +1618,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Requête parallèle</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>Par défaut, utilisé uniquement lors du routage pour la résolution.</value>
+    <value>Pour les connexions directes. Si le DoH est bloqué, choisissez une adresse IP seule pour utiliser UDP sans chiffrement ou saisissez l’adresse de votre DNS local.</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
     <value>Par défaut, invoqué uniquement au routage pour la résolution. Vérifiez que le serveur distant peut joindre ce DNS.</value>

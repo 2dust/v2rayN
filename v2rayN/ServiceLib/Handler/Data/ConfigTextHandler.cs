@@ -150,6 +150,8 @@ public static class ConfigTextHandler
         config.SimpleDNSItem.FakeIPv6 ??= false;
         config.SimpleDNSItem.FakeIPv6Range ??= Global.FakeIPv6Ranges.First();
         config.SimpleDNSItem.GlobalFakeIp ??= true;
+        config.SimpleDNSItem.DirectDNS ??= Global.DomainDirectDNSAddress.First();
+        config.SimpleDNSItem.RemoteDNS ??= Global.DomainRemoteDNSAddress.First();
         config.SimpleDNSItem.BootstrapDNS ??= Global.DomainPureIPDNSAddress.FirstOrDefault();
         config.SimpleDNSItem.ServeStale ??= false;
         config.SimpleDNSItem.ParallelQuery ??= false;

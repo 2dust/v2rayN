@@ -1588,7 +1588,7 @@
     <value>Bootstrap DNS</value>
   </data>
   <data name="TbBootstrapDNSTips" xml:space="preserve">
-    <value>解析 DNS 服务器域名，需指定为 IP</value>
+    <value>解析 DNS 服务器域名，请使用 IP 地址或带 IP 地址的 DoH 链接。</value>
   </data>
   <data name="menuFastRealPing" xml:space="preserve">
     <value>一键测试真连接延迟</value>
@@ -1648,10 +1648,10 @@
     <value>并行查询</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>默认仅在路由阶段被调用解析</value>
+    <value>用于直连流量。若 DoH 被阻断，可选择纯 IP 使用未加密的 UDP，或输入本地 DNS 地址。</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
-    <value>默认仅在路由阶段被调用解析；请确保远程服务器可访问该 DNS</value>
+    <value>Quad9 和 Cloudflare Security 拦截恶意域名，AdGuard 和 Control D p2 拦截广告，Family 限制成人内容。</value>
   </data>
   <data name="TbDirectResolveStrategyTips" xml:space="preserve">
     <value>当未选择或 "AsIs" 时，使用系统 DNS 进行解析；否则，使用内部 DNS 模块解析。</value>

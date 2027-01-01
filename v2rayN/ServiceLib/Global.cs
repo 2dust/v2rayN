@@ -494,55 +494,52 @@ public class Global
         ""
     ];
 
-    public static readonly List<string> DomainDirectDNSAddress =
-    [
-        "119.29.29.29",
-        "223.5.5.5",
-        "119.29.29.29,223.5.5.5,https://doh.pub/dns-query",
-        "https://doh.pub/dns-query",
-        "https://dns.alidns.com/dns-query",
-        "https://doh.pub/dns-query,https://dns.alidns.com/dns-query",
-        "localhost"
-    ];
-
-    public static readonly List<string> DomainRemoteDNSAddress =
-    [
-        "https://cloudflare-dns.com/dns-query",
-        "https://dns.google/dns-query",
-        "https://cloudflare-dns.com/dns-query,https://dns.google/dns-query,8.8.8.8",
-        "https://dns.cloudflare.com/dns-query",
-        "https://doh.dns.sb/dns-query",
-        "https://doh.opendns.com/dns-query",
-        "https://common.dot.dns.yandex.net/dns-query",
-        "https://1.1.1.1/dns-query",
-        "https://8.8.8.8/dns-query",
-        "https://1.1.1.1/dns-query,https://8.8.8.8/dns-query",
-        "8.8.8.8",
-        "1.1.1.1",
-        "185.222.222.222",
-        "208.67.222.222",
-        "77.88.8.8"
-    ];
-
+    // Bootstrap must work without resolving its own server. Control D selects
+    // the policy by path on its HTTPS endpoint, not by its plain DNS addresses.
     public static readonly List<string> DomainPureIPDNSAddress =
     [
-        "119.29.29.29",
-        "223.5.5.5",
-        "localhost"
+        "https://9.9.9.9/dns-query",
+        "https://149.112.112.112/dns-query",
+        "https://94.140.14.14/dns-query",
+        "https://94.140.14.15/dns-query",
+        "https://76.76.2.11/p2",
+        "https://76.76.2.11/family",
+        "https://1.1.1.2/dns-query",
+        "https://1.1.1.3/dns-query",
     ];
 
+    public static readonly List<string> DomainDirectDNSAddress =
+    [
+        .. DomainPureIPDNSAddress,
+        // Plain DNS is an explicit choice for networks that block encrypted DNS.
+        "9.9.9.9",
+        "149.112.112.112",
+        "94.140.14.14",
+        "94.140.14.15",
+        "76.76.2.2",
+        "76.76.2.4",
+        "1.1.1.2",
+        "1.1.1.3",
+        "localhost",
+    ];
+
+    // Xray routes HTTPS through the proxy. Its encrypted +local modes bypass routing.
+    public static readonly List<string> DomainRemoteDNSAddress =
+    [
+        "https://dns.quad9.net/dns-query",
+        "https://dns.adguard-dns.com/dns-query",
+        "https://family.adguard-dns.com/dns-query",
+        "https://freedns.controld.com/p2",
+        "https://freedns.controld.com/family",
+        "https://security.cloudflare-dns.com/dns-query",
+        "https://family.cloudflare-dns.com/dns-query",
+    ];
+
+    // Subscription pre-resolution remains opt-in.
     public static readonly List<string> DomainDNS4PreResolveAddress =
     [
         "",
-        "https://doh.pub/dns-query",
-        "https://dns.alidns.com/dns-query",
-        "119.29.29.29",
-        "223.5.5.5",
-        "localhost",
-        "https://cloudflare-dns.com/dns-query",
-        "https://dns.google/dns-query",
-        "8.8.8.8",
-        "1.1.1.1",
+        .. DomainPureIPDNSAddress,
     ];
 
     public static readonly List<LanguageOption> LanguageOptions =

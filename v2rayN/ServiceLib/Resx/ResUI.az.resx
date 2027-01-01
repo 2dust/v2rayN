@@ -1642,7 +1642,7 @@ Təyin edildikdə sertifikat sabitlənəcək və "Təhlükəsiz olmayan əlaqəy
     <value>Paralel sorğu</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>Standart olaraq yalnız marşrutlaşdırma zamanı həll üçün çağırılır</value>
+    <value>Birbaşa bağlantılar üçün istifadə edilir. DoH bloklandıqda şifrələnməmiş UDP üçün yalnız IP ünvanı seçin və ya yerli DNS ünvanını daxil edin.</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
     <value>Standart olaraq yalnız marşrutlaşdırma zamanı həll üçün çağırılır; uzaq serverin bu DNS-ə çata bildiyinə əmin olun</value>

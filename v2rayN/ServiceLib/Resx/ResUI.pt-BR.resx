@@ -1651,7 +1651,7 @@ A ação "Obter certificado" pode falhar se for usado um certificado autoassinad
     <value>Consulta paralela</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>Por padrão, usado somente na resolução durante o roteamento</value>
+    <value>Para conexões diretas. Se o DoH estiver bloqueado, selecione um IP sem prefixo para usar UDP sem criptografia ou informe o endereço do DNS local.</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
     <value>Por padrão, usado somente na resolução durante o roteamento; verifique se o servidor remoto consegue acessar este DNS</value>

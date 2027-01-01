@@ -1,6 +1,6 @@
-namespace v2rayN.WebAPI.Services;
+namespace ServiceLib.Handler.Data;
 
-internal static class BuiltinDnsProfileBootstrap
+public static class BuiltinDnsProfileBootstrap
 {
     private static readonly (ECoreType CoreType, string Remarks)[] BuiltinProfiles =
     [
@@ -30,8 +30,6 @@ internal static class BuiltinDnsProfileBootstrap
             {
                 throw new IOException($"The built-in {coreType} DNS profile could not be created.");
             }
-
-            existing = [.. existing, item];
         }
     }
 }

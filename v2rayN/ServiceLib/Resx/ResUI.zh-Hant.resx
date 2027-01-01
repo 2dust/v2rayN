@@ -1588,7 +1588,7 @@
     <value>Bootstrap DNS</value>
   </data>
   <data name="TbBootstrapDNSTips" xml:space="preserve">
-    <value>解析 DNS 伺服器網域名稱,需指定為 IP</value>
+    <value>解析 DNS 伺服器網域名稱，請使用 IP 位址或包含 IP 位址的 DoH 網址。</value>
   </data>
   <data name="menuFastRealPing" xml:space="preserve">
     <value>一鍵測試真連線延遲</value>
@@ -1648,10 +1648,10 @@
     <value>並行查詢</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>預設僅在路由期間進行解析時調用</value>
+    <value>用於直連流量。若 DoH 遭封鎖，可選擇純 IP 使用未加密的 UDP，或輸入本機 DNS 位址。</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
-    <value>預設僅在路由期間進行解析時調用；請確保遠端伺服器能連線至此 DNS</value>
+    <value>Quad9 和 Cloudflare Security 封鎖惡意網域，AdGuard 和 Control D p2 封鎖廣告，Family 限制成人內容。</value>
   </data>
   <data name="TbDirectResolveStrategyTips" xml:space="preserve">
     <value>若未設定或為 "AsIs"，使用系統 DNS 解析；否則將使用內建 DNS 模組。</value>

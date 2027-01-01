@@ -1624,7 +1624,7 @@ Tindakan "Ambil sertifikat" mungkin gagal jika sertifikat self-signed digunakan 
     <value>Kueri paralel (Parallel Query)</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>Secara default, hanya dipanggil saat routing untuk keperluan resolusi.</value>
+    <value>Untuk lalu lintas langsung. Jika DoH diblokir, pilih alamat IP saja untuk UDP tanpa enkripsi atau masukkan alamat DNS lokal.</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
     <value>Secara default, hanya dipanggil saat routing untuk keperluan resolusi. Pastikan server remote dapat mengakses DNS ini.</value>

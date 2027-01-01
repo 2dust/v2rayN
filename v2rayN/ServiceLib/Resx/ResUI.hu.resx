@@ -1621,7 +1621,7 @@ The "Get Certificate" action may fail if a self-signed certificate is used or if
     <value>Parallel Query</value>
   </data>
   <data name="TbDomesticDNSTips" xml:space="preserve">
-    <value>By default, invoked only during routing for resolution</value>
+    <value>Közvetlen kapcsolatokhoz. Ha a DoH le van tiltva, válasszon egyszerű IP-címet a titkosítatlan UDP-hez, vagy adja meg a helyi DNS címét.</value>
   </data>
   <data name="TbRemoteDNSTips" xml:space="preserve">
     <value>By default, invoked only during routing for resolution; ensure the remote server can reach this DNS</value>

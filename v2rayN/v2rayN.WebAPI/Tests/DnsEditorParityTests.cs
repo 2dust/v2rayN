@@ -71,6 +71,9 @@ public class DnsEditorParityTests
         await options.Dns.DomainStrategies4Freedom.SequenceEqual(Global.DomainStrategy).Should().BeTrue();
         await options.Dns.DomainStrategies4Singbox.SequenceEqual(Global.DomainStrategies4Sbox).Should().BeTrue();
         await options.Dns.DomainDnsAddresses.SequenceEqual(Global.DomainPureIPDNSAddress).Should().BeTrue();
+        await options.Dns.DirectDnsAddresses.SequenceEqual(Global.DomainDirectDNSAddress).Should().BeTrue();
+        await options.Dns.BootstrapDnsAddresses.SequenceEqual(Global.DomainPureIPDNSAddress).Should().BeTrue();
+        await options.Dns.RemoteDnsAddresses.SequenceEqual(Global.DomainRemoteDNSAddress).Should().BeTrue();
     }
 
     [Test]
@@ -124,6 +127,14 @@ public class DnsEditorParityTests
         await xray.TunDNS.Should().BeEqualTo(EmbedUtils.GetEmbedText(Global.DNSV2rayNormalFileName));
         await singbox.NormalDNS.Should().BeEqualTo(EmbedUtils.GetEmbedText(Global.DNSSingboxNormalFileName));
         await singbox.TunDNS.Should().BeEqualTo(EmbedUtils.GetEmbedText(Global.TunSingboxDNSFileName));
+        foreach (var template in new[] { singbox.NormalDNS, singbox.TunDNS })
+        {
+            var servers = JsonNode.Parse(template)!["servers"]!.AsArray();
+            var remote = servers.Single(s => s!["detour"]?.ToString() == Global.ProxyTag)!;
+            await remote["type"]!.ToString().Should().BeEqualTo("https");
+            await remote["path"]!.ToString().Should().BeEqualTo("/dns-query");
+            await remote["server"]!.ToString().Should().BeEqualTo("dns.quad9.net");
+        }
         await string.IsNullOrWhiteSpace(xray.NormalDNS).Should().BeFalse();
         await string.IsNullOrWhiteSpace(singbox.TunDNS).Should().BeFalse();
     }

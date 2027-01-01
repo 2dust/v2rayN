@@ -3,6 +3,45 @@ namespace ServiceLib.Tests.CoreConfig.Singbox;
 public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
 {
     [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task BuiltInDns_DirectTransportDoesNotChangeBootstrap(bool plainDomestic)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.SimpleDNSItem = ConfigDbHandler.InitBuiltinSimpleDNS();
+        if (plainDomestic)
+        {
+            config.SimpleDNSItem.DirectDNS = "9.9.9.9";
+        }
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box);
+        var servers = GenerateConfig(context).dns!.servers;
+        await servers.Single(s => s.tag == Global.SingboxDirectDNSTag).type.Should().BeEqualTo(plainDomestic ? "udp" : "https");
+        await servers.Single(s => s.tag == Global.SingboxLocalDNSTag).type.Should().BeEqualTo("https");
+    }
+
+    [Test]
+    public async Task RemotePresets_KeepTransportPathAndProxyWithoutAddingFallbackServers()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.SimpleDNSItem = ConfigDbHandler.InitBuiltinSimpleDNS();
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        foreach (var preset in Global.DomainRemoteDNSAddress)
+        {
+            config.SimpleDNSItem.RemoteDNS = preset;
+            var expected = new Uri(preset);
+            var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box);
+            var remote = GenerateConfig(context).dns!.servers.Single(s => s.tag.StartsWith(Global.SingboxRemoteDNSTagPrefix));
+            await remote.detour.Should().BeEqualTo(Global.ProxyTag);
+            await remote.type.Should().BeEqualTo(expected.Scheme);
+            await remote.server.Should().BeEqualTo(expected.Host);
+            await remote.path.Should().BeEqualTo(expected.PathAndQuery);
+        }
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_BootstrapDNS_ShouldConfigurePureIPResolver()
     {
         var bootstrapDns = "8.8.8.8";

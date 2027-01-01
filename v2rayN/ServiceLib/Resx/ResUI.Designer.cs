@@ -3475,7 +3475,7 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
-        ///   查找类似 By default, invoked only during routing for resolution 的本地化字符串。
+        ///   查找类似 Used for direct traffic. If DoH is blocked, select a bare IP for unencrypted UDP or enter your local DNS address. 的本地化字符串。
         /// </summary>
         public static string TbDomesticDNSTips {
             get {
@@ -4123,7 +4123,7 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
-        ///   查找类似 By default, invoked only during routing for resolution; ensure the remote server can reach this DNS 的本地化字符串。
+        ///   查找类似 Quad9 and Cloudflare Security block threats. AdGuard and Control D p2 block ads. Family filters adult content. 的本地化字符串。
         /// </summary>
         public static string TbRemoteDNSTips {
             get {
