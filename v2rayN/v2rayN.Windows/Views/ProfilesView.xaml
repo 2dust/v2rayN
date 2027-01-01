@@ -366,6 +366,18 @@
                         ExName="TodayDown"
                         Header="{x:Static resx:ResUI.LvTodayDownloadDataAmount}" />
                     <base:MyDGTextColumn
+                        x:Name="colLast30DaysUp"
+                        Width="100"
+                        Binding="{Binding Last30DaysUp}"
+                        ExName="Last30DaysUp"
+                        Header="{x:Static resx:ResUI.LvLast30DaysUploadDataAmount}" />
+                    <base:MyDGTextColumn
+                        x:Name="colLast30DaysDown"
+                        Width="100"
+                        Binding="{Binding Last30DaysDown}"
+                        ExName="Last30DaysDown"
+                        Header="{x:Static resx:ResUI.LvLast30DaysDownloadDataAmount}" />
+                    <base:MyDGTextColumn
                         x:Name="colTotalUp"
                         Width="100"
                         Binding="{Binding TotalUp}"

@@ -754,6 +754,24 @@ namespace ServiceLib.Resx {
         }
         
         /// <summary>
+        ///   查找类似 30-day download traffic 的本地化字符串。
+        /// </summary>
+        public static string LvLast30DaysDownloadDataAmount {
+            get {
+                return ResourceManager.GetString("LvLast30DaysDownloadDataAmount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   查找类似 30-day upload traffic 的本地化字符串。
+        /// </summary>
+        public static string LvLast30DaysUploadDataAmount {
+            get {
+                return ResourceManager.GetString("LvLast30DaysUploadDataAmount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   查找类似 Total download traffic 的本地化字符串。
         /// </summary>
         public static string LvTotalDownloadDataAmount {

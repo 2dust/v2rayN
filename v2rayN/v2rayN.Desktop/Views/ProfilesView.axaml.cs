@@ -362,10 +362,23 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
 
     #region UI
 
+    private static bool IsStatisticsColumn(string? name) =>
+        (name != null)
+        && (name.StartsWith("to", StringComparison.CurrentCultureIgnoreCase)
+            || name.StartsWith("Last30Days", StringComparison.OrdinalIgnoreCase));
+
     private void RestoreUI()
     {
         try
         {
+            foreach (var col in lstProfiles.Columns)
+            {
+                if (IsStatisticsColumn(col.Tag as string))
+                {
+                    col.IsVisible = _config.GuiItem.EnableStatistics;
+                }
+            }
+
             var lvColumnItem = _config.UiItem.MainColumnItem.OrderBy(t => t.Index).ToList();
             var displayIndex = 0;
             foreach (var item in lvColumnItem)
@@ -387,7 +400,7 @@ public partial class ProfilesView : ReactiveUserControl<ProfilesViewModel>
                             item2.Width = new DataGridLength(item.Width, DataGridLengthUnitType.Pixel);
                             item2.DisplayIndex = displayIndex++;
                         }
-                        if (item.Name.StartsWith("to", StringComparison.CurrentCultureIgnoreCase))
+                        if (IsStatisticsColumn(item.Name))
                         {
                             item2.IsVisible = _config.GuiItem.EnableStatistics;
                         }

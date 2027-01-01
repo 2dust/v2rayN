@@ -822,6 +822,8 @@ public static class ConfigDbHandler
                               IpInfo = t33?.IpInfo ?? string.Empty,
                               TodayDown = (t22?.TodayDown ?? 0).ToString("D16"),
                               TodayUp = (t22?.TodayUp ?? 0).ToString("D16"),
+                              Last30DaysDown = (t22?.Last30DaysDown ?? 0).ToString("D16"),
+                              Last30DaysUp = (t22?.Last30DaysUp ?? 0).ToString("D16"),
                               TotalDown = (t22?.TotalDown ?? 0).ToString("D16"),
                               TotalUp = (t22?.TotalUp ?? 0).ToString("D16"),
                           }).ToList();
@@ -844,6 +846,8 @@ public static class ConfigDbHandler
                 EServerColName.SubRemarks => lstProfile.OrderBy(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderBy(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderBy(t => t.TodayUp).ToList(),
+                EServerColName.Last30DaysDown => lstProfile.OrderBy(t => t.Last30DaysDown).ToList(),
+                EServerColName.Last30DaysUp => lstProfile.OrderBy(t => t.Last30DaysUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderBy(t => t.TotalDown).ToList(),
                 EServerColName.TotalUp => lstProfile.OrderBy(t => t.TotalUp).ToList(),
                 _ => lstProfile
@@ -865,6 +869,8 @@ public static class ConfigDbHandler
                 EServerColName.SubRemarks => lstProfile.OrderByDescending(t => t.SubRemarks).ToList(),
                 EServerColName.TodayDown => lstProfile.OrderByDescending(t => t.TodayDown).ToList(),
                 EServerColName.TodayUp => lstProfile.OrderByDescending(t => t.TodayUp).ToList(),
+                EServerColName.Last30DaysDown => lstProfile.OrderByDescending(t => t.Last30DaysDown).ToList(),
+                EServerColName.Last30DaysUp => lstProfile.OrderByDescending(t => t.Last30DaysUp).ToList(),
                 EServerColName.TotalDown => lstProfile.OrderByDescending(t => t.TotalDown).ToList(),
                 EServerColName.TotalUp => lstProfile.OrderByDescending(t => t.TotalUp).ToList(),
                 _ => lstProfile

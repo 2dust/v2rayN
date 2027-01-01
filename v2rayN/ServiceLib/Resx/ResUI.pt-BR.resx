@@ -195,6 +195,12 @@
   <data name="LvTodayUploadDataAmount" xml:space="preserve">
     <value>Upload de hoje</value>
   </data>
+  <data name="LvLast30DaysDownloadDataAmount" xml:space="preserve">
+    <value>Download (30 dias)</value>
+  </data>
+  <data name="LvLast30DaysUploadDataAmount" xml:space="preserve">
+    <value>Upload (30 dias)</value>
+  </data>
   <data name="LvTotalDownloadDataAmount" xml:space="preserve">
     <value>Download total</value>
   </data>

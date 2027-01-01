@@ -246,6 +246,17 @@ public class ParityValidationTests
         await reloaded.ProxyDetour.Should().BeEqualTo("upstream");
     }
 
+    [Test]
+    public async Task ProfileViewExposesLast30DaysTrafficAndSupportsSorting()
+    {
+        await (typeof(ProfileView).GetProperty(nameof(ProfileView.Last30DaysUp)) is not null).Should().BeTrue();
+        await (typeof(ProfileView).GetProperty(nameof(ProfileView.Last30DaysDown)) is not null).Should().BeTrue();
+        await Enum.TryParse<EServerColName>("last30DaysUp", true, out var upCol).Should().BeTrue();
+        await upCol.Should().BeEqualTo(EServerColName.Last30DaysUp);
+        await Enum.TryParse<EServerColName>("last30DaysDown", true, out var downCol).Should().BeTrue();
+        await downCol.Should().BeEqualTo(EServerColName.Last30DaysDown);
+    }
+
     private static ProfileItem CreateShadowsocks(ECoreType coreType, string method)
     {
         var profile = CreateProfile(EConfigType.Shadowsocks);

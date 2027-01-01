@@ -195,6 +195,12 @@
   <data name="LvTodayUploadDataAmount" xml:space="preserve">
     <value>Lalu lintas unggah hari ini</value>
   </data>
+  <data name="LvLast30DaysDownloadDataAmount" xml:space="preserve">
+    <value>Lalu lintas unduh 30 hari terakhir</value>
+  </data>
+  <data name="LvLast30DaysUploadDataAmount" xml:space="preserve">
+    <value>Lalu lintas unggah 30 hari terakhir</value>
+  </data>
   <data name="LvTotalDownloadDataAmount" xml:space="preserve">
     <value>Total lalu lintas unduh</value>
   </data>

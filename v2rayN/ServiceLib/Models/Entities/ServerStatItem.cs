@@ -13,5 +13,12 @@ public class ServerStatItem
 
     public long TodayDown { get; set; }
 
+    public long Last30DaysUp { get; set; }
+
+    public long Last30DaysDown { get; set; }
+
     public long DateNow { get; set; }
+
+    [JsonIgnore]
+    public string? DailyStats { get; set; }
 }

@@ -131,6 +131,90 @@ public class ConfigDbHandlerSortServersTests
         }
     }
 
+    [Test]
+    public async Task SortServers_ByLast30DaysTraffic_ShouldOrderByRolling30DayCounters()
+    {
+        TestDatabase.Initialize();
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        config.GuiItem.EnableStatistics = true;
+        config.GuiItem.DisplayRealTimeSpeed = false;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        await ProfileExManager.Instance.Init();
+
+        var prefix = Guid.NewGuid().ToString("N");
+        var subId = $"{prefix}-sub-stats30";
+        var low = CreateProfile($"{prefix}-low", subId, "Low");
+        var mid = CreateProfile($"{prefix}-mid", subId, "Mid");
+        var high = CreateProfile($"{prefix}-high", subId, "High");
+
+        var today = DateTime.Now.Date;
+        var todayTicks = today.Ticks;
+        var yesterday = today.AddDays(-1);
+        var statLow = new ServerStatItem
+        {
+            IndexId = low.IndexId,
+            TodayUp = 20,
+            TodayDown = 300,
+            DailyStats = $"{yesterday:yyyyMMdd}:80:600",
+            Last30DaysUp = 100,
+            Last30DaysDown = 900,
+            DateNow = todayTicks,
+        };
+        var statMid = new ServerStatItem
+        {
+            IndexId = mid.IndexId,
+            TodayUp = 100,
+            TodayDown = 200,
+            DailyStats = $"{yesterday:yyyyMMdd}:400:300",
+            Last30DaysUp = 500,
+            Last30DaysDown = 500,
+            DateNow = todayTicks,
+        };
+        var statHigh = new ServerStatItem
+        {
+            IndexId = high.IndexId,
+            TodayUp = 300,
+            TodayDown = 40,
+            DailyStats = $"{yesterday:yyyyMMdd}:600:60",
+            Last30DaysUp = 900,
+            Last30DaysDown = 100,
+            DateNow = todayTicks,
+        };
+
+        await SQLiteHelper.Instance.InsertAllAsync([low, mid, high]);
+        await SQLiteHelper.Instance.InsertAllAsync([statLow, statMid, statHigh]);
+        try
+        {
+            await StatisticsManager.Instance.Init(config, static _ => Task.CompletedTask);
+
+            await (await ConfigDbHandler.SortServers(subId, nameof(EServerColName.Last30DaysUp), asc: true)).Should().BeEqualTo(0);
+            await (ProfileExManager.Instance.GetSort(low.IndexId) < ProfileExManager.Instance.GetSort(mid.IndexId)).Should().BeTrue();
+            await (ProfileExManager.Instance.GetSort(mid.IndexId) < ProfileExManager.Instance.GetSort(high.IndexId)).Should().BeTrue();
+
+            await (await ConfigDbHandler.SortServers(subId, nameof(EServerColName.Last30DaysUp), asc: false)).Should().BeEqualTo(0);
+            await (ProfileExManager.Instance.GetSort(high.IndexId) < ProfileExManager.Instance.GetSort(mid.IndexId)).Should().BeTrue();
+            await (ProfileExManager.Instance.GetSort(mid.IndexId) < ProfileExManager.Instance.GetSort(low.IndexId)).Should().BeTrue();
+
+            await (await ConfigDbHandler.SortServers(subId, nameof(EServerColName.Last30DaysDown), asc: true)).Should().BeEqualTo(0);
+            await (ProfileExManager.Instance.GetSort(high.IndexId) < ProfileExManager.Instance.GetSort(mid.IndexId)).Should().BeTrue();
+            await (ProfileExManager.Instance.GetSort(mid.IndexId) < ProfileExManager.Instance.GetSort(low.IndexId)).Should().BeTrue();
+
+            await (await ConfigDbHandler.SortServers(subId, nameof(EServerColName.Last30DaysDown), asc: false)).Should().BeEqualTo(0);
+            await (ProfileExManager.Instance.GetSort(low.IndexId) < ProfileExManager.Instance.GetSort(mid.IndexId)).Should().BeTrue();
+            await (ProfileExManager.Instance.GetSort(mid.IndexId) < ProfileExManager.Instance.GetSort(high.IndexId)).Should().BeTrue();
+        }
+        finally
+        {
+            StatisticsManager.Instance.Close();
+            await SQLiteHelper.Instance.DeleteAsync(statLow);
+            await SQLiteHelper.Instance.DeleteAsync(statMid);
+            await SQLiteHelper.Instance.DeleteAsync(statHigh);
+            await SQLiteHelper.Instance.DeleteAsync(low);
+            await SQLiteHelper.Instance.DeleteAsync(mid);
+            await SQLiteHelper.Instance.DeleteAsync(high);
+        }
+    }
+
     private static ProfileItem CreateProfile(string indexId, string subid, string remarks) => new()
     {
         IndexId = indexId,

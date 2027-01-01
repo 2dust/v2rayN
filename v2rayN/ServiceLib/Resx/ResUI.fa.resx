@@ -195,6 +195,12 @@
   <data name="LvTodayUploadDataAmount" xml:space="preserve">
     <value> ترافیک اپلود امروز</value>
   </data>
+  <data name="LvLast30DaysDownloadDataAmount" xml:space="preserve">
+    <value>ترافیک دانلود ۳۰ روز اخیر</value>
+  </data>
+  <data name="LvLast30DaysUploadDataAmount" xml:space="preserve">
+    <value>ترافیک آپلود ۳۰ روز اخیر</value>
+  </data>
   <data name="LvTotalDownloadDataAmount" xml:space="preserve">
     <value>کل ترافیک دانلود</value>
   </data>

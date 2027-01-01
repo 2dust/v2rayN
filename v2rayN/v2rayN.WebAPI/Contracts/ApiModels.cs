@@ -59,6 +59,8 @@ public sealed record ProfileView(
     string? IpInfo,
     long TodayUp,
     long TodayDown,
+    long Last30DaysUp,
+    long Last30DaysDown,
     long TotalUp,
     long TotalDown,
     bool IsCurrent,

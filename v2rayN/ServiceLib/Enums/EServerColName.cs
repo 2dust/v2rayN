@@ -16,6 +16,8 @@ public enum EServerColName
 
     TodayDown,
     TodayUp,
+    Last30DaysDown,
+    Last30DaysUp,
     TotalDown,
     TotalUp
 }

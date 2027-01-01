@@ -195,6 +195,12 @@
   <data name="LvTodayUploadDataAmount" xml:space="preserve">
     <value>今日上傳</value>
   </data>
+  <data name="LvLast30DaysDownloadDataAmount" xml:space="preserve">
+    <value>近30天下載</value>
+  </data>
+  <data name="LvLast30DaysUploadDataAmount" xml:space="preserve">
+    <value>近30天上傳</value>
+  </data>
   <data name="LvTotalDownloadDataAmount" xml:space="preserve">
     <value>總下載</value>
   </data>

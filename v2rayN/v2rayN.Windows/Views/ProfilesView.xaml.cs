@@ -326,10 +326,23 @@ public partial class ProfilesView
 
     #region UI
 
+    private static bool IsStatisticsColumn(string? name) =>
+        (name != null)
+        && (name.StartsWith("to", StringComparison.CurrentCultureIgnoreCase)
+            || name.StartsWith("Last30Days", StringComparison.OrdinalIgnoreCase));
+
     private void RestoreUI()
     {
         try
         {
+            foreach (var col in lstProfiles.Columns.Cast<MyDGTextColumn>())
+            {
+                if (IsStatisticsColumn(col.ExName))
+                {
+                    col.Visibility = _config.GuiItem.EnableStatistics ? Visibility.Visible : Visibility.Hidden;
+                }
+            }
+
             var lvColumnItem = _config.UiItem.MainColumnItem.OrderBy(t => t.Index).ToList();
             var displayIndex = 0;
             foreach (var item in lvColumnItem)
@@ -347,7 +360,7 @@ public partial class ProfilesView
                             item2.Width = item.Width;
                             item2.DisplayIndex = displayIndex++;
                         }
-                        if (item.Name.StartsWith("to", StringComparison.CurrentCultureIgnoreCase))
+                        if (IsStatisticsColumn(item.Name))
                         {
                             item2.Visibility = _config.GuiItem.EnableStatistics ? Visibility.Visible : Visibility.Hidden;
                         }

@@ -35,6 +35,12 @@ public partial class ProfileItemModel : ReactiveObject
     public partial string TodayDown { get; set; }
 
     [Reactive]
+    public partial string Last30DaysUp { get; set; }
+
+    [Reactive]
+    public partial string Last30DaysDown { get; set; }
+
+    [Reactive]
     public partial string TotalUp { get; set; }
 
     [Reactive]

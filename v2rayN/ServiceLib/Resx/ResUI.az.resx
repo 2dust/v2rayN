@@ -195,6 +195,12 @@
   <data name="LvTodayUploadDataAmount" xml:space="preserve">
     <value>Bu gün göndərilən trafik</value>
   </data>
+  <data name="LvLast30DaysDownloadDataAmount" xml:space="preserve">
+    <value>Son 30 gündə endirilən trafik</value>
+  </data>
+  <data name="LvLast30DaysUploadDataAmount" xml:space="preserve">
+    <value>Son 30 gündə göndərilən trafik</value>
+  </data>
   <data name="LvTotalDownloadDataAmount" xml:space="preserve">
     <value>Ümumi endirilən trafik</value>
   </data>

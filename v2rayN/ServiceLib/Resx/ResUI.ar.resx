@@ -195,6 +195,12 @@
   <data name="LvTodayUploadDataAmount" xml:space="preserve">
     <value>حركة الرفع اليوم</value>
   </data>
+  <data name="LvLast30DaysDownloadDataAmount" xml:space="preserve">
+    <value>حركة التنزيل لآخر 30 يومًا</value>
+  </data>
+  <data name="LvLast30DaysUploadDataAmount" xml:space="preserve">
+    <value>حركة الرفع لآخر 30 يومًا</value>
+  </data>
   <data name="LvTotalDownloadDataAmount" xml:space="preserve">
     <value>إجمالي حركة التنزيل</value>
   </data>

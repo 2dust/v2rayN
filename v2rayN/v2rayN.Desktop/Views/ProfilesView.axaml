@@ -423,6 +423,18 @@
                         Tag="TodayDown" />
                     <DataGridTextColumn
                         Width="100"
+                        Binding="{Binding Last30DaysUp}"
+                        Header="{x:Static resx:ResUI.LvLast30DaysUploadDataAmount}"
+                        IsReadOnly="True"
+                        Tag="Last30DaysUp" />
+                    <DataGridTextColumn
+                        Width="100"
+                        Binding="{Binding Last30DaysDown}"
+                        Header="{x:Static resx:ResUI.LvLast30DaysDownloadDataAmount}"
+                        IsReadOnly="True"
+                        Tag="Last30DaysDown" />
+                    <DataGridTextColumn
+                        Width="100"
                         Binding="{Binding TotalUp}"
                         Header="{x:Static resx:ResUI.LvTotalUploadDataAmount}"
                         IsReadOnly="True"

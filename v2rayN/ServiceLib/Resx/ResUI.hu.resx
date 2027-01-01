@@ -195,6 +195,12 @@
   <data name="LvTodayUploadDataAmount" xml:space="preserve">
     <value>Mai feltöltési forgalom</value>
   </data>
+  <data name="LvLast30DaysDownloadDataAmount" xml:space="preserve">
+    <value>Elmúlt 30 napi letöltési forgalom</value>
+  </data>
+  <data name="LvLast30DaysUploadDataAmount" xml:space="preserve">
+    <value>Elmúlt 30 napi feltöltési forgalom</value>
+  </data>
   <data name="LvTotalDownloadDataAmount" xml:space="preserve">
     <value>Összes letöltési forgalom</value>
   </data>

@@ -103,4 +103,8 @@
         <ProjectReference Include="..\ServiceLib.UdpTest\ServiceLib.UdpTest.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="ServiceLib.Tests" />
+    </ItemGroup>
+
 </Project>

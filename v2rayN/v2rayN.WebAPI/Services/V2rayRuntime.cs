@@ -675,6 +675,8 @@ public sealed partial class V2rayRuntime(
                     extension?.IpInfo,
                     statistic?.TodayUp ?? 0,
                     statistic?.TodayDown ?? 0,
+                    statistic?.Last30DaysUp ?? 0,
+                    statistic?.Last30DaysDown ?? 0,
                     statistic?.TotalUp ?? 0,
                     statistic?.TotalDown ?? 0,
                     item.IndexId == Config.IndexId,

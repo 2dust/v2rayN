@@ -8,6 +8,7 @@ internal static class TestDatabase
         database.CreateTable<SubItem>();
         database.CreateTable<ProfileItem>();
         database.CreateTable<ProfileExItem>();
+        database.CreateTable<ServerStatItem>();
         return database;
     });
 

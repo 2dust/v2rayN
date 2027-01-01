@@ -319,6 +319,8 @@ public partial class ProfilesViewModel : MyReactiveObject
             {
                 item.TodayDown = Utils.HumanFy(update.TodayDown);
                 item.TodayUp = Utils.HumanFy(update.TodayUp);
+                item.Last30DaysDown = Utils.HumanFy(update.Last30DaysDown);
+                item.Last30DaysUp = Utils.HumanFy(update.Last30DaysUp);
                 item.TotalDown = Utils.HumanFy(update.TotalDown);
                 item.TotalUp = Utils.HumanFy(update.TotalUp);
             }
@@ -431,6 +433,8 @@ public partial class ProfilesViewModel : MyReactiveObject
                         IpInfo = t33?.IpInfo ?? string.Empty,
                         TodayDown = t22 == null ? "" : Utils.HumanFy(t22.TodayDown),
                         TodayUp = t22 == null ? "" : Utils.HumanFy(t22.TodayUp),
+                        Last30DaysDown = t22 == null ? "" : Utils.HumanFy(t22.Last30DaysDown),
+                        Last30DaysUp = t22 == null ? "" : Utils.HumanFy(t22.Last30DaysUp),
                         TotalDown = t22 == null ? "" : Utils.HumanFy(t22.TotalDown),
                         TotalUp = t22 == null ? "" : Utils.HumanFy(t22.TotalUp)
                     }).OrderBy(t => t.Sort).ToList();
