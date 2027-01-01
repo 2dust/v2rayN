@@ -138,7 +138,7 @@ public class DnsEditorParityTests
         var saved = V2rayRuntime.ApplyDnsProfileInput(initial, ECoreType.Xray, new DnsProfileInput(
             mapped.Remarks, true, false,
             "{\"servers\":[\"https://9.9.9.9/dns-query\"]}",
-            "{\"servers\":[\"tls://1.0.0.1\"]}",
+            "{\"servers\":[\"https://1.0.0.1/dns-query\"]}",
             Global.AsIs,
             Global.DomainPureIPDNSAddress.First()));
         var reloaded = V2rayRuntime.ToDnsProfileView(saved);
@@ -146,7 +146,7 @@ public class DnsEditorParityTests
         var normal = Generate(ECoreType.Xray, config, saved, tun: false);
         var tun = Generate(ECoreType.Xray, config, saved, tun: true);
         await reloaded.NormalDNS.Should().BeEqualTo("{\"servers\":[\"https://9.9.9.9/dns-query\"]}");
-        await reloaded.TunDNS.Should().BeEqualTo("{\"servers\":[\"tls://1.0.0.1\"]}");
+        await reloaded.TunDNS.Should().BeEqualTo("{\"servers\":[\"https://1.0.0.1/dns-query\"]}");
         await normal["dns"]!["servers"]!.ToJsonString().Contains("9.9.9.9").Should().BeTrue();
         await tun["dns"]!["servers"]!.ToJsonString().Contains("1.0.0.1").Should().BeTrue();
     }
@@ -177,12 +177,18 @@ public class DnsEditorParityTests
     [Test]
     public async Task DnsValidationMatchesTheDesktopCoreEditorRules()
     {
-        await V2rayRuntime.IsValidCustomDns(ECoreType.Xray, "8.8.8.8,1.1.1.1").Should().BeTrue();
-        await V2rayRuntime.IsValidCustomDns(ECoreType.Xray, "{\"servers\":[\"1.1.1.1\"]}").Should().BeTrue();
-        await V2rayRuntime.IsValidCustomDns(ECoreType.Xray, "{broken").Should().BeFalse();
-        await V2rayRuntime.IsValidCustomDns(ECoreType.sing_box,
+        static bool Valid(ECoreType core, string content, bool enabled = true) =>
+            V2rayRuntime.IsValidDnsProfile(core, new(null, enabled, false, content, null, null, null));
+
+        await Valid(ECoreType.Xray, "{broken", enabled: false).Should().BeTrue();
+        await Valid(ECoreType.sing_box, "{broken", enabled: false).Should().BeTrue();
+        await Valid(ECoreType.Xray, "8.8.8.8,1.1.1.1").Should().BeTrue();
+        await Valid(ECoreType.Xray, "{\"servers\":[\"1.1.1.1\"]}").Should().BeTrue();
+        await Valid(ECoreType.Xray, "{broken").Should().BeFalse();
+        await Valid(ECoreType.Xray, """{"servers":["tls://1.0.0.1"]}""").Should().BeFalse();
+        await Valid(ECoreType.sing_box,
             "{\"servers\":[{\"type\":\"udp\",\"server\":\"1.1.1.1\"}]}").Should().BeTrue();
-        await V2rayRuntime.IsValidCustomDns(ECoreType.sing_box,
+        await Valid(ECoreType.sing_box,
             "{\"servers\":[{\"server\":\"1.1.1.1\"}]}").Should().BeFalse();
     }
 

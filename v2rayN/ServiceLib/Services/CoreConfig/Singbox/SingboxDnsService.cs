@@ -9,23 +9,18 @@ public partial class CoreConfigSingboxService
             var item = context.RawDnsItem;
             if (item is { Enabled: true })
             {
-                GenDnsCustom();
+                _customDns = GenDnsCustom(item);
                 return;
             }
 
             GenDnsServers();
             GenDnsRules();
-
-            _coreConfig.dns ??= new Dns4Sbox();
-            _coreConfig.dns.optimistic = context.SimpleDnsItem.ServeStale == true ? true : null;
-
-            // final dns
-            var useDirectDns = UseDirectDns();
-            _coreConfig.dns.final = useDirectDns ? Global.SingboxDirectDNSTag : Global.SingboxRemoteDNSTag;
+            _coreConfig.dns!.optimistic = context.SimpleDnsItem.ServeStale == true ? true : null;
         }
         catch (Exception ex)
         {
             Logging.SaveLog(_tag, ex);
+            throw;
         }
     }
 
@@ -40,16 +35,17 @@ public partial class CoreConfigSingboxService
             var directDns = directDnsList[i];
             var tag = string.Format(Global.SingboxDirectDNSTagTemplate, i + 1);
             directDns.tag = tag;
-            directDns.domain_resolver = Global.SingboxLocalDNSTag;
+            if (Utils.IsDomain(directDns.server))
+            {
+                directDns.domain_resolver = Global.SingboxLocalDNSTag;
+            }
         }
 
-        var remoteDnsList = ParseDnsAddresses(simpleDnsItem.RemoteDNS, Global.DomainRemoteDNSAddress.First(), Global.ProxyTag);
+        var remote = DnsSettingsUtils.ParseRemoteServers(simpleDnsItem.RemoteDNS) ?? throw new JsonException();
+        var remoteDnsList = remote.Select(address => ParseDnsAddress(address, Global.ProxyTag)).ToList();
         for (var i = 0; i < remoteDnsList.Count; i++)
         {
-            var remoteDns = remoteDnsList[i];
-            var tag = string.Format(Global.SingboxRemoteDNSTagTemplate, i + 1);
-            remoteDns.tag = tag;
-            remoteDns.domain_resolver = Global.SingboxLocalDNSTag;
+            remoteDnsList[i].tag = string.Format(Global.SingboxRemoteDNSTagTemplate, i + 1);
         }
 
         var hostsDns = new Server4Sbox
@@ -163,6 +159,26 @@ public partial class CoreConfigSingboxService
         var remoteDnsList = _coreConfig.dns.servers
             .Where(s => s.tag?.StartsWith(Global.SingboxRemoteDNSTagPrefix) == true).ToList();
 
+        if (simpleDnsItem.BlockBindingQuery == true)
+        {
+            _coreConfig.dns.rules.Add(new()
+            {
+                query_type = [64, 65],
+                action = "predefined",
+                rcode = "NOERROR",
+            });
+        }
+
+        if (simpleDnsItem.BlockAAAAQuery == true)
+        {
+            _coreConfig.dns.rules.Add(new()
+            {
+                query_type = [28],
+                action = "predefined",
+                rcode = "NOERROR",
+            });
+        }
+
         _coreConfig.dns.rules.Add(new()
         {
             preferred_by = [Global.SingboxHostsDNSTag],
@@ -262,16 +278,6 @@ public partial class CoreConfigSingboxService
             _coreConfig.dns.rules.Add(rule);
         }
 
-        if (simpleDnsItem.BlockBindingQuery == true)
-        {
-            _coreConfig.dns.rules.Add(new()
-            {
-                query_type = [64, 65],
-                action = "predefined",
-                rcode = "NOERROR",
-            });
-        }
-
         if (simpleDnsItem.FakeIP == true && simpleDnsItem.GlobalFakeIp != false)
         {
             var fakeipFilterRule =
@@ -296,26 +302,13 @@ public partial class CoreConfigSingboxService
             _coreConfig.dns.rules.Add(rule4Fake);
         }
 
-        if (simpleDnsItem.BlockAAAAQuery == true)
-        {
-            _coreConfig.dns.rules.Add(new()
-            {
-                query_type = [28],
-                action = "predefined",
-                rcode = "NOERROR",
-            });
-        }
-
         var routing = context.RoutingItem;
-        if (routing == null)
-        {
-            return;
-        }
-
-        var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) ?? [];
+        var rules = JsonUtils.Deserialize<List<RulesItem>>(routing?.RuleSet) ?? [];
+        var catchAll = rules.FirstOrDefault(it => RoutingRuleUtils.IsCatchAllRule(it));
+        var useDirectDns = (catchAll?.OutboundTag ?? RoutingRuleUtils.GetFinalOutboundTag(routing)) == Global.DirectTag;
+        _coreConfig.dns.final = useDirectDns ? Global.SingboxDirectDNSTag : Global.SingboxRemoteDNSTag;
         var expectedIPCidr = new HashSet<string>();
         var expectedIPsRegions = new HashSet<string>();
-        var regionName = string.Empty;
 
         if (!string.IsNullOrEmpty(simpleDnsItem?.DirectExpectedIPs))
         {
@@ -335,7 +328,6 @@ public partial class CoreConfigSingboxService
                     }
 
                     expectedIPsRegions.Add(region);
-                    regionName = region;
                 }
                 else
                 {
@@ -367,17 +359,16 @@ public partial class CoreConfigSingboxService
             {
                 Rule4Sbox? rule4ExpectedIPs = null;
 
-                if (expectedIPsRegions.Count > 0 && rule.geosite?.Count > 0 && !regionName.IsNullOrEmpty())
+                if (expectedIPsRegions.Count > 0 && rule.geosite?.Count > 0)
                 {
-                    var regionGeosite = rule.geosite.Where(g =>
-                        g.EndsWith($"-{regionName}", StringComparison.OrdinalIgnoreCase)
-                        || g.EndsWith($"@{regionName}", StringComparison.OrdinalIgnoreCase)
-                        || g == regionName).ToList();
+                    var regionGeosite = rule.geosite.Where(g => expectedIPsRegions.Any(region =>
+                        g.EndsWith($"-{region}", StringComparison.OrdinalIgnoreCase)
+                        || g.EndsWith($"@{region}", StringComparison.OrdinalIgnoreCase)
+                        || g.Equals(region, StringComparison.OrdinalIgnoreCase))).ToList();
                     if (regionGeosite.Count > 0)
                     {
                         rule.geosite.RemoveAll(regionGeosite.Contains);
-                        rule4ExpectedIPs = JsonUtils.DeepCopy(rule);
-                        rule4ExpectedIPs.geosite = regionGeosite;
+                        rule4ExpectedIPs = new Rule4Sbox { geosite = regionGeosite };
                     }
                     if (rule.geosite?.Count > 0
                         || rule.domain?.Count > 0
@@ -444,7 +435,6 @@ public partial class CoreConfigSingboxService
                 AddRules(rule, item, remoteDnsList);
             }
         }
-        var useDirectDns = UseDirectDns();
         if ((!useDirectDns) && simpleDnsItem.FakeIP == true && simpleDnsItem.GlobalFakeIp == false)
         {
             _coreConfig.dns.rules.Add(new()
@@ -475,7 +465,6 @@ public partial class CoreConfigSingboxService
                 var dnsServerTag = dnsServer.tag;
                 var evaluateRule = JsonUtils.DeepCopy(rule);
                 evaluateRule.action = "evaluate";
-                // Maybe rule index is better than id? Not sure, but id is unique, so use id for now.
                 var evaluateTag = $"{dnsServerTag}-{item.Id}";
                 evaluateRule.tag = evaluateTag;
                 evaluateRule.server = dnsServerTag;
@@ -499,7 +488,6 @@ public partial class CoreConfigSingboxService
                 var dnsServerTag = dnsServer.tag;
                 var evaluateRule = JsonUtils.DeepCopy(rule);
                 evaluateRule.action = "evaluate";
-                // Maybe rule index is better than id? Not sure, but id is unique, so use id for now.
                 var evaluateTag = $"{dnsServerTag}-{item.Id}";
                 evaluateRule.tag = evaluateTag;
                 evaluateRule.server = dnsServerTag;
@@ -552,125 +540,81 @@ public partial class CoreConfigSingboxService
         };
     }
 
-    private void GenDnsCustom()
+    private JsonObject GenDnsCustom(DNSItem item)
     {
-        try
+        var content = context.IsTunEnabled ? item.TunDNS : item.NormalDNS;
+        if (content.IsNullOrEmpty())
         {
-            var item = context.RawDnsItem;
-            var strDNS = string.Empty;
-            if (context.IsTunEnabled)
+            content = EmbedUtils.GetEmbedText(context.IsTunEnabled ? Global.TunSingboxDNSFileName : Global.DNSSingboxNormalFileName);
+        }
+
+        var dns = DnsSettingsUtils.ParseCustom(ECoreType.sing_box, content) ?? throw new JsonException();
+        var servers = dns["servers"]!.AsArray();
+        var rules = (dns["rules"] ??= new JsonArray()).AsArray();
+        var remote = servers.OfType<JsonObject>().FirstOrDefault(s => s["detour"]?.ToString() == Global.ProxyTag
+            && s["tag"] != null)?["tag"] ?? dns["final"] ?? servers[0]!["tag"];
+        if (remote != null && !rules.Any(r => r?["clash_mode"]?.ToString() == nameof(ERuleMode.Global)))
+        {
+            rules.Insert(0, new JsonObject { ["server"] = remote.DeepClone(), ["clash_mode"] = nameof(ERuleMode.Global) });
+        }
+
+        var local = ParseDnsAddresses(item.DomainDNSAddress, Global.DomainPureIPDNSAddress.First()).First();
+        local.tag = Global.SingboxLocalDNSTag;
+        for (var i = 1; servers.Any(s => s?["tag"]?.ToString() == local.tag); i++)
+        {
+            local.tag = $"{Global.SingboxLocalDNSTag}-{i}";
+        }
+        servers.Add(JsonUtils.SerializeToNode(local));
+        _coreConfig.route.default_domain_resolver ??= new();
+        _coreConfig.route.default_domain_resolver.server = local.tag;
+        if (!rules.Any(r => r?["clash_mode"]?.ToString() == nameof(ERuleMode.Direct)))
+        {
+            rules.Insert(0, new JsonObject { ["server"] = local.tag, ["clash_mode"] = nameof(ERuleMode.Direct) });
+        }
+        if (context.ProtectDomainList.Count > 0)
+        {
+            rules.Insert(0, new JsonObject
             {
-                strDNS = string.IsNullOrEmpty(item?.TunDNS)
-                    ? EmbedUtils.GetEmbedText(Global.TunSingboxDNSFileName)
-                    : item?.TunDNS;
-            }
-            else
-            {
-                strDNS = string.IsNullOrEmpty(item?.NormalDNS)
-                    ? EmbedUtils.GetEmbedText(Global.DNSSingboxNormalFileName)
-                    : item?.NormalDNS;
-            }
-
-            var dns4Sbox = JsonUtils.Deserialize<Dns4Sbox>(strDNS);
-            if (dns4Sbox is null)
-            {
-                return;
-            }
-            _coreConfig.dns = dns4Sbox;
-            GenDnsProtectCustom();
+                ["server"] = local.tag,
+                ["domain"] = JsonUtils.SerializeToNode(context.ProtectDomainList.ToList()),
+            });
         }
-        catch (Exception ex)
-        {
-            Logging.SaveLog(_tag, ex);
-        }
+        return dns;
     }
 
-    private void GenDnsProtectCustom()
+    private static List<Server4Sbox> ParseDnsAddresses(string? addresses, string defaultAddress)
     {
-        var dnsItem = context.RawDnsItem;
-        var dns4Sbox = _coreConfig.dns ?? new();
-        dns4Sbox.servers ??= [];
-        dns4Sbox.rules ??= [];
-
-        var tag = Global.SingboxLocalDNSTag;
-        dns4Sbox.rules.Insert(0, new()
+        var values = addresses?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? [];
+        if (values.Any(value => !DnsSettingsUtils.IsValidServer(value, ECoreType.sing_box)))
         {
-            server = tag,
-            clash_mode = nameof(ERuleMode.Direct),
-        });
-        dns4Sbox.rules.Insert(0, new()
-        {
-            server = dns4Sbox.servers.Where(t => t.detour == Global.ProxyTag).Select(t => t.tag).FirstOrDefault() ??
-                     "remote",
-            clash_mode = nameof(ERuleMode.Global),
-        });
-
-        var finalDnsAddress = string.IsNullOrEmpty(dnsItem?.DomainDNSAddress)
-            ? Global.DomainPureIPDNSAddress.FirstOrDefault()!
-            : dnsItem.DomainDNSAddress;
-
-        var localDnsServer = ParseDnsAddress(finalDnsAddress);
-        localDnsServer.tag = tag;
-
-        dns4Sbox.servers.Add(localDnsServer);
-        var protectDomainRule = BuildProtectDomainRule();
-        if (protectDomainRule != null)
-        {
-            dns4Sbox.rules.Insert(0, protectDomainRule);
+            throw new JsonException();
         }
-
-        _coreConfig.dns = dns4Sbox;
+        return values.DefaultIfEmpty(defaultAddress).Select(it => ParseDnsAddress(it)).ToList();
     }
 
-    private Rule4Sbox? BuildProtectDomainRule()
+    private static Server4Sbox ParseDnsAddress(string address, string? detour = null)
     {
-        if (context.ProtectDomainList.Count == 0)
-        {
-            return null;
-        }
-        return new()
-        {
-            server = Global.SingboxLocalDNSTag,
-            domain = context.ProtectDomainList.ToList(),
-        };
-    }
-
-    private static List<Server4Sbox> ParseDnsAddresses(string? addresses, string defaultAddress, string? detour = null)
-    {
-        var servers = (Utils.String2List(addresses) ?? [])
-            .Select(it => ParseDnsAddress(it, detour))
-            .Where(s => s != null)
-            .ToList();
-        return servers.Count > 0 ? servers : [ParseDnsAddress(defaultAddress, detour)!];
-    }
-
-    private static Server4Sbox? ParseDnsAddress(string address, string? detour = null)
-    {
-        var addressFirst = Utils.String2List(address)?.FirstOrDefault()?.Trim();
-        if (string.IsNullOrEmpty(addressFirst))
-        {
-            return null;
-        }
-
         var server = new Server4Sbox
         {
             detour = detour,
         };
 
-        if (addressFirst is "local" or "localhost")
+        if (address is "local" or "localhost")
         {
             server.type = "local";
+            server.detour = null;
             return server;
         }
 
-        var (domain, scheme, port, path) = Utils.ParseUrl(addressFirst);
+        var (domain, scheme, port, path) = Utils.ParseUrl(address);
 
         if (scheme.Equals("dhcp", StringComparison.OrdinalIgnoreCase))
         {
             server.type = "dhcp";
+            server.detour = null;
             if ((!domain.IsNullOrEmpty()) && domain != "auto")
             {
-                server.server = domain;
+                server.Interface = domain;
             }
             return server;
         }
@@ -694,33 +638,15 @@ public partial class CoreConfigSingboxService
             }
         }
 
-        server.server = domain;
+        server.server = domain.Trim('[', ']');
         if (port != 0)
         {
             server.server_port = port;
         }
-        if (server.type is "https" or "h3" && !string.IsNullOrEmpty(path) && path != "/")
+        if (server.type == "https" && !string.IsNullOrEmpty(path) && path != "/")
         {
             server.path = path;
         }
         return server;
-    }
-
-    private bool UseDirectDns()
-    {
-        var routing = context.RoutingItem;
-        if (routing == null)
-        {
-            return false;
-        }
-        var rules = JsonUtils.Deserialize<List<RulesItem>>(routing.RuleSet) ?? [];
-
-        var lastRule = rules.LastOrDefault(it => it.Enabled && it.RuleType != ERuleType.DNS);
-        if (RoutingRuleUtils.IsCatchAllRule(lastRule))
-        {
-            return lastRule?.OutboundTag == Global.DirectTag;
-        }
-
-        return RoutingRuleUtils.GetFinalOutboundTag(routing) == Global.DirectTag;
     }
 }

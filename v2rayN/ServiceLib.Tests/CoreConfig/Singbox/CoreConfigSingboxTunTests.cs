@@ -49,6 +49,23 @@ public class CoreConfigSingboxTunTests : CoreConfigSingboxServiceTestsBase
     }
 
     [Test]
+    public async Task Tun_ResolvesRemoteDnsThroughProxyWithoutChangingExplicitLocalDns()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.sing_box, false);
+        config.SimpleDNSItem.AddCommonHosts = false;
+        config.SimpleDNSItem.RemoteDNS = "https://dns.example/dns-query";
+        config.SimpleDNSItem.DirectDNS = "https+local://local.example/dns-query";
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var servers = GenerateConfig(CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box)).dns.servers;
+
+        var remote = servers.Single(s => s.server == "dns.example");
+        await remote.detour.Should().BeEqualTo(Global.ProxyTag);
+        await remote.domain_resolver.Should().BeNull();
+        await servers.Single(s => s.server == "local.example").domain_resolver.Should().BeEqualTo(Global.SingboxLocalDNSTag);
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_TunDnsModeDisabled_ShouldIncludeDnsMode()
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);

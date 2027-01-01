@@ -28,7 +28,7 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
         config.SimpleDNSItem.DirectDNS = "1.1.1.1";
-        config.SimpleDNSItem.RemoteDNS = "9.9.9.9";
+        config.SimpleDNSItem.RemoteDNS = "https://9.9.9.9/dns-query";
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
@@ -112,7 +112,7 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
         string expectedRuleSetTag)
     {
         var config =
-            CoreConfigTestFactory.CreateConfigWithDirectExpectedIPs(ECoreType.sing_box, "192.168.0.0/16,geoip:cn");
+            CoreConfigTestFactory.CreateConfigWithDirectExpectedIPs(ECoreType.sing_box, "192.168.0.0/16,geoip:cn,geoip:ir");
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
@@ -130,7 +130,7 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
                     },
                     new()
                     {
-                        Enabled = true, RuleType = ERuleType.DNS, OutboundTag = Global.DirectTag, Domain = [domainTag],
+                        Enabled = true, RuleType = ERuleType.DNS, OutboundTag = Global.DirectTag, Domain = [domainTag, "full:local.example"],
                     },
                 }),
                 DomainStrategy = Global.AsIs,
@@ -150,6 +150,7 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
                               && (cfg.dns.rules?.Any(r =>
                                   r.server == Global.SingboxDirectDNSTag
                                   && r.rule_set?.Contains(expectedRuleSetTag) == true
+                                  && r.domain?.Contains("local.example") != true
                                   && r.action == "evaluate") ?? false);
         await hasExpectedRule.Should().BeTrue();
     }
@@ -228,7 +229,7 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
             CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
         config.SimpleDNSItem.ParallelQuery = parallelQuery;
         config.SimpleDNSItem.DirectDNS = "1.1.1.1,2.2.2.2";
-        config.SimpleDNSItem.RemoteDNS = "3.3.3.3,4.4.4.4";
+        config.SimpleDNSItem.RemoteDNS = "https://3.3.3.3/dns-query,https://4.4.4.4/dns-query";
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
@@ -281,7 +282,7 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
         config.SimpleDNSItem.ParallelQuery = parallelQuery;
         config.SimpleDNSItem.DirectDNS = "1.1.1.1,2.2.2.2";
-        config.SimpleDNSItem.RemoteDNS = "3.3.3.3,4.4.4.4";
+        config.SimpleDNSItem.RemoteDNS = "https://3.3.3.3/dns-query,https://4.4.4.4/dns-query";
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
@@ -360,7 +361,7 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
         config.SimpleDNSItem.DirectDNS = "2001:4860:4860::8888";
-        config.SimpleDNSItem.RemoteDNS = "9.9.9.9";
+        config.SimpleDNSItem.RemoteDNS = "https://9.9.9.9/dns-query";
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
@@ -382,7 +383,7 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
         config.SimpleDNSItem.DirectDNS = "https+local://doh.pub/dns-query";
-        config.SimpleDNSItem.RemoteDNS = "https+local://dns.google/dns-query,https://cloudflare-dns.com/dns-query";
+        config.SimpleDNSItem.RemoteDNS = "https://cloudflare-dns.com/dns-query";
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
@@ -396,17 +397,11 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
         await directServer.detour.Should().BeNull();
         await directServer.domain_resolver.Should().BeEqualTo(Global.SingboxLocalDNSTag);
 
-        var localRemoteServer = cfg.dns.servers.Single(s => s.tag == Global.SingboxRemoteDNSTag);
-        await localRemoteServer.type.Should().BeEqualTo("https");
-        await localRemoteServer.server.Should().BeEqualTo("dns.google");
-        await localRemoteServer.detour.Should().BeNull();
-        await localRemoteServer.domain_resolver.Should().BeEqualTo(Global.SingboxLocalDNSTag);
-
-        var proxyRemoteServer = cfg.dns.servers.Single(s => s.tag == $"{Global.SingboxRemoteDNSTagPrefix}2");
+        var proxyRemoteServer = cfg.dns.servers.Single(s => s.tag == Global.SingboxRemoteDNSTag);
         await proxyRemoteServer.type.Should().BeEqualTo("https");
         await proxyRemoteServer.server.Should().BeEqualTo("cloudflare-dns.com");
         await proxyRemoteServer.detour.Should().BeEqualTo(Global.ProxyTag);
-        await proxyRemoteServer.domain_resolver.Should().BeEqualTo(Global.SingboxLocalDNSTag);
+        await proxyRemoteServer.domain_resolver.Should().BeNull();
     }
 
     [Test]
@@ -441,7 +436,7 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
     [Test]
     [Arguments(null)]
     [Arguments("")]
-    [Arguments(" , ")]
+    [Arguments("   ")]
     public async Task GenerateClientConfigContent_EmptyDnsFields_ShouldFallBackToDefaults(string? dns)
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
@@ -463,5 +458,96 @@ public class CoreConfigSingboxDnsTests : CoreConfigSingboxServiceTestsBase
         await tags.Should().Contain(Global.SingboxRemoteDNSTag);
         await tags.Should().Contain(cfg.dns!.final);
         await tags.Should().Contain(cfg.route.default_domain_resolver!.server);
+    }
+
+    [Test]
+    [Arguments("https+local://dns.example/dns-query")]
+    [Arguments("192.0.2.1")]
+    [Arguments("quic://dns.example")]
+    [Arguments("https://dns.example/dns-query,h3://dns.example/dns-query")]
+    public async Task RemovedDnsTransports_RejectSavedSettingsWithoutFallback(string value)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.SimpleDNSItem.RemoteDNS = value;
+        await DnsSettingsUtils.IsValidSimple(config.SimpleDNSItem).Should().BeFalse();
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var ctx = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box);
+        var result = new CoreConfigSingboxService(ctx).GenerateClientConfigContent();
+        await result.Success.Should().BeFalse();
+    }
+
+    [Test]
+    public async Task SimpleDns_BlocksBeforeFakeIpAndUsesFirstCatchAll()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.SimpleDNSItem.FakeIP = true;
+        config.SimpleDNSItem.BlockAAAAQuery = true;
+        config.SimpleDNSItem.BlockBindingQuery = true;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var ctx = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new() { Enabled = true, OutboundTag = Global.ProxyTag },
+                    new() { Enabled = true, OutboundTag = Global.DirectTag },
+                }),
+            },
+        };
+        var dns = GenerateConfig(ctx).dns!;
+        await dns.final.Should().BeEqualTo(Global.SingboxRemoteDNSTag);
+        await dns.rules.Take(2).All(r => r.action == "predefined").Should().BeTrue();
+        await dns.rules.Take(2).SelectMany(r => r.query_type!).Order().SequenceEqual([28, 64, 65]).Should().BeTrue();
+    }
+
+    [Test]
+    public async Task AdvancedDns_KeepsTlsAndRuleFieldsWithoutCreatingDuplicateOrUnknownTags()
+    {
+        const string custom = """
+            {"servers":[{"type":"https","tag":"local-local","server":"192.0.2.1",
+             "tls":{"enabled":true,"server_name":"dns.example"},"headers":{"X-Test":"test"}}],
+             "rules":[{"query_type":"AAAA","action":"reject"}],"final":"local-local"}
+            """;
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var ctx = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RawDnsItem = new DNSItem { Enabled = true, NormalDNS = custom },
+        };
+        var result = new CoreConfigSingboxService(ctx).GenerateClientConfigContent();
+        await result.Success.Should().BeTrue();
+        var output = JsonNode.Parse(result.Data!.ToString()!)!;
+        var dns = output["dns"]!;
+        var input = JsonNode.Parse(custom)!;
+        await JsonNode.DeepEquals(input["servers"]![0], dns["servers"]![0]).Should().BeTrue();
+        await dns["rules"]!.AsArray().Any(r => JsonNode.DeepEquals(r, input["rules"]![0])).Should().BeTrue();
+        var tags = dns["servers"]!.AsArray().Select(s => s!["tag"]!.ToString()).ToHashSet();
+        await tags.Count.Should().BeEqualTo(2);
+        await tags.Contains(output["route"]!["default_domain_resolver"]!["server"]!.ToString()).Should().BeTrue();
+        await dns["rules"]!.AsArray().All(r => r!["server"] == null || tags.Contains(r["server"]!.ToString())).Should().BeTrue();
+    }
+
+    [Test]
+    [Arguments("https://dns.google/dns-query,8.8.8.8", "dns.google")]
+    [Arguments("1.1.1.1", "cloudflare-dns.com")]
+    [Arguments("185.222.222.222", "doh.dns.sb")]
+    [Arguments("208.67.222.222", "doh.opendns.com")]
+    [Arguments("77.88.8.8", "common.dot.dns.yandex.net")]
+    public async Task SavedRemotePresets_KeepProviderAndUseProxiedHttps(string saved, string host)
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        config.SimpleDNSItem.RemoteDNS = saved;
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box);
+        var remote = GenerateConfig(context).dns!.servers.Single(s => s.tag.StartsWith(Global.SingboxRemoteDNSTagPrefix));
+        await remote.type.Should().BeEqualTo("https");
+        await remote.server.Should().BeEqualTo(host);
+        await remote.detour.Should().BeEqualTo(Global.ProxyTag);
+        await config.SimpleDNSItem.RemoteDNS.Should().BeEqualTo(saved);
     }
 }

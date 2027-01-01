@@ -1221,8 +1221,8 @@ public sealed partial class V2rayRuntime
         var dnsItem = await ConfigDbQuery.GetDNSItem(ECoreType.sing_box);
         if (dnsItem is not null)
         {
-            ExtractDnsRuleSets(dnsItem.NormalDNS, geoipRules, geositeRules);
-            ExtractDnsRuleSets(dnsItem.TunDNS, geoipRules, geositeRules);
+            DnsSettingsUtils.CollectRuleSets(dnsItem.NormalDNS, geoipRules, geositeRules);
+            DnsSettingsUtils.CollectRuleSets(dnsItem.TunDNS, geoipRules, geositeRules);
         }
 
         // Match ServiceLib.UpdateService.GetSrsFileAllRequest exactly: configured rule sets,
@@ -1254,42 +1254,6 @@ public sealed partial class V2rayRuntime
             {
                 output.Add(item[prefix.Length..]);
             }
-        }
-    }
-
-    private static void ExtractDnsRuleSets(string? dnsJson, ICollection<string> geoipRules, ICollection<string> geositeRules)
-    {
-        if (string.IsNullOrEmpty(dnsJson))
-        {
-            return;
-        }
-
-        try
-        {
-            var dns = JsonUtils.Deserialize<Dns4Sbox>(dnsJson);
-            foreach (var rule in dns?.rules ?? [])
-            {
-                ExtractSrsRuleSets(rule, geoipRules, geositeRules);
-            }
-        }
-        catch
-        {
-            // Match the updater: malformed optional DNS JSON does not stop GeoFiles updates.
-        }
-    }
-
-    private static void ExtractSrsRuleSets(Rule4Sbox? rule, ICollection<string> geoipRules, ICollection<string> geositeRules)
-    {
-        if (rule is null)
-        {
-            return;
-        }
-
-        AddPrefixedItems(rule.rule_set, "geosite-", geositeRules);
-        AddPrefixedItems(rule.rule_set, "geoip-", geoipRules);
-        foreach (var nestedRule in rule.rules ?? [])
-        {
-            ExtractSrsRuleSets(nestedRule, geoipRules, geositeRules);
         }
     }
 

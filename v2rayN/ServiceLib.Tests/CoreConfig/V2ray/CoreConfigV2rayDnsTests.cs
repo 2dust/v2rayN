@@ -86,7 +86,7 @@ public class CoreConfigV2rayDnsTests : CoreConfigV2rayServiceTestsBase
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
         config.SimpleDNSItem.DirectDNS = "1.1.1.1";
-        config.SimpleDNSItem.RemoteDNS = "9.9.9.9";
+        config.SimpleDNSItem.RemoteDNS = "https://9.9.9.9/dns-query";
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, "n-main", "main");
@@ -129,7 +129,7 @@ public class CoreConfigV2rayDnsTests : CoreConfigV2rayServiceTestsBase
             && s.address == "1.1.1.1");
         await hasDirectFallback.Should().BeTrue();
 
-        var hasRemoteFallback = dnsServers.Any(s => s.address == "9.9.9.9");
+        var hasRemoteFallback = dnsServers.Any(s => s.address == "https://9.9.9.9/dns-query");
         await hasRemoteFallback.Should().BeFalse();
     }
 
@@ -287,7 +287,7 @@ public class CoreConfigV2rayDnsTests : CoreConfigV2rayServiceTestsBase
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
         config.SimpleDNSItem.DirectDNS = "2001:4860:4860::8888";
-        config.SimpleDNSItem.RemoteDNS = "9.9.9.9";
+        config.SimpleDNSItem.RemoteDNS = "https://9.9.9.9/dns-query";
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         var context = CreateContextWithDnsRules(config, new RulesItem
@@ -311,7 +311,7 @@ public class CoreConfigV2rayDnsTests : CoreConfigV2rayServiceTestsBase
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
         config.SimpleDNSItem.DirectDNS = "1.1.1.1";
-        config.SimpleDNSItem.RemoteDNS = "9.9.9.9";
+        config.SimpleDNSItem.RemoteDNS = "https://9.9.9.9/dns-query";
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         var context = CreateContextWithDnsRules(config,
@@ -334,7 +334,7 @@ public class CoreConfigV2rayDnsTests : CoreConfigV2rayServiceTestsBase
 
         await dnsServers.Any(s => s.address == "1.1.1.1" && s.domains?.Contains("full:dup.example") == true)
             .Should().BeTrue();
-        await dnsServers.Any(s => s.address == "9.9.9.9" && s.domains?.Contains("full:dup.example") == true)
+        await dnsServers.Any(s => s.address == "https://9.9.9.9/dns-query" && s.domains?.Contains("full:dup.example") == true)
             .Should().BeFalse();
     }
 
@@ -343,7 +343,7 @@ public class CoreConfigV2rayDnsTests : CoreConfigV2rayServiceTestsBase
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
         config.SimpleDNSItem.DirectDNS = "1.1.1.1";
-        config.SimpleDNSItem.RemoteDNS = "9.9.9.9";
+        config.SimpleDNSItem.RemoteDNS = "https://9.9.9.9/dns-query";
         CoreConfigTestFactory.BindAppManagerConfig(config);
 
         RulesItem CatchAll(string outboundTag) => new()
@@ -364,7 +364,7 @@ public class CoreConfigV2rayDnsTests : CoreConfigV2rayServiceTestsBase
         var cfg = JsonUtils.Deserialize<V2rayConfig>(result.Data!.ToString())!;
         var serverNodes = cfg.dns!["servers"]!.AsArray();
 
-        await serverNodes.Any(n => n is JsonValue v && v.TryGetValue<string>(out var address) && address == "9.9.9.9")
+        await serverNodes.Any(n => n is JsonValue v && v.TryGetValue<string>(out var address) && address == "https://9.9.9.9/dns-query")
             .Should().BeTrue();
         await serverNodes.Any(n =>
                 n is JsonObject o
@@ -478,5 +478,17 @@ public class CoreConfigV2rayDnsTests : CoreConfigV2rayServiceTestsBase
         {
             await root["dns"]!["queryStrategy"]!.GetValue<string>().Should().BeEqualTo("UseIPv4");
         }
+    }
+
+    [Test]
+    public async Task SimpleDns_RejectsUnsupportedRemoteTransportsInsteadOfUsingUdp()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.Xray);
+        config.SimpleDNSItem.RemoteDNS = "tls://dns.example";
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        var ctx = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray);
+        var result = new CoreConfigV2rayService(ctx).GenerateClientConfigContent();
+        await result.Success.Should().BeFalse();
     }
 }

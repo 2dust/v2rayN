@@ -48,12 +48,13 @@ public partial class CoreConfigSingboxService
         // Convert route and DNS geosite/geoip fields (including nested logical rules) to rule_set.
         ConvertRules(_coreConfig.route.rules, ruleSets);
         ConvertRules(_coreConfig.dns?.rules, ruleSets);
+        ruleSets.AddRange(DnsSettingsUtils.GetRuleSets(_customDns?["rules"] as JsonArray));
 
         //load custom ruleset file
         List<Ruleset4Sbox> customRulesets = [];
 
         var routing = context.RoutingItem;
-        if (routing.CustomRulesetPath4Singbox.IsNotEmpty())
+        if (routing?.CustomRulesetPath4Singbox.IsNotEmpty() == true)
         {
             var result = EmbedUtils.LoadResource(routing.CustomRulesetPath4Singbox);
             if (result.IsNotEmpty())

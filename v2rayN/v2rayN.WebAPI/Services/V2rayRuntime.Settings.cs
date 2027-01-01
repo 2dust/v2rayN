@@ -521,6 +521,11 @@ public sealed partial class V2rayRuntime
 
     public async Task<OperationView> UpdateSimpleDNSAsync(SimpleDNSItem input)
     {
+        if (!DnsSettingsUtils.IsValidSimple(input))
+        {
+            return OperationView.Fail("dns_profile_invalid", ApiMessageKeys.CommonInvalidInput);
+        }
+
         await using var applyContext = await BeginCoreSettingsApplyAsync();
         if (applyContext.Failure is { } applyFailure)
         {
@@ -530,8 +535,17 @@ public sealed partial class V2rayRuntime
         var fingerprint = GetCoreConfigurationFingerprint();
         await _mutations.RunAsync(async () =>
         {
+            var previous = Config.SimpleDNSItem;
             Config.SimpleDNSItem = input;
-            await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
+            try
+            {
+                await EnsureConfigSaveSucceededAsync(() => ConfigTextHandler.SaveConfig());
+            }
+            catch
+            {
+                Config.SimpleDNSItem = previous;
+                throw;
+            }
         });
         return await CompleteCoreAffectingChangeAsync("dns", fingerprint != GetCoreConfigurationFingerprint(), applyContext);
     }
@@ -543,10 +557,7 @@ public sealed partial class V2rayRuntime
 
     public async Task<OperationView> UpdateDnsProfileAsync(ECoreType coreType, DnsProfileInput input)
     {
-        if (!IsValidCustomDns(coreType, input.NormalDNS)
-            || !IsValidCustomDns(coreType, input.TunDNS)
-            || (coreType == ECoreType.Xray && !Global.DomainStrategy.Contains(input.DomainStrategy4Freedom ?? string.Empty))
-            || (coreType == ECoreType.sing_box && !Global.DomainStrategies4Sbox.Contains(input.DomainStrategy4Freedom ?? string.Empty)))
+        if (!IsValidDnsProfile(coreType, input))
         {
             return OperationView.Fail("dns_profile_invalid", ApiMessageKeys.CommonInvalidInput);
         }
@@ -609,27 +620,10 @@ public sealed partial class V2rayRuntime
         DomainDNSAddress = input.DomainDNSAddress,
     };
 
-    internal static bool IsValidCustomDns(ECoreType coreType, string? content)
-    {
-        if (string.IsNullOrEmpty(content))
-        {
-            return true;
-        }
-
-        if (coreType == ECoreType.sing_box)
-        {
-            var parsed = JsonUtils.Deserialize<Dns4Sbox>(content);
-            return parsed?.servers is { Count: > 0 }
-                && parsed.servers.All(server => !string.IsNullOrEmpty(server.type));
-        }
-
-        if (!content.TrimStart().StartsWith('{'))
-        {
-            return !content.Contains('{') && !content.Contains('}');
-        }
-        var json = JsonUtils.ParseJson(content);
-        return json is not null && json["servers"] is not null;
-    }
+    internal static bool IsValidDnsProfile(ECoreType coreType, DnsProfileInput input) =>
+        DnsSettingsUtils.IsValidProfile(coreType, input.Enabled, input.DomainDNSAddress, input.NormalDNS, input.TunDNS)
+        && (coreType != ECoreType.Xray || Global.DomainStrategy.Contains(input.DomainStrategy4Freedom ?? string.Empty))
+        && (coreType != ECoreType.sing_box || Global.DomainStrategies4Sbox.Contains(input.DomainStrategy4Freedom ?? string.Empty));
 
     public async Task<IReadOnlyList<RoutingItem>> GetRoutingProfilesAsync() => await ConfigDbQuery.RoutingItems() ?? [];
 

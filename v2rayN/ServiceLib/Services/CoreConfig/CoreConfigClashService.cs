@@ -128,6 +128,20 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
             {
                 Logging.SaveLog($"{_tag}-Mixin", ex);
             }
+            if (!fileContent.Children.TryGetValue("dns", out var mixedDns)
+                || mixedDns is not YamlMappingNode { Children.Count: > 0 })
+            {
+                var appDns = BuildAppDns();
+                // Redir-host can send a resolved name to the proxy for a second lookup.
+                // A single MATCH rule needs only the address returned to the TUN client.
+                if (isTunEnabled && fileContent.Children.TryGetValue("rules", out var rules)
+                    && rules is YamlSequenceNode { Children.Count: 1 } list
+                    && list[0].ToString().StartsWith("MATCH,", StringComparison.OrdinalIgnoreCase))
+                {
+                    appDns.Children["enhanced-mode"] = new YamlScalarNode("normal");
+                }
+                fileContent.Children["dns"] = appDns;
+            }
 
             //// Mihomo parses plain values such as 815458e4 as floats, so quote REALITY short IDs.
             //var originalRealityShortIds = new List<(Dictionary<object, object> RealityOptions, string ShortId)>();
@@ -296,6 +310,43 @@ public class CoreConfigClashService(Config config, bool isTunEnabled)
             {
                 lstOri.Children.Add(item);
             }
+        }
+    }
+
+    private YamlMappingNode BuildAppDns()
+    {
+        var item = config.SimpleDNSItem;
+        var dns = new YamlMappingNode();
+        dns.Children["enable"] = new YamlScalarNode("true");
+        dns.Children["respect-rules"] = new YamlScalarNode("true");
+        var remote = DnsSettingsUtils.ParseRemoteServers(item.RemoteDNS) ?? throw new JsonException();
+        dns.Children["nameserver"] = new YamlSequenceNode(remote.Select(address => new YamlScalarNode(address)));
+        var direct = Servers(item.DirectDNS, Global.DomainDirectDNSAddress.First());
+        dns.Children["direct-nameserver"] = direct;
+        // Mihomo ignores respect-rules for default-nameserver. Keep bootstrap direct
+        // when the proxy resolver itself needs a hostname lookup to avoid a cycle.
+        var routeBootstrap = direct.All(s => IPAddress.TryParse(Utils.ParseUrl(s.ToString()).domain, out _));
+        dns.Children["default-nameserver"] = Servers(item.BootstrapDNS, Global.DomainPureIPDNSAddress.First(), routeBootstrap);
+        dns.Children["proxy-server-nameserver"] = new YamlSequenceNode(direct.Children);
+        dns.Children["ipv6"] = new YamlScalarNode(config.ClashUIItem.EnableIPv6 && item.BlockAAAAQuery != true ? "true" : "false");
+        return dns;
+
+        static YamlSequenceNode Servers(string? value, string fallback, bool useRules = false)
+        {
+            var addresses = (value ?? "").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            return new YamlSequenceNode(addresses.DefaultIfEmpty(fallback).Select(address =>
+            {
+                if (!DnsSettingsUtils.IsValidServer(address, ECoreType.mihomo))
+                {
+                    throw new JsonException();
+                }
+                if (useRules && address.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !address.Contains('#'))
+                {
+                    return new YamlScalarNode(address + "#RULES");
+                }
+                var server = address.Replace("+local://", "://", StringComparison.OrdinalIgnoreCase);
+                return new YamlScalarNode(server is "local" or "localhost" ? "system" : server);
+            }));
         }
     }
 

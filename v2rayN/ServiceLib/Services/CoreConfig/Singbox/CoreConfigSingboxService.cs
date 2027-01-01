@@ -7,6 +7,7 @@ public partial class CoreConfigSingboxService(CoreConfigContext context)
     private readonly ProfileItem _node = context.Node;
 
     private SingboxConfig _coreConfig = new();
+    private JsonObject? _customDns;
 
     #region public gen function
 

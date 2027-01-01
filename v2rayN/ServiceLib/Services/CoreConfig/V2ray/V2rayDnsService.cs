@@ -16,18 +16,11 @@ public partial class CoreConfigV2rayService
                     return;
                 }
 
-                // DNS routing
-                var dnsNode = JsonUtils.SerializeToNode(_coreConfig.dns);
-                if (dnsNode is not JsonObject dnsObj)
+                var dns = _coreConfig.dns!.AsObject();
+                dns["tag"] ??= Global.DnsTag;
+                _coreConfig.routing.rules.Insert(0, new RulesItem4Ray
                 {
-                    return;
-                }
-
-                dnsObj["tag"] = Global.DnsTag;
-                _coreConfig.dns = dnsObj;
-                _coreConfig.routing.rules.Add(new RulesItem4Ray
-                {
-                    inboundTag = [Global.DnsTag],
+                    inboundTag = [dns["tag"]!.ToString()],
                     outboundTag = Global.ProxyTag,
                 });
                 return;
@@ -111,7 +104,7 @@ public partial class CoreConfigV2rayService
 
             _coreConfig.dns = (JsonObject)JsonUtils.SerializeToNode(dnsItem);
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not JsonException)
         {
             Logging.SaveLog(_tag, ex);
         }
@@ -179,7 +172,7 @@ public partial class CoreConfigV2rayService
         var plan = new DnsRoutingPlan
         {
             DirectDns = ParseDnsAddresses(simpleDnsItem.DirectDNS, Global.DomainDirectDNSAddress.First()),
-            RemoteDns = ParseDnsAddresses(simpleDnsItem.RemoteDNS, Global.DomainRemoteDNSAddress.First()),
+            RemoteDns = DnsSettingsUtils.ParseRemoteServers(simpleDnsItem.RemoteDNS) ?? throw new JsonException(),
             BootstrapDns = ParseDnsAddresses(simpleDnsItem.BootstrapDNS, Global.DomainPureIPDNSAddress.First()),
         };
 
@@ -317,9 +310,13 @@ public partial class CoreConfigV2rayService
         var addresses = (Utils.String2List(dnsInput) ?? [])
             .Select(addr => addr.Trim())
             .Where(addr => addr.IsNotEmpty())
-            .Select(addr => addr.StartsWith("dhcp", StringComparison.OrdinalIgnoreCase) ? "localhost" : addr)
+            .Select(addr => addr.StartsWith("dhcp://", StringComparison.OrdinalIgnoreCase) ? "localhost" : addr)
             .Distinct()
             .ToList();
+        if (addresses.Any(address => !DnsSettingsUtils.IsValidServer(address, ECoreType.Xray)))
+        {
+            throw new JsonException();
+        }
         return addresses.Count > 0 ? addresses : [defaultAddress];
     }
 
@@ -399,7 +396,7 @@ public partial class CoreConfigV2rayService
             {
                 var (domain, scheme, port, _) = Utils.ParseUrl(dnsAddress);
                 addressFinal = dnsAddress;
-                if (scheme.IsNullOrEmpty() || scheme.StartsWith("udp", StringComparison.OrdinalIgnoreCase))
+                if (scheme.IsNullOrEmpty() || scheme.Equals("udp", StringComparison.OrdinalIgnoreCase))
                 {
                     addressFinal = domain;
                     portFinal = port > 0 ? port : null;
@@ -460,81 +457,39 @@ public partial class CoreConfigV2rayService
 
     private void GenDnsCustom()
     {
-        try
+        var item = context.RawDnsItem!;
+        var content = context.IsTunEnabled ? item.TunDNS : item.NormalDNS;
+        if (content.IsNullOrEmpty())
         {
-            var item = context.RawDnsItem;
-            var customDNS = context.IsTunEnabled ? item?.TunDNS : item?.NormalDNS;
-            var domainStrategy4Freedom = item?.DomainStrategy4Freedom;
-            if (customDNS.IsNullOrEmpty())
-            {
-                customDNS = EmbedUtils.GetEmbedText(Global.DNSV2rayNormalFileName);
-            }
-
-            //Outbound Freedom domainStrategy
-            if (domainStrategy4Freedom.IsNotEmpty())
-            {
-                var outbound = _coreConfig.outbounds.FirstOrDefault(t => t is { protocol: "freedom", tag: Global.DirectTag });
-                if (outbound != null)
-                {
-                    outbound.streamSettings ??= new();
-                    outbound.streamSettings.sockopt ??= new();
-                    outbound.streamSettings.sockopt.domainStrategy = domainStrategy4Freedom;
-                }
-            }
-
-            var node = JsonUtils.ParseJson(customDNS);
-            if (node is not JsonObject obj)
-            {
-                List<string> servers = [];
-                var arrDNS = customDNS.Split(',');
-                foreach (var str in arrDNS)
-                {
-                    servers.Add(str);
-                }
-                obj = new JsonObject { ["servers"] = JsonUtils.SerializeToNode(servers) };
-            }
-
-            // Append to dns settings
-            if (item.UseSystemHosts)
-            {
-                var systemHosts = Utils.GetSystemHosts();
-                if (systemHosts.Count > 0)
-                {
-                    var normalHost1 = obj["hosts"];
-                    if (normalHost1 != null)
-                    {
-                        foreach (var host in systemHosts)
-                        {
-                            if (normalHost1[host.Key] != null)
-                            {
-                                continue;
-                            }
-
-                            normalHost1[host.Key] = host.Value;
-                        }
-                    }
-                }
-            }
-            var normalHost = obj["hosts"];
-            if (normalHost != null)
-            {
-                foreach (var hostProp in normalHost.AsObject().ToList())
-                {
-                    if (hostProp.Value is JsonValue value && value.TryGetValue<string>(out var ip))
-                    {
-                        normalHost[hostProp.Key] = new JsonArray(ip);
-                    }
-                }
-            }
-
-            FillDnsDomainsCustom(obj);
-
-            _coreConfig.dns = obj;
+            content = EmbedUtils.GetEmbedText(Global.DNSV2rayNormalFileName);
         }
-        catch (Exception ex)
+        var dns = DnsSettingsUtils.ParseCustom(ECoreType.Xray, content) ?? throw new JsonException();
+        var direct = _coreConfig.outbounds.FirstOrDefault(t => t is { protocol: "freedom", tag: Global.DirectTag });
+        if (direct != null)
         {
-            Logging.SaveLog(_tag, ex);
+            FillSockoptDomainStrategy(direct, item.DomainStrategy4Freedom, skipHappyEyeballs: true);
         }
+        if (item.UseSystemHosts)
+        {
+            var hosts = (dns["hosts"] ??= new JsonObject()).AsObject();
+            foreach (var host in Utils.GetSystemHosts())
+            {
+                hosts.TryAdd(host.Key, host.Value);
+            }
+        }
+        if (dns["hosts"] is JsonObject mappings)
+        {
+            foreach (var host in mappings.ToList())
+            {
+                if (host.Value is JsonValue value && value.TryGetValue<string>(out var ip))
+                {
+                    mappings[host.Key] = new JsonArray(ip);
+                }
+            }
+        }
+
+        FillDnsDomainsCustom(dns);
+        _coreConfig.dns = dns;
     }
 
     private void FillDnsDomainsCustom(JsonNode dns)
@@ -552,6 +507,10 @@ public partial class CoreConfigV2rayService
         }
 
         var dnsItem = context.RawDnsItem;
+        if (!DnsSettingsUtils.IsValidDomainDns(ECoreType.Xray, dnsItem?.DomainDNSAddress))
+        {
+            throw new JsonException();
+        }
         var dnsServer = new DnsServer4Ray()
         {
             address = string.IsNullOrEmpty(dnsItem?.DomainDNSAddress) ? Global.DomainPureIPDNSAddress.FirstOrDefault() : dnsItem?.DomainDNSAddress,

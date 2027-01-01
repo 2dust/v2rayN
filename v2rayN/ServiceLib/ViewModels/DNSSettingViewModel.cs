@@ -2,6 +2,8 @@ namespace ServiceLib.ViewModels;
 
 public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
 {
+    private readonly Task _initialization;
+
     public event EventHandler? RequestClose;
 
     [Reactive] public partial bool UseSystemHosts { get; set; }
@@ -75,12 +77,11 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
                 (fakeIP, blockAAAA) => fakeIP && !blockAAAA)
             .ToProperty(this, nameof(IsFakeIPv6Available));
 
-        _ = Init();
+        _initialization = Init();
     }
 
     private async Task Init()
     {
-        _config = ConfigTextHandler.Config;
         var item = _config.SimpleDNSItem;
         UseSystemHosts = item.UseSystemHosts ?? false;
         AddCommonHosts = item.AddCommonHosts ?? false;
@@ -102,15 +103,15 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
         ServeStale = item.ServeStale ?? false;
         EnableHappyEyeballs = item.EnableHappyEyeballs ?? false;
         var item1 = await ConfigDbQuery.GetDNSItem(ECoreType.Xray);
-        RayCustomDNSEnableCompatible = item1.Enabled;
-        UseSystemHostsCompatible = item1.UseSystemHosts;
+        RayCustomDNSEnableCompatible = item1?.Enabled ?? false;
+        UseSystemHostsCompatible = item1?.UseSystemHosts ?? false;
         DomainStrategy4FreedomCompatible = item1?.DomainStrategy4Freedom ?? string.Empty;
         DomainDNSAddressCompatible = item1?.DomainDNSAddress ?? string.Empty;
         NormalDNSCompatible = item1?.NormalDNS ?? string.Empty;
         TunDNSCompatible = item1?.TunDNS ?? string.Empty;
 
         var item2 = await ConfigDbQuery.GetDNSItem(ECoreType.sing_box);
-        SBCustomDNSEnableCompatible = item2.Enabled;
+        SBCustomDNSEnableCompatible = item2?.Enabled ?? false;
         DomainStrategy4Freedom2Compatible = item2?.DomainStrategy4Freedom ?? string.Empty;
         DomainDNSAddress2Compatible = item2?.DomainDNSAddress ?? string.Empty;
         NormalDNS2Compatible = item2?.NormalDNS ?? string.Empty;
@@ -119,103 +120,85 @@ public partial class DNSSettingViewModel : MyReactiveObject, ICloseable
 
     private async Task SaveSettingAsync()
     {
-        if (IsSimpleDNSEnabled && IsFakeIPv6Available && FakeIPv6
-            && !FakeIPUtils.TryParseIPv6Range(FakeIPv6Range, out _, out _))
+        await _initialization;
+        if (!DnsSettingsUtils.IsValidProfile(ECoreType.Xray, RayCustomDNSEnableCompatible,
+                DomainDNSAddressCompatible, NormalDNSCompatible, TunDNSCompatible)
+            || !DnsSettingsUtils.IsValidProfile(ECoreType.sing_box, SBCustomDNSEnableCompatible,
+                DomainDNSAddress2Compatible, NormalDNS2Compatible, TunDNS2Compatible))
         {
-            NoticeManager.Instance.Enqueue(ResUI.FillCorrectFakeIPv6Range);
+            NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
             return;
         }
 
-        _config.SimpleDNSItem.UseSystemHosts = UseSystemHosts;
-        _config.SimpleDNSItem.AddCommonHosts = AddCommonHosts;
-        _config.SimpleDNSItem.FakeIP = FakeIP;
-        _config.SimpleDNSItem.FakeIPRange = FakeIPRange;
-        _config.SimpleDNSItem.FakeIPv6 = FakeIPv6;
-        _config.SimpleDNSItem.FakeIPv6Range = FakeIPv6Range;
-        _config.SimpleDNSItem.BlockBindingQuery = BlockBindingQuery;
-        _config.SimpleDNSItem.BlockAAAAQuery = BlockAAAAQuery;
-        _config.SimpleDNSItem.DirectDNS = DirectDNS;
-        _config.SimpleDNSItem.RemoteDNS = RemoteDNS;
-        _config.SimpleDNSItem.BootstrapDNS = BootstrapDNS;
-        _config.SimpleDNSItem.Strategy4Freedom = Strategy4Freedom;
-        _config.SimpleDNSItem.Strategy4Proxy = Strategy4Proxy;
-        _config.SimpleDNSItem.Strategy4ProxyDial = Strategy4ProxyDial;
-        _config.SimpleDNSItem.Hosts = Hosts;
-        _config.SimpleDNSItem.DirectExpectedIPs = DirectExpectedIPs;
-        _config.SimpleDNSItem.ParallelQuery = ParallelQuery;
-        _config.SimpleDNSItem.ServeStale = ServeStale;
-        _config.SimpleDNSItem.EnableHappyEyeballs = EnableHappyEyeballs;
-        if (NormalDNSCompatible.IsNotEmpty())
+        var previous = _config.SimpleDNSItem;
+        var simple = JsonUtils.DeepCopy(previous)!;
+        simple.UseSystemHosts = UseSystemHosts;
+        simple.AddCommonHosts = AddCommonHosts;
+        simple.FakeIP = FakeIP;
+        simple.FakeIPRange = FakeIPRange;
+        simple.FakeIPv6 = FakeIPv6;
+        simple.FakeIPv6Range = FakeIPv6Range;
+        simple.BlockBindingQuery = BlockBindingQuery;
+        simple.BlockAAAAQuery = BlockAAAAQuery;
+        simple.DirectDNS = DirectDNS;
+        simple.RemoteDNS = RemoteDNS;
+        simple.BootstrapDNS = BootstrapDNS;
+        simple.Strategy4Freedom = Strategy4Freedom;
+        simple.Strategy4Proxy = Strategy4Proxy;
+        simple.Strategy4ProxyDial = Strategy4ProxyDial;
+        simple.Hosts = Hosts;
+        simple.DirectExpectedIPs = DirectExpectedIPs;
+        simple.ParallelQuery = ParallelQuery;
+        simple.ServeStale = ServeStale;
+        simple.EnableHappyEyeballs = EnableHappyEyeballs;
+        if (IsSimpleDNSEnabled && !DnsSettingsUtils.IsValidSimple(simple))
         {
-            var obj = JsonUtils.ParseJson(NormalDNSCompatible);
-            if (obj != null && obj["servers"] != null)
-            {
-            }
-            else
-            {
-                if (NormalDNSCompatible.Contains('{') || NormalDNSCompatible.Contains('}'))
-                {
-                    NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
-                    return;
-                }
-            }
-        }
-        if (TunDNSCompatible.IsNotEmpty())
-        {
-            var obj = JsonUtils.ParseJson(TunDNSCompatible);
-            if (obj != null && obj["servers"] != null)
-            {
-            }
-            else
-            {
-                if (TunDNSCompatible.Contains('{') || TunDNSCompatible.Contains('}'))
-                {
-                    NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
-                    return;
-                }
-            }
-        }
-        if (NormalDNS2Compatible.IsNotEmpty())
-        {
-            var obj2 = JsonUtils.Deserialize<Dns4Sbox>(NormalDNS2Compatible);
-            if (obj2 == null
-                || obj2.servers.Count == 0
-                || obj2.servers.Any(s => s.type.IsNullOrEmpty()))
-            {
-                NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
-                return;
-            }
-        }
-        if (TunDNS2Compatible.IsNotEmpty())
-        {
-            var obj2 = JsonUtils.Deserialize<Dns4Sbox>(TunDNS2Compatible);
-            if (obj2 == null
-                || obj2.servers.Count == 0
-                || obj2.servers.Any(s => s.type.IsNullOrEmpty()))
-            {
-                NoticeManager.Instance.Enqueue(ResUI.FillCorrectDNSText);
-                return;
-            }
+            var invalidIPv6 = IsFakeIPv6Available && FakeIPv6
+                && !FakeIPUtils.TryParseIPv6Range(FakeIPv6Range, out _, out _);
+            NoticeManager.Instance.Enqueue(invalidIPv6 ? ResUI.FillCorrectFakeIPv6Range : ResUI.FillCorrectDNSText);
+            return;
         }
 
-        var item1 = await ConfigDbQuery.GetDNSItem(ECoreType.Xray);
+        var xray = await ConfigDbQuery.GetDNSItem(ECoreType.Xray);
+        var singbox = await ConfigDbQuery.GetDNSItem(ECoreType.sing_box);
+        if (xray == null || singbox == null)
+        {
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+            return;
+        }
+        var item1 = JsonUtils.DeepCopy(xray)!;
+        var item2 = JsonUtils.DeepCopy(singbox)!;
         item1.Enabled = RayCustomDNSEnableCompatible;
         item1.DomainStrategy4Freedom = DomainStrategy4FreedomCompatible;
         item1.DomainDNSAddress = DomainDNSAddressCompatible;
         item1.UseSystemHosts = UseSystemHostsCompatible;
         item1.NormalDNS = NormalDNSCompatible;
         item1.TunDNS = TunDNSCompatible;
-        await ConfigDbHandler.SaveDNSItems(item1);
 
-        var item2 = await ConfigDbQuery.GetDNSItem(ECoreType.sing_box);
         item2.Enabled = SBCustomDNSEnableCompatible;
         item2.DomainStrategy4Freedom = DomainStrategy4Freedom2Compatible;
         item2.DomainDNSAddress = DomainDNSAddress2Compatible;
-        item2.NormalDNS = JsonUtils.Serialize(JsonUtils.Deserialize<Dns4Sbox>(NormalDNS2Compatible));
-        item2.TunDNS = JsonUtils.Serialize(JsonUtils.Deserialize<Dns4Sbox>(TunDNS2Compatible));
-        await ConfigDbHandler.SaveDNSItems(item2);
+        item2.NormalDNS = NormalDNS2Compatible;
+        item2.TunDNS = TunDNS2Compatible;
 
-        await ConfigTextHandler.SaveConfig();
+        try
+        {
+            await SQLiteHelper.Instance.ReplaceAllAsync(new[] { item1, item2 });
+            _config.SimpleDNSItem = simple;
+            if (await ConfigTextHandler.SaveConfig() != 0)
+            {
+                _config.SimpleDNSItem = previous;
+                await SQLiteHelper.Instance.ReplaceAllAsync(new[] { xray, singbox });
+                NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+                return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Logging.SaveLog(nameof(DNSSettingViewModel), ex);
+            NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
+            return;
+        }
         RequestClose?.Invoke(this, EventArgs.Empty);
     }
 }

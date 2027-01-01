@@ -403,8 +403,8 @@ public class UpdateService(DownloadService downloadService, Config config, Func<
         var dnsItem = await ConfigDbQuery.GetDNSItem(ECoreType.sing_box);
         if (dnsItem != null)
         {
-            ExtractDnsRuleSets(dnsItem.NormalDNS, geoipFiles, geoSiteFiles);
-            ExtractDnsRuleSets(dnsItem.TunDNS, geoipFiles, geoSiteFiles);
+            DnsSettingsUtils.CollectRuleSets(dnsItem.NormalDNS, geoipFiles, geoSiteFiles);
+            DnsSettingsUtils.CollectRuleSets(dnsItem.TunDNS, geoipFiles, geoSiteFiles);
         }
 
         // Append default items
@@ -438,47 +438,6 @@ public class UpdateService(DownloadService downloadService, Config config, Func<
             if (!string.IsNullOrEmpty(item) && item.StartsWith(prefix))
             {
                 output.Add(item.Substring(prefix.Length));
-            }
-        }
-    }
-
-    private void ExtractDnsRuleSets(string? dnsJson, List<string> geoipFiles, List<string> geoSiteFiles)
-    {
-        if (string.IsNullOrEmpty(dnsJson))
-        {
-            return;
-        }
-
-        try
-        {
-            var dns = JsonUtils.Deserialize<Dns4Sbox>(dnsJson);
-            if (dns?.rules != null)
-            {
-                foreach (var rule in dns.rules)
-                {
-                    ExtractSrsRuleSets(rule, geoipFiles, geoSiteFiles);
-                }
-            }
-        }
-        catch { }
-    }
-
-    private void ExtractSrsRuleSets(Rule4Sbox? rule, List<string> geoipFiles, List<string> geoSiteFiles)
-    {
-        if (rule == null)
-        {
-            return;
-        }
-
-        AddPrefixedItems(rule.rule_set, "geosite-", geoSiteFiles);
-        AddPrefixedItems(rule.rule_set, "geoip-", geoipFiles);
-
-        // Handle nested rules recursively
-        if (rule.rules != null)
-        {
-            foreach (var nestedRule in rule.rules)
-            {
-                ExtractSrsRuleSets(nestedRule, geoipFiles, geoSiteFiles);
             }
         }
     }
