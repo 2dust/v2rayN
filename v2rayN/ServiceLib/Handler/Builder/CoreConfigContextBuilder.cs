@@ -66,6 +66,7 @@ public class CoreConfigContextBuilder
             IsTunEnabled = config.TunModeItem.EnableTun,
             SimpleDnsItem = config.SimpleDNSItem,
             ProtectDomainList = [],
+            ProtectIpList = [],
             RawDnsItem = await ConfigDbQuery.GetDNSItem(coreType),
             RoutingItem = await ConfigDbHandler.GetDefaultRouting(),
             IsWindows = Utils.IsWindows(),
@@ -264,6 +265,7 @@ public class CoreConfigContextBuilder
                 IsTunEnabled = false,
                 // main core doesn't handle tun directly when pre-socks is used
                 ProtectDomainList = [.. mainResult.Context.ProtectDomainList, .. preResult.Context.ProtectDomainList],
+                ProtectIpList = [.. mainResult.Context.ProtectIpList, .. preResult.Context.ProtectIpList],
             },
         };
         if (mainResult.Context.IsTunEnabled
@@ -307,6 +309,8 @@ public class CoreConfigContextBuilder
                 {
                     ProtectDomainList =
                     [.. nodeContext.ProtectDomainList, .. preSocksResult.Context.ProtectDomainList],
+                    ProtectIpList =
+                    [.. nodeContext.ProtectIpList, .. preSocksResult.Context.ProtectIpList],
                     ProtectCoreTypeList = protectCoreTypeList,
                 },
             };
@@ -478,11 +482,7 @@ public class CoreConfigContextBuilder
 
         context.AllProxiesMap[node.IndexId] = node;
 
-        var address = node.Address;
-        if (Utils.IsDomain(address))
-        {
-            context.ProtectDomainList.Add(address);
-        }
+        AddProtectAddress(context, node.Address);
 
         // ech query server name protect
         if (!node.EchConfigList.IsNullOrEmpty())
@@ -504,12 +504,36 @@ public class CoreConfigContextBuilder
         // xhttp downloadSettings address protect
         var dAddr = JsonUtils.ParseJson(node.GetTransportExtra().XhttpExtra)
             .GetString("downloadSettings.address");
-        if (!string.IsNullOrEmpty(dAddr) && Utils.IsDomain(dAddr))
-        {
-            context.ProtectDomainList.Add(dAddr);
-        }
+        AddProtectAddress(context, dAddr);
 
         return nodeValidatorResult;
+    }
+
+    private static void AddProtectAddress(CoreConfigContext context, string? rawAddress)
+    {
+        var address = rawAddress?.Trim();
+        if (string.IsNullOrEmpty(address))
+        {
+            return;
+        }
+
+        var unbracketed = address.Length >= 2 && address[0] == '[' && address[^1] == ']'
+            ? address[1..^1]
+            : address;
+        if (IPAddress.TryParse(unbracketed, out var ip))
+        {
+            if (IPAddress.IsLoopback(ip) || ip.Equals(IPAddress.Any) || ip.Equals(IPAddress.IPv6Any))
+            {
+                return;
+            }
+            context.ProtectIpList.Add(ip.ToString());
+            return;
+        }
+
+        if (Utils.IsDomain(address))
+        {
+            context.ProtectDomainList.Add(address);
+        }
     }
 
     /// <summary>

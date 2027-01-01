@@ -81,6 +81,15 @@ public partial class CoreConfigSingboxService
                     });
                 }
 
+                if (context.ProtectIpList.Count > 0)
+                {
+                    _coreConfig.route.rules.Add(new()
+                    {
+                        ip_cidr = [.. context.ProtectIpList.Select(ToSingleAddressPrefix)],
+                        outbound = Global.DirectTag,
+                    });
+                }
+
                 // ICMP Routing
                 var icmpRouting = _config.TunModeItem.IcmpRouting ?? "";
                 if (!Global.TunIcmpRoutingPolicies.Contains(icmpRouting))
@@ -240,17 +249,26 @@ public partial class CoreConfigSingboxService
             }
 
             var sniffingEnabled = _config.Inbound.First().SniffingEnabled;
+            var hasProtectedDomains = context.IsTunEnabled && context.ProtectDomainList.Count > 0;
+            if (hasProtectedDomains)
+            {
+                _coreConfig.route.rules.Add(new()
+                {
+                    domain = context.ProtectDomainList.ToList(),
+                    outbound = Global.DirectTag,
+                });
+            }
             if (sniffingEnabled || enableBridge)
             {
                 // Pre-match: protocol and domain may be incomplete or missing.
-                var hasIncompleteRule = false;
-                var incompleteRuleOutbound = string.Empty;
+                var hasIncompleteRule = sniffingEnabled && hasProtectedDomains;
+                var incompleteRuleOutbound = hasIncompleteRule ? Global.DirectTag : string.Empty;
 
                 foreach (var rule in routingRules)
                 {
                     var mayBeIncomplete = rule.Protocol?.Count > 0 || rule.Domain?.Count > 0;
                     var outboundTag = GenRoutingUserRuleOutbound(rule.OutboundTag ?? Global.ProxyTag);
-                    if (sniffingEnabled && hasIncompleteRule && mayBeIncomplete && incompleteRuleOutbound != outboundTag)
+                    if (sniffingEnabled && hasIncompleteRule && incompleteRuleOutbound != outboundTag)
                     {
                         break;
                     }
@@ -284,6 +302,14 @@ public partial class CoreConfigSingboxService
                     {
                         protocol = ["dns"],
                         action = "hijack-dns",
+                    });
+                }
+                if (hasProtectedDomains)
+                {
+                    _coreConfig.route.rules.Add(new()
+                    {
+                        domain = context.ProtectDomainList.ToList(),
+                        outbound = Global.DirectTag,
                     });
                 }
             }

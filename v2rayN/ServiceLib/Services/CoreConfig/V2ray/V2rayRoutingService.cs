@@ -28,6 +28,22 @@ public partial class CoreConfigV2rayService
                         outboundTag = Global.DirectTag,
                     });
                 }
+                if (context.ProtectIpList.Count > 0)
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        ip = context.ProtectIpList.ToList(),
+                        outboundTag = Global.DirectTag,
+                    });
+                }
+                if (context.ProtectDomainList.Count > 0)
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        domain = context.ProtectDomainList.Select(d => $"full:{d}").ToList(),
+                        outboundTag = Global.DirectTag,
+                    });
+                }
                 _coreConfig.routing.rules.Add(new()
                 {
                     inboundTag = ["tun"],
