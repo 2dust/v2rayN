@@ -20,7 +20,10 @@ public class TrojanFmt : BaseFmt
         }
 
         item.Address = url.IdnHost;
-        item.Port = url.Port;
+        // The port is optional and defaults to 443
+        // (https://github.com/p4gefau1t/trojan-go/blob/master/docs/content/developer/url.md). Uri.Port
+        // answers -1 for an unregistered scheme carrying no port; an explicit ":0" stays 0.
+        item.Port = url.Port == -1 ? 443 : url.Port;
         item.Remarks = url.GetComponents(UriComponents.Fragment, UriFormat.Unescaped);
         item.Password = Utils.UrlDecode(url.UserInfo);
 
