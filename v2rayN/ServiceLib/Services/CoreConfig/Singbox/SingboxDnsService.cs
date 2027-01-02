@@ -277,21 +277,14 @@ public partial class CoreConfigSingboxService
             var fakeipFilterRule =
                 JsonUtils.Deserialize<Rule4Sbox>(EmbedUtils.GetEmbedText(Global.SingboxFakeIPFilterFileName));
             fakeipFilterRule.invert = true;
-            var rule4Fake = new Rule4Sbox
-            {
-                server = Global.SingboxFakeDNSTag,
-                type = "logical",
-                mode = "and",
-                rewrite_ttl = 1,
-                rules =
-                [
-                    new()
-                    {
-                        query_type = [1, 28], // A and AAAA
-                    },
-                    fakeipFilterRule,
-                ],
-            };
+            var rule4Fake = AddConditionRule(
+                new()
+                {
+                    query_type = [1, 28], // A and AAAA
+                },
+                fakeipFilterRule);
+            rule4Fake.server = Global.SingboxFakeDNSTag;
+            rule4Fake.rewrite_ttl = 1;
 
             _coreConfig.dns.rules.Add(rule4Fake);
         }
@@ -431,13 +424,13 @@ public partial class CoreConfigSingboxService
             {
                 if (simpleDnsItem.FakeIP == true && simpleDnsItem.GlobalFakeIp == false)
                 {
-                    var rule4Fake = JsonUtils.DeepCopy(rule);
+                    var rule4Fake = AddConditionRule(
+                        JsonUtils.DeepCopy(rule),
+                        new()
+                        {
+                            query_type = [1, 28], // A and AAAA
+                        });
                     rule4Fake.server = Global.SingboxFakeDNSTag;
-                    rule4Fake.query_type = new List<int>
-                    {
-                        1,
-                        28,
-                    }; // A and AAAA
                     rule4Fake.rewrite_ttl = 1;
                     _coreConfig.dns.rules.Add(rule4Fake);
                 }

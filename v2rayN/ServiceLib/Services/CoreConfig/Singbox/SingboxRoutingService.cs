@@ -320,6 +320,7 @@ public partial class CoreConfigSingboxService
             {
                 _coreConfig.route.final = GenRoutingUserRuleOutbound(finalOutboundTag);
             }
+            return;
 
             void TryAddBridgeRule(Rule4Sbox rule)
             {
@@ -327,22 +328,25 @@ public partial class CoreConfigSingboxService
                 {
                     return;
                 }
+                var conditionRule = JsonUtils.DeepCopy(rule);
+                conditionRule.outbound = null;
+                conditionRule.action = null;
+
                 // only L3 inbound (TUN, WireGuard...) supports bridge forwarding
                 // resolve for fakeip dest, and only affects fakeip dest
-                var resolveFakeipRule = JsonUtils.DeepCopy(rule);
-                resolveFakeipRule.inbound = ["tun"];
-                resolveFakeipRule.outbound = null;
-                resolveFakeipRule.action = "resolve";
-                var bridgeRule = JsonUtils.DeepCopy(rule);
-                bridgeRule.inbound = ["tun"];
-                bridgeRule.action = null;
-                var preferredBy = bridgeRule.preferred_by ?? [];
-                if (!preferredBy.Contains(Global.SingboxBridgeTag))
+                var resolveFakeipRule = AddConditionRule(conditionRule, new()
                 {
-                    preferredBy.Add(Global.SingboxBridgeTag);
-                }
-                bridgeRule.preferred_by = preferredBy;
+                    inbound = ["tun"],
+                });
+                resolveFakeipRule.action = "resolve";
+
+                var bridgeRule = AddConditionRule(JsonUtils.DeepCopy(conditionRule), new()
+                {
+                    inbound = ["tun"],
+                    preferred_by = [Global.SingboxBridgeTag],
+                });
                 bridgeRule.outbound = Global.SingboxBridgeTag;
+
                 _coreConfig.route.rules.Add(resolveFakeipRule);
                 _coreConfig.route.rules.Add(bridgeRule);
             }
@@ -454,52 +458,20 @@ public partial class CoreConfigSingboxService
                 || baseRule.protocol != null
                 || baseRule.inbound != null;
 
-            if (conditions.Count == 0)
+            if (conditions.Count == 0 && !hasBaseCondition)
             {
-                if (hasBaseCondition)
-                {
-                    ApplyOutbound(baseRule, outboundTag);
-                    rules.Add(baseRule);
-                }
                 return baseRule;
             }
 
-            if (conditions.Count == 1)
-            {
-                var condition = conditions[0];
-                if (condition.type != "logical" && condition.invert != true)
-                {
-                    MergeBaseCondition(condition, baseRule);
-                    ApplyOutbound(condition, outboundTag);
-                    rules.Add(condition);
-                    return condition;
-                }
-                if (!hasBaseCondition)
-                {
-                    ApplyOutbound(condition, outboundTag);
-                    rules.Add(condition);
-                    return condition;
-                }
-            }
-
-            // sing-box ORs domain and IP within a single default rule, so an AND
-            // between them (and the process match) needs a logical rule.
-            var subRules = new List<Rule4Sbox>(conditions.Count + 1);
             if (hasBaseCondition)
             {
-                subRules.Add(baseRule);
+                conditions.Insert(0, baseRule);
             }
-            subRules.AddRange(conditions);
 
-            var logicalRule = new Rule4Sbox
-            {
-                type = "logical",
-                mode = "and",
-                rules = subRules,
-            };
-            ApplyOutbound(logicalRule, outboundTag);
-            rules.Add(logicalRule);
-            return logicalRule;
+            var combinedRule = AddConditionRule([.. conditions]);
+            ApplyOutbound(combinedRule, outboundTag);
+            rules.Add(combinedRule);
+            return combinedRule;
         }
         catch (Exception ex)
         {
@@ -627,13 +599,112 @@ public partial class CoreConfigSingboxService
         return result;
     }
 
-    private static void MergeBaseCondition(Rule4Sbox condition, Rule4Sbox baseRule)
+    /// <summary>
+    /// Combines multiple sing-box condition rules with AND semantics.
+    /// Flattens into a single default rule when all inputs are non-logical, non-inverted,
+    /// and have no conflicting fields; otherwise wraps them in a logical "and" rule.
+    /// </summary>
+    private static Rule4Sbox AddConditionRule(params Rule4Sbox?[] rules)
     {
-        condition.port = baseRule.port;
-        condition.port_range = baseRule.port_range;
-        condition.network = baseRule.network;
-        condition.protocol = baseRule.protocol;
-        condition.inbound = baseRule.inbound;
+        var expanded = new List<Rule4Sbox>();
+        foreach (var rule in rules)
+        {
+            if (rule == null)
+            {
+                continue;
+            }
+            if (rule is { type: "logical", mode: "and", invert: not true, rules.Count: > 0 })
+            {
+                expanded.AddRange(rule.rules);
+            }
+            else
+            {
+                expanded.Add(rule);
+            }
+        }
+
+        if (expanded.Count == 0)
+        {
+            return new Rule4Sbox();
+        }
+        if (expanded.Count == 1)
+        {
+            return expanded[0];
+        }
+
+        if (TryMergeFlatRules(expanded, out var merged))
+        {
+            return merged;
+        }
+
+        return new Rule4Sbox
+        {
+            type = "logical",
+            mode = "and",
+            rules = expanded,
+        };
+    }
+
+    private static bool TryMergeFlatRules(List<Rule4Sbox> rules, out Rule4Sbox merged)
+    {
+        merged = new Rule4Sbox();
+        var mergedNode = new JsonObject();
+
+        foreach (var rule in rules)
+        {
+            if (rule.type == "logical" || rule.invert == true)
+            {
+                return false;
+            }
+            if (JsonUtils.SerializeToNode(rule) is not JsonObject sourceNode)
+            {
+                return false;
+            }
+
+            // sing-box ORs domain and IP within a single default rule, so combining them needs a logical rule.
+            if ((HasDomainCondition(mergedNode) && HasIpCondition(sourceNode))
+                || (HasIpCondition(mergedNode) && HasDomainCondition(sourceNode)))
+            {
+                return false;
+            }
+
+            foreach (var (key, value) in sourceNode)
+            {
+                if (value == null)
+                {
+                    continue;
+                }
+                if (mergedNode.ContainsKey(key))
+                {
+                    return false;
+                }
+                mergedNode[key] = value.DeepClone();
+            }
+        }
+
+        var result = mergedNode.Deserialize(AppJsonContext.Default.Rule4Sbox);
+        if (result == null)
+        {
+            return false;
+        }
+        merged = result;
+        return true;
+    }
+
+    private static bool HasDomainCondition(JsonObject node)
+    {
+        return node.ContainsKey(nameof(Rule4Sbox.geosite))
+            || node.ContainsKey(nameof(Rule4Sbox.domain))
+            || node.ContainsKey(nameof(Rule4Sbox.domain_suffix))
+            || node.ContainsKey(nameof(Rule4Sbox.domain_keyword))
+            || node.ContainsKey(nameof(Rule4Sbox.domain_regex));
+    }
+
+    private static bool HasIpCondition(JsonObject node)
+    {
+        return node.ContainsKey(nameof(Rule4Sbox.geoip))
+            || node.ContainsKey(nameof(Rule4Sbox.ip_cidr))
+            || node.ContainsKey(nameof(Rule4Sbox.ip_is_private));
     }
 
     private static void ApplyOutbound(Rule4Sbox rule, string? outboundTag)
