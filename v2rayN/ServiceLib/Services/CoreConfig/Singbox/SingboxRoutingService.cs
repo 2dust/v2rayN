@@ -413,8 +413,10 @@ public partial class CoreConfigSingboxService
             var baseRule = new Rule4Sbox();
             if (!item.Port.IsNullOrEmpty())
             {
-                var portRanges = item.Port.Split(',').Where(it => it.Contains('-')).Select(it => it.Replace("-", ":")).ToList();
-                var ports = item.Port.Split(',').Where(it => !it.Contains('-')).Select(it => it.ToInt()).ToList();
+                // sing-box rejects a port range with leading or trailing spaces
+                var portItems = item.Port.Split(',', StringSplitOptions.TrimEntries);
+                var portRanges = portItems.Where(it => it.Contains('-')).Select(it => it.Replace("-", ":")).ToList();
+                var ports = portItems.Where(it => !it.Contains('-')).Select(it => it.ToInt()).ToList();
 
                 baseRule.port_range = portRanges.Count > 0 ? portRanges : null;
                 baseRule.port = ports.Count > 0 ? ports : null;

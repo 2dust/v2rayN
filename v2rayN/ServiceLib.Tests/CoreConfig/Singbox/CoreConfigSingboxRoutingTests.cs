@@ -429,6 +429,44 @@ public class CoreConfigSingboxRoutingTests : CoreConfigSingboxServiceTestsBase
     }
 
     [Test]
+    public async Task GenerateClientConfigContent_RoutingRule_PortListWithSpaces_ShouldTrimPortRanges()
+    {
+        var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateSocksNode(ECoreType.sing_box, "n-main", "main");
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.sing_box) with
+        {
+            RoutingItem = new RoutingItem
+            {
+                Id = "r-port-spaces",
+                Remarks = "port-spaces",
+                RuleSet = JsonUtils.Serialize(new List<RulesItem>
+                {
+                    new()
+                    {
+                        Enabled = true,
+                        RuleType = ERuleType.Routing,
+                        OutboundTag = Global.DirectTag,
+                        Port = "80, 443, 1000-2000, 3000-4000",
+                    }
+                }),
+                DomainStrategy = Global.AsIs,
+                DomainStrategy4Singbox = string.Empty,
+            }
+        };
+
+        var result = new CoreConfigSingboxService(context).GenerateClientConfigContent();
+
+        await result.Success.Should().BeTrue().Because($"ret msg: {result.Msg}");
+        var cfg = JsonUtils.Deserialize<SingboxConfig>(result.Data!.ToString())!;
+
+        var portRule = cfg.route.rules.First(r => r.port_range != null && r.outbound == Global.DirectTag);
+        await string.Join(",", portRule.port_range!).Should().BeEqualTo("1000:2000,3000:4000");
+        await string.Join(",", portRule.port!).Should().BeEqualTo("80,443");
+    }
+
+    [Test]
     public async Task GenerateClientConfigContent_RoutingSplit_ByRemark_ShouldGenerateTargetOutbound()
     {
         var config = CoreConfigTestFactory.CreateConfig(ECoreType.sing_box);
