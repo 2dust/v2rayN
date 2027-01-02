@@ -19,7 +19,7 @@ public class UpdateServiceCoreVersionTests
 
             await result.Success.Should().BeFalse();
             await result.Version.Should().BeNull();
-            await string.IsNullOrWhiteSpace(result.Msg).Should().BeFalse();
+            await result.Msg.Should().BeEqualTo($"CoreInfo not found or VersionArg is empty for coreType: {type}");
         }
         finally
         {
@@ -70,6 +70,17 @@ public class UpdateServiceCoreVersionTests
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            if (request.RequestUri!.AbsolutePath.EndsWith("/info/refs", StringComparison.Ordinal))
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("001e# service=git-upload-pack\n"
+                        + "0000"
+                        + "0044aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa refs/tags/v1.2.0\n"),
+                    RequestMessage = request,
+                });
+            }
+
             request.RequestUri = new Uri("https://example.com/releases/tag/v26.12.22");
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { RequestMessage = request });
         }
