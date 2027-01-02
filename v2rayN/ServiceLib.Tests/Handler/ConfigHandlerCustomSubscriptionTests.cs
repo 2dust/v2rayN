@@ -119,10 +119,10 @@ public class ConfigHandlerCustomSubscriptionTests
 
     [Test]
     [NotInParallel]
-    [Arguments("node-clone", "renamed", "node-clone")]
-    [Arguments("node", "renamed", "renamed")]
-    [Arguments("node", null, "node-clone")]
-    public async Task AddBatchServers_SubscriptionRefresh_KeepsClonesAndActiveServer(string active, string? newName, string expected)
+    [Arguments("node-clone", "renamed", "node-clone", "first,node-clone,renamed")]
+    [Arguments("node", "node", "node", "first,node,node-clone")]
+    [Arguments("node", null, "node-clone", "first,node-clone")]
+    public async Task AddBatchServers_SubscriptionRefresh_KeepsClonesAndActiveServer(string active, string? newName, string expected, string servers)
     {
         var (config, subId) = await InitSubscription();
         const string first = $"vless://{MuxUuid}@first.example.com:443?encryption=none&type=tcp#first\n";
@@ -135,7 +135,7 @@ public class ConfigHandlerCustomSubscriptionTests
         await ConfigDbHandler.AddBatchServers(update, subId, true);
         var profiles = await ConfigDbQuery.ProfileItems(subId) ?? [];
 
-        await string.Join(",", profiles.Select(profile => profile.Remarks).Order()).Should().BeEqualTo(newName is null ? "first,node-clone" : "first,node-clone,renamed");
+        await string.Join(",", profiles.Select(profile => profile.Remarks).Order()).Should().BeEqualTo(servers);
         await profiles.Single(profile => profile.IndexId == config.IndexId).Remarks.Should().BeEqualTo(expected);
     }
 
@@ -157,7 +157,7 @@ public class ConfigHandlerCustomSubscriptionTests
         statistics.Add(new() { IndexId = clones[1].IndexId, TotalUp = 2 });
 
         await ConfigDbHandler.AddBatchServers(link, subId, true);
-        await ConfigDbHandler.AddBatchServers(link, subId, true);
+        await ConfigDbHandler.AddBatchServers(link.Replace("#node", "#renamed"), subId, true);
         var refreshed = (await ConfigDbQuery.ProfileItems(subId))!.Single(profile => profile.IsSub);
 
         long[] Traffic(string indexId) => statistics.Where(stat => stat.IndexId == indexId).Select(stat => stat.TotalUp).ToArray();

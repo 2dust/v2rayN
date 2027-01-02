@@ -1973,8 +1973,7 @@ public static class ConfigDbHandler
         if (activeProfile != null)
         {
             var lstSub = await ConfigDbQuery.ProfileItems(subid);
-            var existItem = FindMatchedProfileItem(lstSub?.Where(t => t.IsSub), activeProfile)
-                ?? FindMatchedProfileItem(lstSub, activeProfile);
+            var existItem = FindMatchedProfileItem(lstSub, activeProfile);
             if (existItem != null)
             {
                 await ConfigTextHandler.SetDefaultServerIndex(existItem.IndexId);
