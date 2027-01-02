@@ -493,6 +493,16 @@ public class CoreConfigContextBuilder
             {
                 var idx = node.EchConfigList.IndexOf('+');
                 echQuerySni = idx > 0 ? node.EchConfigList[..idx] : node.Sni;
+
+                // The ECH DoH server host must also be resolved directly. Otherwise, in
+                // TUN mode its lookup is hijacked by sing-box and sent through the proxy,
+                // while the proxy core needs this lookup to finish before it can dial.
+                var echDnsServer = idx > 0 ? node.EchConfigList[(idx + 1)..] : node.EchConfigList;
+                if (Uri.TryCreate(echDnsServer, UriKind.Absolute, out var echDnsUri)
+                    && Utils.IsDomain(echDnsUri.IdnHost))
+                {
+                    context.ProtectDomainList.Add(echDnsUri.IdnHost);
+                }
             }
 
             if (Utils.IsDomain(echQuerySni))
