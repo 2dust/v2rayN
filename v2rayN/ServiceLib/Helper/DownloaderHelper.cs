@@ -58,55 +58,52 @@ public class DownloaderHelper : IDisposable
             throw new ArgumentNullException(nameof(url));
         }
 
-        var downloadOpt = new DownloadConfiguration
-        {
-            MaxTryAgainOnFailure = 2,
-            CustomHttpMessageHandlerFactory = GetHandler,
-        };
-
-        var lastUpdateTime = DateTime.Now;
-        var hasValue = false;
+        using var client = new HttpClient(Handler, disposeHandler: false);
+        var buffer = new byte[64 * 1024];
         double maxSpeed = 0;
-        await using var downloader = new DownloadService(downloadOpt);
 
-        downloader.DownloadProgressChanged += (sender, value) =>
+        for (var attempt = 0; ; attempt++)
         {
-            if (!(value.BytesPerSecondSpeed > 0))
+            try
             {
-                return;
-            }
-            hasValue = true;
-            if (value.BytesPerSecondSpeed > maxSpeed)
-            {
-                maxSpeed = value.BytesPerSecondSpeed;
-            }
+                // Measure throughput without keeping the response body in memory.
+                var timer = Stopwatch.StartNew();
+                await using var stream = await client.GetStreamAsync(url, cancellationToken);
+                long bytes = 0;
+                int count;
+                while ((count = await stream.ReadAsync(buffer, cancellationToken)) > 0)
+                {
+                    bytes += count;
+                    var elapsed = timer.Elapsed;
+                    if (elapsed.TotalSeconds >= 1)
+                    {
+                        maxSpeed = Math.Max(maxSpeed, bytes / elapsed.TotalSeconds);
+                        onProgress((maxSpeed / 1_000_000).ToString("#0.0"));
+                        bytes = 0;
+                        timer.Restart();
+                    }
+                }
 
-            var ts = DateTime.Now - lastUpdateTime;
-            if (ts.TotalMilliseconds >= 1000)
-            {
-                lastUpdateTime = DateTime.Now;
-                var speed = (maxSpeed / 1000 / 1000).ToString("#0.0");
-                onProgress.Invoke(speed);
+                // A short download may finish before the first progress update.
+                var duration = timer.Elapsed;
+                if (maxSpeed == 0 && bytes > 0 && duration > TimeSpan.Zero)
+                {
+                    maxSpeed = bytes / duration.TotalSeconds;
+                }
+                break;
             }
-        };
-        downloader.DownloadFileCompleted += (sender, value) =>
-        {
-            if (hasValue && maxSpeed > 0)
+            catch (Exception ex) when (attempt < 2
+                && !cancellationToken.IsCancellationRequested
+                && ex is IOException or HttpRequestException
+                {
+                    StatusCode: null or HttpStatusCode.RequestTimeout or >= HttpStatusCode.InternalServerError
+                })
             {
-                var finalSpeed = (maxSpeed / 1000 / 1000).ToString("#0.0");
-                onProgress.Invoke(finalSpeed);
+                // Retry transient transport failures within the caller's speed test timeout.
             }
-            else if (value.Error != null)
-            {
-                onProgress.Invoke(value.Error?.Message);
-            }
-            else
-            {
-                onProgress.Invoke("0");
-            }
-        };
-        // progress.Invoke("......");
-        await using var stream = await downloader.DownloadFileTaskAsync(url, cancellationToken);
+        }
+
+        onProgress(maxSpeed > 0 ? (maxSpeed / 1_000_000).ToString("#0.0") : "0");
     }
 
     public async Task DownloadFileAsync(FileDownloadRequest request, Action<FileDownloadState> onProgress,
