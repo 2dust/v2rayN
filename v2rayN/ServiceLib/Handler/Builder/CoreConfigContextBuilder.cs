@@ -56,15 +56,16 @@ public class CoreConfigContextBuilder
     {
         var runCoreType = AppManager.Instance.GetCoreType(node, node.ConfigType);
         var coreType = runCoreType == ECoreType.sing_box ? ECoreType.sing_box : ECoreType.Xray;
+        var configClone = JsonUtils.DeepCopy(config);
         return new CoreConfigContext
         {
             Node = node,
             RunCoreType = runCoreType,
             AllProxiesMap = [],
-            AppConfig = config,
+            AppConfig = configClone,
             FullConfigTemplate = await ConfigDbQuery.GetFullConfigTemplateItem(coreType),
-            IsTunEnabled = config.TunModeItem.EnableTun,
-            SimpleDnsItem = config.SimpleDNSItem,
+            IsTunEnabled = configClone.TunModeItem.EnableTun,
+            SimpleDnsItem = configClone.SimpleDNSItem,
             ProtectDomainList = [],
             RawDnsItem = await ConfigDbQuery.GetDNSItem(coreType),
             RoutingItem = await ConfigDbHandler.GetDefaultRouting(),
@@ -72,7 +73,7 @@ public class CoreConfigContextBuilder
             IsMacOS = Utils.IsMacOS(),
             IsLinux = Utils.IsLinux(),
             HasGlobalIPv6Address = Utils.HasGlobalIPv6Address(),
-            ProtectCoreTypeList = config.TunModeItem.EnableTun ? [ECoreType.Xray, ECoreType.sing_box] : [],
+            ProtectCoreTypeList = configClone.TunModeItem.EnableTun ? [ECoreType.Xray, ECoreType.sing_box] : [],
         };
     }
 

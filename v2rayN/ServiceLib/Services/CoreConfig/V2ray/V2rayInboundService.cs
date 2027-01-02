@@ -175,7 +175,7 @@ public partial class CoreConfigV2rayService
         inbound.sniffing.destOverride = inItem.DestOverride;
         inbound.sniffing.routeOnly = inItem.RouteOnly;
 
-        if (_config.SimpleDNSItem.FakeIP == true)
+        if (context.SimpleDnsItem.FakeIP == true)
         {
             if (inbound.sniffing.enabled == true)
             {
