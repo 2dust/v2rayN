@@ -10,8 +10,7 @@
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
     <PackageVersion Include="DialogHost.Avalonia" Version="0.12.4" />
     <PackageVersion Include="IPNetwork2" Version="5.0.2" />
-    <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9" />
-    <PackageVersion Include="ReactiveUI.Binding.Avalonia" Version="13.0.1" />
+    <PackageVersion Include="ReactiveUI.Avalonia" Version="12.2.0" />
     <PackageVersion Include="ProDataGrid" Version="12.2.0.1" />
     <PackageVersion Include="CliWrap" Version="3.12.1" />
     <PackageVersion Include="Downloader" Version="7.1.1" />
