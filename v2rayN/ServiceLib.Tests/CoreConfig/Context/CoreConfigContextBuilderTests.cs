@@ -402,6 +402,66 @@ public class CoreConfigContextBuilderTests
             .Should().BeEqualTo(1);
     }
 
+    [Test]
+    public async Task ResolveNodeAsync_EchConfigWithDohUrl_ShouldProtectQueryDomainAndDohHost()
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewId("ech"), "ech-node");
+        node.Sni = "edge.example.com";
+        node.StreamSecurity = Global.StreamSecurity;
+        node.EchConfigList = "cloudflare-ech.com+https://doh.applied-privacy.net/query";
+
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray);
+
+        var (_, validatorResult) = await CoreConfigContextBuilder.ResolveNodeAsync(context, node, false);
+
+        await validatorResult.Success.Should().BeTrue();
+        await context.ProtectDomainList.Should().Contain("cloudflare-ech.com");
+        await context.ProtectDomainList.Should().Contain("doh.applied-privacy.net");
+    }
+
+    [Test]
+    public async Task ResolveNodeAsync_EchConfigDohUrlWithoutQueryDomain_ShouldProtectDohHost()
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewId("ech"), "ech-node");
+        node.Sni = "edge.example.com";
+        node.StreamSecurity = Global.StreamSecurity;
+        node.EchConfigList = "https://doh.applied-privacy.net/query";
+
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray);
+
+        var (_, validatorResult) = await CoreConfigContextBuilder.ResolveNodeAsync(context, node, false);
+
+        await validatorResult.Success.Should().BeTrue();
+        await context.ProtectDomainList.Should().Contain("doh.applied-privacy.net");
+        await context.ProtectDomainList.Should().Contain("edge.example.com");
+    }
+
+    [Test]
+    public async Task ResolveNodeAsync_EchConfigWithIpDohServer_ShouldNotProtectIp()
+    {
+        var config = CoreConfigTestFactory.CreateConfig();
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray, NewId("ech"), "ech-node");
+        node.Sni = "edge.example.com";
+        node.StreamSecurity = Global.StreamSecurity;
+        node.EchConfigList = "cloudflare-ech.com+udp://1.1.1.1";
+
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray);
+
+        var (_, validatorResult) = await CoreConfigContextBuilder.ResolveNodeAsync(context, node, false);
+
+        await validatorResult.Success.Should().BeTrue();
+        await context.ProtectDomainList.Should().Contain("cloudflare-ech.com");
+        await context.ProtectDomainList.Should().NotContain("1.1.1.1");
+    }
+
     private static List<string> GetChildIndexIds(ProfileItem item)
     {
         return (item.GetProtocolExtra().ChildItems ?? string.Empty)
