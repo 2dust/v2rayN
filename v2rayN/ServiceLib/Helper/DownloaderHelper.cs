@@ -36,6 +36,8 @@ public class DownloaderHelper : IDisposable
         };
 
         await using var downloader = new DownloadService(downloadOpt);
+        // Downloader keeps its package alive for resuming, but this in-memory download is one-shot.
+        await using var package = downloader.Package;
         downloader.DownloadFileCompleted += (sender, value) =>
         {
             if (value.Error != null)
@@ -48,62 +50,6 @@ public class DownloaderHelper : IDisposable
         using StreamReader reader = new(stream);
 
         return await reader.ReadToEndAsync(cancellationToken);
-    }
-
-    public async Task DownloadDataAsync4Speed(string url, Action<string> onProgress,
-        CancellationToken cancellationToken = default)
-    {
-        if (url.IsNullOrEmpty())
-        {
-            throw new ArgumentNullException(nameof(url));
-        }
-
-        using var client = new HttpClient(Handler, disposeHandler: false);
-        var buffer = new byte[64 * 1024];
-        double maxSpeed = 0;
-
-        for (var attempt = 0; ; attempt++)
-        {
-            try
-            {
-                // Measure throughput without keeping the response body in memory.
-                var timer = Stopwatch.StartNew();
-                await using var stream = await client.GetStreamAsync(url, cancellationToken);
-                long bytes = 0;
-                int count;
-                while ((count = await stream.ReadAsync(buffer, cancellationToken)) > 0)
-                {
-                    bytes += count;
-                    var elapsed = timer.Elapsed;
-                    if (elapsed.TotalSeconds >= 1)
-                    {
-                        maxSpeed = Math.Max(maxSpeed, bytes / elapsed.TotalSeconds);
-                        onProgress((maxSpeed / 1_000_000).ToString("#0.0"));
-                        bytes = 0;
-                        timer.Restart();
-                    }
-                }
-
-                // A short download may finish before the first progress update.
-                var duration = timer.Elapsed;
-                if (maxSpeed == 0 && bytes > 0 && duration > TimeSpan.Zero)
-                {
-                    maxSpeed = bytes / duration.TotalSeconds;
-                }
-                break;
-            }
-            catch (Exception ex) when (attempt < 2
-                && !cancellationToken.IsCancellationRequested
-                && ex is IOException or HttpRequestException
-                {
-                    StatusCode: null or HttpStatusCode.RequestTimeout or >= HttpStatusCode.InternalServerError
-                })
-            {
-                // Retry transient transport failures within the caller's speed test timeout.
-            }
-        }
-
-        onProgress(maxSpeed > 0 ? (maxSpeed / 1_000_000).ToString("#0.0") : "0");
     }
 
     public async Task DownloadFileAsync(FileDownloadRequest request, Action<FileDownloadState> onProgress,

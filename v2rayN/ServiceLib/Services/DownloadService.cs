@@ -81,10 +81,7 @@ public class DownloadService : IDisposable
     {
         try
         {
-            await DownloaderHelper.DownloadDataAsync4Speed(
-                url,
-                OnProgress,
-                cancellationToken);
+            await DownloadDataAsync4Speed(url, OnProgress, cancellationToken);
 
             void OnProgress(string message)
             {
@@ -105,6 +102,62 @@ public class DownloadService : IDisposable
             }
         }
         return 0;
+    }
+
+    private async Task DownloadDataAsync4Speed(string url, Action<string> onProgress,
+        CancellationToken cancellationToken = default)
+    {
+        if (url.IsNullOrEmpty())
+        {
+            throw new ArgumentNullException(nameof(url));
+        }
+
+        using var client = new HttpClient(GetHandler(), disposeHandler: false);
+        var buffer = new byte[64 * 1024];
+        double maxSpeed = 0;
+
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                // Measure throughput without keeping the response body in memory.
+                var timer = Stopwatch.StartNew();
+                await using var stream = await client.GetStreamAsync(url, cancellationToken);
+                long bytes = 0;
+                int count;
+                while ((count = await stream.ReadAsync(buffer, cancellationToken)) > 0)
+                {
+                    bytes += count;
+                    var elapsed = timer.Elapsed;
+                    if (elapsed.TotalSeconds >= 1)
+                    {
+                        maxSpeed = Math.Max(maxSpeed, bytes / elapsed.TotalSeconds);
+                        onProgress((maxSpeed / 1_000_000).ToString("#0.0"));
+                        bytes = 0;
+                        timer.Restart();
+                    }
+                }
+
+                // A short download may finish before the first progress update.
+                var duration = timer.Elapsed;
+                if (maxSpeed == 0 && bytes > 0 && duration > TimeSpan.Zero)
+                {
+                    maxSpeed = bytes / duration.TotalSeconds;
+                }
+                break;
+            }
+            catch (Exception ex) when (attempt < 2
+                && !cancellationToken.IsCancellationRequested
+                && ex is IOException or HttpRequestException
+                {
+                    StatusCode: null or HttpStatusCode.RequestTimeout or >= HttpStatusCode.InternalServerError
+                })
+            {
+                // Retry transient transport failures within the caller's speed test timeout.
+            }
+        }
+
+        onProgress(maxSpeed > 0 ? (maxSpeed / 1_000_000).ToString("#0.0") : "0");
     }
 
     /// <summary>

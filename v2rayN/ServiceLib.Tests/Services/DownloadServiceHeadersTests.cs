@@ -77,15 +77,19 @@ public class DownloadServiceHeadersTests
     [Test]
     [Arguments(false)]
     [Arguments(true)]
-    public async Task DownloadDataAsync4Speed_ShouldUseOneRequestPerAttemptAndLeaveHandlerOpen(bool failFirstRequest)
+    public async Task DownloadDataAsync_ShouldUseOneRequestPerAttemptAndLeaveHandlerOpen(bool failFirstRequest)
     {
         await using var server = new SubscriptionHttpServer(failFirstRequest);
         using var handler = new TrackingHandler(new SocketsHttpHandler { UseProxy = false });
-        using var helper = new DownloaderHelper { Handler = handler };
+        using var service = new DownloadService { Handler = handler };
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var progress = new List<string>();
 
-        await helper.DownloadDataAsync4Speed(server.Url, progress.Add, timeout.Token);
+        await service.DownloadDataAsync(server.Url, (_, speed) =>
+        {
+            progress.Add(speed);
+            return Task.CompletedTask;
+        }, timeout.Token);
 
         await server.Requests.Count.Should().BeEqualTo(failFirstRequest ? 2 : 1);
         await decimal.TryParse(progress.Last(), out _).Should().BeTrue();
