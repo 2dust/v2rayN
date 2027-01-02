@@ -31,6 +31,8 @@ public partial class AddGroupServerViewModel : MyReactiveObject, ICloseable
 
     public BulkObservableCollection<ProfileItem> AllProfilePreviewItemsObs { get; } = [];
 
+    public BulkObservableCollection<ProfileItemPreviewNode> AllProfilePreviewTreeItemsObs { get; } = [];
+
     public ReactiveCommand<RxVoid, RxVoid> AddCmd { get; }
     public ReactiveCommand<RxVoid, RxVoid> RemoveCmd { get; }
 
@@ -219,7 +221,41 @@ public partial class AddGroupServerViewModel : MyReactiveObject, ICloseable
     public async Task UpdatePreviewList()
     {
         var items = await GroupProfileManager.GetChildProfileItemsByProtocolExtra(GetUpdatedProtocolExtra());
-        AllProfilePreviewItemsObs.ReplaceRange(items.DistinctBy(item => item.IndexId).ToList());
+        var distinctItems = items.DistinctBy(item => item.IndexId).ToList();
+        AllProfilePreviewItemsObs.ReplaceRange(distinctItems);
+
+        var treeItems = new List<ProfileItemPreviewNode>();
+        foreach (var item in distinctItems)
+        {
+            treeItems.Add(await CreatePreviewNode(item, []));
+        }
+        AllProfilePreviewTreeItemsObs.ReplaceRange(treeItems);
+    }
+
+    private static async Task<ProfileItemPreviewNode> CreatePreviewNode(ProfileItem item, HashSet<string> ancestors)
+    {
+        var node = new ProfileItemPreviewNode(item);
+        if (!item.ConfigType.IsGroupType())
+        {
+            return node;
+        }
+
+        var childAncestors = ancestors;
+        if (!item.IndexId.IsNullOrEmpty())
+        {
+            if (ancestors.Contains(item.IndexId))
+            {
+                return node;
+            }
+            childAncestors = new HashSet<string>(ancestors) { item.IndexId };
+        }
+
+        var (children, _) = await GroupProfileManager.GetChildProfileItems(item);
+        foreach (var child in children.DistinctBy(child => child.IndexId))
+        {
+            node.Children.Add(await CreatePreviewNode(child, childAncestors));
+        }
+        return node;
     }
 
     private async Task SaveServerAsync()
@@ -256,4 +292,11 @@ public partial class AddGroupServerViewModel : MyReactiveObject, ICloseable
             NoticeManager.Instance.Enqueue(ResUI.OperationFailed);
         }
     }
+}
+
+public sealed class ProfileItemPreviewNode(ProfileItem profile)
+{
+    public ProfileItem Profile { get; } = profile;
+
+    public List<ProfileItemPreviewNode> Children { get; } = [];
 }

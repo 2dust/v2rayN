@@ -221,47 +221,34 @@
                 </DataGrid>
             </TabItem>
             <TabItem HorizontalAlignment="Left" Header="{x:Static resx:ResUI.menuServerListPreview}">
-                <DataGrid
-                    x:Name="lstPreviewChild"
-                    AutoGenerateColumns="False"
-                    Background="Transparent"
-                    BorderThickness="1"
-                    CanUserReorderColumns="False"
-                    CanUserResizeColumns="True"
-                    CanUserSortColumns="False"
-                    GridLinesVisibility="All"
-                    HeadersVisibility="All"
-                    IsReadOnly="True"
-                    ItemsSource="{Binding AllProfilePreviewItemsObs}"
-                    SelectionMode="Extended"
-                    ShowRowNumbers="True">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn
-                            Width="150"
-                            Binding="{Binding ConfigType}"
-                            Header="{x:Static resx:ResUI.LvServiceType}" />
-                        <DataGridTextColumn
-                            Width="200"
-                            Binding="{Binding Remarks}"
-                            Header="{x:Static resx:ResUI.LvRemarks}" />
-                        <DataGridTextColumn
-                            Width="200"
-                            Binding="{Binding Address}"
-                            Header="{x:Static resx:ResUI.LvAddress}" />
-                        <DataGridTextColumn
-                            Width="100"
-                            Binding="{Binding Port}"
-                            Header="{x:Static resx:ResUI.LvPort}" />
-                        <DataGridTextColumn
-                            Width="100"
-                            Binding="{Binding Network}"
-                            Header="{x:Static resx:ResUI.LvTransportProtocol}" />
-                        <DataGridTextColumn
-                            Width="100"
-                            Binding="{Binding StreamSecurity}"
-                            Header="{x:Static resx:ResUI.LvTLS}" />
-                    </DataGrid.Columns>
-                </DataGrid>
+                <TreeView ItemsSource="{Binding AllProfilePreviewTreeItemsObs}">
+                    <TreeView.ItemTemplate>
+                        <TreeDataTemplate
+                            x:DataType="vms:ProfileItemPreviewNode"
+                            ItemsSource="{Binding Children}">
+                            <Border
+                                Margin="{StaticResource Margin4}"
+                                Padding="{StaticResource Margin8}"
+                                Theme="{DynamicResource CardBorder}">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel
+                                        Orientation="Horizontal"
+                                        Spacing="8">
+                                        <TextBlock
+                                            FontWeight="SemiBold"
+                                            Text="{Binding Profile.Remarks}" />
+                                        <TextBlock
+                                            Foreground="{DynamicResource SemiColorText2}"
+                                            Text="{Binding Profile.ConfigType}" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Text="{Binding Profile.Address}" />
+                                </Grid>
+                            </Border>
+                        </TreeDataTemplate>
+                    </TreeView.ItemTemplate>
+                </TreeView>
             </TabItem>
         </TabControl>
     </DockPanel>
