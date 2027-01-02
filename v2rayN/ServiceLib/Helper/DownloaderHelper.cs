@@ -36,6 +36,8 @@ public class DownloaderHelper : IDisposable
         };
 
         await using var downloader = new DownloadService(downloadOpt);
+        // Downloader keeps its package alive for resuming, but this in-memory download is one-shot.
+        await using var package = downloader.Package;
         downloader.DownloadFileCompleted += (sender, value) =>
         {
             if (value.Error != null)
@@ -48,65 +50,6 @@ public class DownloaderHelper : IDisposable
         using StreamReader reader = new(stream);
 
         return await reader.ReadToEndAsync(cancellationToken);
-    }
-
-    public async Task DownloadDataAsync4Speed(string url, Action<string> onProgress,
-        CancellationToken cancellationToken = default)
-    {
-        if (url.IsNullOrEmpty())
-        {
-            throw new ArgumentNullException(nameof(url));
-        }
-
-        var downloadOpt = new DownloadConfiguration
-        {
-            MaxTryAgainOnFailure = 2,
-            CustomHttpMessageHandlerFactory = GetHandler,
-        };
-
-        var lastUpdateTime = DateTime.Now;
-        var hasValue = false;
-        double maxSpeed = 0;
-        await using var downloader = new DownloadService(downloadOpt);
-
-        downloader.DownloadProgressChanged += (sender, value) =>
-        {
-            if (!(value.BytesPerSecondSpeed > 0))
-            {
-                return;
-            }
-            hasValue = true;
-            if (value.BytesPerSecondSpeed > maxSpeed)
-            {
-                maxSpeed = value.BytesPerSecondSpeed;
-            }
-
-            var ts = DateTime.Now - lastUpdateTime;
-            if (ts.TotalMilliseconds >= 1000)
-            {
-                lastUpdateTime = DateTime.Now;
-                var speed = (maxSpeed / 1000 / 1000).ToString("#0.0");
-                onProgress.Invoke(speed);
-            }
-        };
-        downloader.DownloadFileCompleted += (sender, value) =>
-        {
-            if (hasValue && maxSpeed > 0)
-            {
-                var finalSpeed = (maxSpeed / 1000 / 1000).ToString("#0.0");
-                onProgress.Invoke(finalSpeed);
-            }
-            else if (value.Error != null)
-            {
-                onProgress.Invoke(value.Error?.Message);
-            }
-            else
-            {
-                onProgress.Invoke("0");
-            }
-        };
-        // progress.Invoke("......");
-        await using var stream = await downloader.DownloadFileTaskAsync(url, cancellationToken);
     }
 
     public async Task DownloadFileAsync(FileDownloadRequest request, Action<FileDownloadState> onProgress,
