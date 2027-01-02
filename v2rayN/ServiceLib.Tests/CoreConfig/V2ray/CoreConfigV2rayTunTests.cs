@@ -3,6 +3,38 @@ namespace ServiceLib.Tests.CoreConfig.V2ray;
 public class CoreConfigV2rayTunTests : CoreConfigV2rayServiceTestsBase
 {
     [Test]
+    public async Task GenerateClientConfigContent_Tun_ShouldScopeCoreProcessRulesToTun()
+    {
+        var config = CoreConfigTestFactory.CreateConfigWithTun(ECoreType.Xray, enableIPv6Address: false);
+        CoreConfigTestFactory.BindAppManagerConfig(config);
+        var node = CoreConfigTestFactory.CreateVmessNode(ECoreType.Xray);
+        var context = CoreConfigTestFactory.CreateContext(config, node, ECoreType.Xray) with
+        {
+            ProtectCoreTypeList = [ECoreType.Xray],
+        };
+
+        context.RoutingItem!.RuleSet = JsonUtils.Serialize(new List<RulesItem>
+        {
+            new() { Process = ["browser"], OutboundTag = Global.BlockTag },
+        });
+
+        var cfg = GenerateConfig(context);
+        var tunTag = cfg.inbounds.Single(i => i.protocol == "tun").tag;
+        var rules = cfg.routing.rules;
+        var direct = rules.Single(r => r.process?.Contains("xray/") == true);
+        var dns = rules.Single(r => r.port == "53" && r.outboundTag == Global.DnsOutboundTag);
+
+        await direct.inboundTag.Should().HaveCount(1);
+        await direct.inboundTag!.Single().Should().BeEqualTo(tunTag);
+        await direct.process.Should().Contain("self/");
+        await direct.outboundTag.Should().BeEqualTo(Global.DirectTag);
+        await dns.inboundTag!.Single().Should().BeEqualTo(tunTag);
+        await dns.process.Should().BeNull();
+        await rules.IndexOf(dns).Should().BeLessThan(rules.IndexOf(direct));
+        await rules.Single(r => r.process?.Contains("browser") == true).inboundTag.Should().BeNull();
+    }
+
+    [Test]
     [Arguments(true)]
     [Arguments(false)]
     public async Task GenerateClientConfigContent_Tun_ShouldKeepRouteOnlyIndependentOfMixed(bool tunRouteOnly)

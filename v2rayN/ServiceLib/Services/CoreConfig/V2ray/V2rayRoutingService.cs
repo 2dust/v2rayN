@@ -13,27 +13,23 @@ public partial class CoreConfigV2rayService
                 {
                     _coreConfig.routing.rules.AddRange(tunRules);
                 }
-                var lstDirectExe = BuildRoutingDirectExe();
-                if (lstDirectExe.Count > 0)
-                {
-                    _coreConfig.routing.rules.Add(new()
-                    {
-                        port = "53",
-                        process = lstDirectExe,
-                        outboundTag = Global.DnsOutboundTag,
-                    });
-                    _coreConfig.routing.rules.Add(new()
-                    {
-                        process = lstDirectExe,
-                        outboundTag = Global.DirectTag,
-                    });
-                }
+                // Handle TUN DNS before bypassing core traffic, including the core's own DNS queries.
                 _coreConfig.routing.rules.Add(new()
                 {
                     inboundTag = ["tun"],
                     port = "53",
                     outboundTag = Global.DnsOutboundTag,
                 });
+                var lstDirectExe = BuildRoutingDirectExe();
+                if (lstDirectExe.Count > 0)
+                {
+                    _coreConfig.routing.rules.Add(new()
+                    {
+                        inboundTag = ["tun"],
+                        process = lstDirectExe,
+                        outboundTag = Global.DirectTag,
+                    });
+                }
             }
             if (_coreConfig.routing?.rules != null)
             {
