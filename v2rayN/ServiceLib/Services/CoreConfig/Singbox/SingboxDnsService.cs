@@ -245,15 +245,16 @@ public partial class CoreConfigSingboxService
             }
             else if (Utils.IsIpAddress(predefined) && (rule.domain?.Count ?? 0) == 0)
             {
-                // not full match, but an IP address, treat it as predefined answer
-                if (Utils.IsIpv6(predefined))
-                {
-                    rule.answer = new List<string> { $"*. IN AAAA {predefined}" };
-                }
-                else
-                {
-                    rule.answer = new List<string> { $"*. IN A {predefined}" };
-                }
+                // not full match, but IP addresses, treat them as predefined answers
+                // sing-box returns every answer whatever the query type is, so AAAA gets its own rule
+                var ips = kvp.Value.Where(Utils.IsIpAddress).ToList();
+                var ruleAaaa = JsonUtils.DeepCopy(rule);
+                ruleAaaa.query_type = [28];
+                ruleAaaa.answer = ips.Where(Utils.IsIpv6).Select(ip => $"*. IN AAAA {ip}").ToList().NullIfEmpty();
+                _coreConfig.dns.rules.Add(ruleAaaa);
+
+                rule.query_type = [1, 5];
+                rule.answer = ips.Where(ip => !Utils.IsIpv6(ip)).Select(ip => $"*. IN A {ip}").ToList().NullIfEmpty();
             }
             else
             {
