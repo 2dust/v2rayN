@@ -18,12 +18,14 @@ public partial class CoreConfigV2rayService
                 {
                     _coreConfig.routing.rules.Add(new()
                     {
+                        inboundTag = ["tun"],
                         port = "53",
                         process = lstDirectExe,
                         outboundTag = Global.DnsOutboundTag,
                     });
                     _coreConfig.routing.rules.Add(new()
                     {
+                        inboundTag = ["tun"],
                         process = lstDirectExe,
                         outboundTag = Global.DirectTag,
                     });
@@ -232,14 +234,10 @@ public partial class CoreConfigV2rayService
                 directExeSet.Add("xray/");
                 continue;
             }
-            foreach (var baseExeName in coreConfig.CoreExes)
+            var exePath = CoreInfoManager.Instance.GetCoreExecFile(coreConfig, out _);
+            if (!exePath.IsNullOrEmpty())
             {
-                //directExeSet.Add(Utils.GetExeName(baseExeName));
-                var exePath = CoreInfoManager.Instance.GetCoreExecFile(coreConfig, out _);
-                if (!exePath.IsNullOrEmpty())
-                {
-                    directExeSet.Add(exePath);
-                }
+                directExeSet.Add(context.IsWindows ? exePath.Replace('\\', '/') : exePath);
             }
         }
         //directExeSet.Add("xray/");
